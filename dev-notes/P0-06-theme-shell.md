@@ -25,3 +25,5 @@ function toggleTheme(e: MouseEvent) {
 
 ## How to debug
 - No reveal animation → `document.startViewTransition` is missing (old Chromium); it falls back to an instant switch.
+- Dark = graphite (neutral greys, silver accent). Theme and lock are icon buttons; sun/moon swap with blur + rotate.
+- Dev only: accessibility on + no background throttling, so UI automation can see and repaint the window.

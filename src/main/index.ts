@@ -3,12 +3,18 @@ import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit } from './db'
-import { isFirstRun, setPassword, verifyPassword } from './auth'
+import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth'
 
 const dataDir = join(app.getPath('userData'), 'data')
 mkdirSync(dataDir, { recursive: true })
 const AUTH = join(dataDir, 'auth.json')
 const DB = join(dataDir, 'sangrah.db')
+
+// dev: keep painting when the window is behind others, so UI automation sees changes
+if (!app.isPackaged) {
+  app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
+  app.commandLine.appendSwitch('disable-renderer-backgrounding')
+}
 
 let win: BrowserWindow
 let db: Database.Database | null = null
@@ -33,7 +39,7 @@ function createWindow() {
   else win.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
-ipcMain.handle('auth:state', () => ({ firstRun: isFirstRun(AUTH), unlocked: !!db }))
+ipcMain.handle('auth:state', () => ({ firstRun: isFirstRun(AUTH), unlocked: !!db, lastLogin: lastLogin(AUTH), version: app.getVersion() }))
 
 ipcMain.handle('auth:unlock', (_e, pw: string) => {
   if (typeof pw !== 'string' || pw.length < 8) return { ok: false, error: 'Use at least 8 characters.' }
@@ -48,6 +54,8 @@ ipcMain.handle('auth:unlock', (_e, pw: string) => {
 ipcMain.handle('auth:lock', () => lock('manual'))
 
 app.whenReady().then(() => {
+  if (!app.isPackaged) app.setAccessibilitySupportEnabled(true) // dev: lets UI automation see the page
+
   // Offline only: refuse every request that isn't a local file or the dev server.
   session.defaultSession.webRequest.onBeforeRequest((d, cb) => {
     const ok = /^(file|devtools|map|data|blob):/.test(d.url) || d.url.startsWith(process.env.ELECTRON_RENDERER_URL ?? '\0')

@@ -25,3 +25,4 @@ export function verifyPassword(file: string, pw: string): string | null {
 ## How to debug
 - Forgotten password = data can't be recovered (by design). Delete `data/` only in dev.
 - Check: `tests/foundation.test.ts`.
+- Last login time is kept in auth.json (written on each successful verify) and shown on the lock screen footer.
