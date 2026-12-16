@@ -31,6 +31,24 @@ export function pdfOptions(classification: string) {
 ```
 `src/main/reports.ts:156`
 
+Handler:
+```ts
+// PDF: print the same HTML in a hidden window, then save where the operator chooses.
+ipcMain.handle('reports:pdf', async (_e, o: ReportOpts) => {
+  const d = need(), data = reportData(d, o)
+  const r = await dialog.showSaveDialog(win, { defaultPath: `SANGRAH-report-${today()}.pdf`, filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+  if (r.canceled || !r.filePath) return false
+  const pdfWin = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } })
+  try {
+    await pdfWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(reportHtml(data)))
+    writeFileSync(r.filePath, await pdfWin.webContents.printToPDF(pdfOptions(o.classification)))
+  } finally { pdfWin.destroy() }
+  audit(d, 'report_pdf', undefined, undefined, { to: r.filePath, template: o.template, entries: data.entries.length })
+  return true
+})
+```
+`src/main/index.ts:83`
+
 ## How to debug
 - **Untested in Electron** (it can't run in this environment). Only `pdfOptions` is unit-tested. The header/footer layout was checked by printing the same HTML through Chromium (Playwright `page.pdf`) with the same templates. Run it once on the Windows VM.
 - Header/footer empty? The templates need an explicit font size; Chromium's default is 0.
