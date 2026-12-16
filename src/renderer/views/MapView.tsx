@@ -145,10 +145,11 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
   const p = useProjection(lists.locations)
   // Zoom and pan move the view box; z keeps pins and labels the same size on screen.
   const [vb, setVb] = useState<[number, number, number, number]>([0, 0, W, H])
-  const [pack, setPack] = useState<string | null>(null), [tiles, setTiles] = useState(false)
+  const [pack, setPack] = useState<string | null>(null), [tiles, setTiles] = useState(false), [mz, setMz] = useState<number>()
   useEffect(() => { window.api.mapPack().then(setPack) }, [])
   const z = vb[2] / W
-  const fit = ([x, y, w]: number[]): [number, number, number, number] => { w = Math.min(W, Math.max(W / 12, w)); const h = (w * H) / W; return [Math.min(W - w, Math.max(0, x)), Math.min(H - h, Math.max(0, y)), w, h] }
+  // with tiles the view can go ~12 levels past the overview (street level); the plain SVG stops at 12×
+  const fit = ([x, y, w]: number[]): [number, number, number, number] => { w = Math.min(W, Math.max(tiles ? W / 4096 : W / 12, w)); const h = (w * H) / W; return [Math.min(W - w, Math.max(0, x)), Math.min(H - h, Math.max(0, y)), w, h] }
   const zoomAt = (f: number, cx: number, cy: number) => setVb((v) => fit([cx - (cx - v[0]) * f, cy - (cy - v[1]) * f, v[2] * f]))
   const toSvg = (cx: number, cy: number): [number, number] => { const s = svg.current!, q = s.createSVGPoint(); q.x = cx; q.y = cy; const r = q.matrixTransform(s.getScreenCTM()!.inverse()); return [r.x, r.y] }
   useEffect(() => {
@@ -224,8 +225,9 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
           <span className="map-hint" aria-live="polite">{hint}</span>
           <span className="spacer" />
           <div className="zoom-btns" role="group" aria-label="Zoom">
-            <button className="btn sm icon" aria-label="Zoom in" onClick={() => zoomAt(1 / 1.5, vb[0] + vb[2] / 2, vb[1] + vb[3] / 2)}>+</button>
-            <button className="btn sm icon" aria-label="Zoom out" onClick={() => zoomAt(1.5, vb[0] + vb[2] / 2, vb[1] + vb[3] / 2)}>−</button>
+            {tiles && mz != null && <span className="zoom-lvl num" title="Map zoom level">Zoom {mz.toFixed(1)}</span>}
+            <button className="btn sm icon" aria-label="Zoom in" onClick={() => zoomAt(1 / 2, vb[0] + vb[2] / 2, vb[1] + vb[3] / 2)}>+</button>
+            <button className="btn sm icon" aria-label="Zoom out" onClick={() => zoomAt(2, vb[0] + vb[2] / 2, vb[1] + vb[3] / 2)}>−</button>
             <button className="btn sm ghost" disabled={z === 1} onClick={() => setVb([0, 0, W, H])}>Fit</button>
           </div>
         </div>
@@ -234,7 +236,7 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
             onChange={() => setOff((s) => { const n = new Set(s); n.has(catKey(c.name)) ? n.delete(catKey(c.name)) : n.add(catKey(c.name)); return n })} /><span>{c.name}</span></label>
         ))}</div>
         <div className={`map-stage ${tiles ? 'tiled' : ''}`}>
-          {pack && <Basemap pack={pack} p={p} vb={vb} onReady={() => setTiles(true)} />}
+          {pack && <Basemap pack={pack} p={p} vb={vb} onReady={() => setTiles(true)} onZoom={setMz} />}
           <svg ref={svg} className={`map mode-${mode} ${tool ? 'tooling' : ''} ${z < 1 ? 'zoomed' : ''}`} viewBox={vb.join(' ')} style={{ ['--z' as string]: z }} role="img" aria-label="Map of entry locations. Scroll to zoom, drag to pan."
             onClick={click} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <Base p={p} />
