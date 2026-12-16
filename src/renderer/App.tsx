@@ -128,10 +128,6 @@ function Shell() {
   const [help, setHelp] = useState(false)
   const hist = useRef<View[]>([])
   const reload = () => window.api.lists().then(setLists)
-  const dark = document.documentElement.dataset.theme === 'dark'
-  // Re-render when the theme flips so the row's label follows.
-  const [, repaint] = useState(0)
-  useEffect(() => { const o = new MutationObserver(() => repaint((n) => n + 1)); o.observe(document.documentElement, { attributeFilter: ['data-theme'] }); return () => o.disconnect() }, [])
   useEffect(() => { reload() }, [])
 
   const go = (v: View, id?: number) => { if (v !== view) hist.current = [...hist.current.slice(-29), view]; setEditId(id); setView(v) }
@@ -189,11 +185,7 @@ function Shell() {
                 <Ic n={icon} /><span className="lbl">{label}</span><span className="tiny">{tiny}</span>
               </button>
             ))}
-            <button onClick={() => window.api.lock()}><Ic n="lock" /><span className="lbl">Lock</span><span className="tiny">Lock</span></button>
-            <button className="theme-row" onClick={(e) => toggleTheme(e.currentTarget)}>
-              <span className="ti"><Ic n="sun" cls="i-sun" /><Ic n="moon" cls="i-moon" /></span>
-              <span className="lbl">{dark ? 'Light theme' : 'Dark theme'}</span><span className="tiny">Theme</span>
-            </button>
+            <button onClick={() => window.api.lock()}><Ic n="lock" /><span className="lbl">Log out</span><span className="tiny">Out</span></button>
           </nav>
         </aside>
       </div>
@@ -204,6 +196,9 @@ function Shell() {
         </label>
         <span className="grow" />
         <span className="tclock num" aria-label="Current date and time">{inDate(now)}, {inTime(now)}</span>
+        <button className="tbtn icon theme-btn" aria-label="Switch theme" onClick={(e) => toggleTheme(e.currentTarget)}>
+          <span className="ti"><Ic n="sun" cls="i-sun" /><Ic n="moon" cls="i-moon" /></span>
+        </button>
         <button className="tbtn icon" aria-label="Keyboard shortcuts (?)" onClick={() => setHelp(!help)}>?</button>
         <button className="tbtn icon insp-tg" aria-label={insp ? 'Hide inspector' : 'Show inspector'} aria-pressed={insp} onClick={flipInsp}><Ic n="panel" /></button>
       </header>
