@@ -4,6 +4,6 @@ Goal: Output
 
 | ID | Feature | Req | Status | Commit | Dev note |
 |---|---|---|---|---|---|
-| P6-01 | Report builder + A4 preview (service writing format) | FR-20 | ⬜ | — | — |
+| P6-01 | Report builder + A4 preview (service writing format) | FR-20 | ✅ | 94324a7 | [P6-01-report-builder.md](../dev-notes/P6-01-report-builder.md) |
 | P6-02 | PDF via printToPDF with classification header/footer | FR-22 | ⬜ | — | — |
 | P6-03 | Excel export | FR-21 | ⬜ | — | — |
