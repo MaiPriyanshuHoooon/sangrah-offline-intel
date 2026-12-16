@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AuthState, Lists } from '../preload'
 import { PW_RULES, strongPassword } from '../shared/validate'
 import { Ic, Folios, Skeleton } from './ui'
@@ -114,6 +114,25 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
   )
 }
 
+// Nav group with the sliding highlight card: follows the hovered item, else sits on the active one.
+function NavBar({ children, className = '', label = 'Views' }: { children: React.ReactNode; className?: string; label?: string }) {
+  const ref = useRef<HTMLElement>(null), hl = useRef<HTMLSpanElement>(null)
+  const place = (b?: HTMLElement | null) => {
+    const h = hl.current; if (!h) return
+    b ??= ref.current?.querySelector<HTMLElement>('button.active')
+    if (!b) { h.style.opacity = '0'; return }
+    Object.assign(h.style, { opacity: '1', height: `${b.offsetHeight}px`, transform: `translateY(${b.offsetTop}px)` })
+  }
+  useLayoutEffect(() => place())
+  useEffect(() => { const o = new ResizeObserver(() => place()); if (ref.current) o.observe(ref.current); return () => o.disconnect() }, [])
+  return (
+    <nav ref={ref} className={`nav ${className}`} aria-label={label} style={{ position: 'relative' }}
+      onMouseOver={(e) => place((e.target as HTMLElement).closest('button'))} onMouseLeave={() => place()}>
+      <span ref={hl} className="nav-hl" aria-hidden="true" />{children}
+    </nav>
+  )
+}
+
 const KEYS: [string[], string][] = [[['1–6'], 'views'], [['J'], 'down'], [['K'], 'up'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['Esc'], 'back']]
 
 function Shell() {
@@ -169,7 +188,7 @@ function Shell() {
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} />
       : view === 'search' ? <Register lists={lists} text={q} onOpen={open} onSelect={setSel} onNew={() => go('entry')} />
         : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={setSel} onProfile={() => go('profile')} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
-        : view === 'audit' ? <Audit onOpen={open} />
+        : view === 'audit' ? <Audit onShow={open} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
             : <div className="view-inner"><div className="vh"><div><h1>{TITLE[view]}</h1><p className="sub">Being rebuilt to the final design.</p></div></div></div>
 
@@ -182,16 +201,16 @@ function Shell() {
             <div className="wl"><b>SANGRAH</b><span>Input register</span></div>
             <button className="btn icon ghost sm side-tg" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={fold}><Ic n="panel" /></button>
           </div>
-          <nav className="nav">{NAV.map(navBtn)}</nav>
+          <NavBar>{NAV.map(navBtn)}</NavBar>
           {/* Bottom group: one row per module */}
-          <nav className="nav side-end" aria-label="Records and settings">
+          <NavBar className="side-end" label="Records and settings">
             {([['audit', 'clock', 'Audit log', 'Log'], ['settings', 'layers', 'Settings', 'Set']] as const).map(([v, icon, label, tiny]) => (
               <button key={v} className={view === v ? 'active' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
                 <Ic n={icon} /><span className="lbl">{label}</span><span className="tiny">{tiny}</span>
               </button>
             ))}
             <button onClick={() => window.api.lock()}><Ic n="lock" /><span className="lbl">Log out</span><span className="tiny">Out</span></button>
-          </nav>
+          </NavBar>
         </aside>
       </div>
       <header className="top">
