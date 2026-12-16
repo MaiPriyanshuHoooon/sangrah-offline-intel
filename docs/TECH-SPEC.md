@@ -37,7 +37,7 @@
 - **Bundled in the app:** `maplibre-gl`, `style.json`, glyph PBFs (`fonts/{fontstack}/{range}.pbf`), sprites.
 - **Map pack** (separate, replaceable): `C:\ProgramData\SANGRAH\maps\<area>.pmtiles` + `manifest.json` `{ name, bounds, minzoom, maxzoom }`.
 - `protocol.handle('map', …)` serves the bundled assets and pack files. `pmtiles` reads byte ranges from the pack.
-- **Demo area:** the Pune region, built with `pmtiles extract` from a Protomaps build. To change the area: copy in a new `.pmtiles` and update the manifest.
+- **Demo area:** North India (bbox ≈ lon 72.5–81.5, lat 27.5–37: J&K, Ladakh, HP, Punjab, Haryana, Delhi, Uttarakhand), max zoom 13 to keep the file a few GB, built with `pmtiles extract` from a Protomaps build. To change the area: copy in a new `.pmtiles` and update the manifest.
 
 ## 5. Reports
 1. The renderer builds the report HTML (A4 print CSS, classification in the fixed header and footer).
