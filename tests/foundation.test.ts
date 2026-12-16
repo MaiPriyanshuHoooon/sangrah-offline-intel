@@ -22,3 +22,24 @@ test('password, encrypted DB and append-only audit', () => {
 
   assert.throws(() => openDb(dbFile, '00'.repeat(32)), /not a database|file is not/)
 })
+
+test('entries: seed lists, S No, validation, soft delete, encrypted files', async () => {
+  const { createEntry, listEntries, deleteEntry, getLists } = await import('../src/main/entries.ts')
+  const { fileKey, encrypt, decrypt } = await import('../src/main/files.ts')
+  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
+  const l = getLists(db)
+  assert.ok(l.formations.length > 20 && l.locations.length >= 30)
+
+  const d = { date: '2026-12-01', location_id: 1, formation_id: 2, arm_id: 1, category_id: 1, input: ' Movement seen ', appointment_ids: [1, 1, 2] }
+  const a = createEntry(db, d), b = createEntry(db, d)
+  assert.deepEqual([a.ok && a.sno, b.ok && b.sno], ['SGR0001', 'SGR0002'])
+  const bad = createEntry(db, { ...d, input: '', date: '2999-01-01' })
+  assert.ok(!bad.ok && bad.errors.input && bad.errors.date)
+
+  deleteEntry(db, 1)
+  assert.deepEqual(listEntries(db).map((e: any) => [e.sno, e.input, e.appointments]), [['SGR0002', 'Movement seen', l.appointments.slice(0, 2).map((x: any) => x.name).join(', ')]])
+
+  const k = fileKey('ab'.repeat(32))
+  assert.equal(decrypt(k, encrypt(k, Buffer.from('sketch'))).toString(), 'sketch')
+  assert.throws(() => decrypt(fileKey('cd'.repeat(32)), encrypt(k, Buffer.from('x'))))
+})
