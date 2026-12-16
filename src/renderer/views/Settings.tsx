@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lists } from '../../preload'
-import { Empty, Ic, Seg, Select, formationPaths } from '../ui'
+import { Empty, HoldButton, Ic, Seg, Select, fmtDate, formationPaths } from '../ui'
 
 type Kind = 'formation' | 'location' | 'arm' | 'category' | 'appointment'
 const KINDS: [Kind, string, keyof Lists][] = [
@@ -67,6 +67,7 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
   return (
     <div className="view-inner">
       <header className="vh"><div><h1>Settings</h1><p className="sub">Master lists used by every entry. Items in use can't be removed, so old entries stay readable.</p></div></header>
+      <Backup reload={reload} />
       <Seg value={kind} onChange={tab} items={KINDS.map(([k, l]) => [k, l])} />
 
       <div key={kind} className={`set-pane ${dir.current > 0 ? 'from-r' : 'from-l'}`}>
@@ -98,5 +99,38 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
         ) : <div className="card"><Empty title={`No ${label.toLowerCase()} yet`} body="Add the first one above." /></div>}
       </div>
     </div>
+  )
+}
+
+// Stored in UTC as "YYYY-MM-DD HH:MM:SS"; shown in local time.
+const when = (s: string) => { const d = new Date(s.includes('T') ? s : s.replace(' ', 'T') + 'Z'); return `${fmtDate(d.toISOString().slice(0, 10))}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` }
+
+// One-click backup to a drive or folder; restore needs a press-and-hold because it replaces the register.
+function Backup({ reload }: { reload: () => void }) {
+  const [last, setLast] = useState<string | null>()
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
+  useEffect(() => { window.api.dashboard().then((d) => setLast(d.last_backup)) }, [])
+  const run = async () => {
+    setBusy(true); setMsg(undefined)
+    const to = await window.api.backup().catch((e: Error) => { setMsg({ ok: false, text: e.message }); return null })
+    setBusy(false)
+    if (to) { setLast(new Date().toISOString()); setMsg({ ok: true, text: `Backed up to ${to}` }) }
+  }
+  const restore = async () => {
+    const r = await window.api.restore()
+    if (r.ok) { setMsg({ ok: true, text: `Restored. The register now holds ${r.entries} ${r.entries === 1 ? 'entry' : 'entries'}.` }); reload() }
+    else if (r.error) setMsg({ ok: false, text: r.error })
+  }
+  return (
+    <section className="card set-backup">
+      <div className="sb-txt"><h2>Backup</h2>
+        <p className="sub">{last ? `Last backup ${when(last)}` : 'No backup yet. Back up to an external drive regularly.'}</p>
+        {msg && <p key={msg.text} className={`hint reveal ${msg.ok ? '' : 'err'}`} role="status">{msg.text}</p>}</div>
+      <div className="sb-act">
+        <button className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy} disabled={busy} onClick={run}><span className="g-lbl"><Ic n="download" />Back up now</span><span className="sb-spin" aria-hidden="true" /></button>
+        <HoldButton onConfirm={restore}>Hold to restore</HoldButton>
+      </div>
+    </section>
   )
 }

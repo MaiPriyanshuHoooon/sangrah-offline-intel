@@ -860,3 +860,9 @@ svg.map .pins .pin-ring,svg.map .pins .pin-dot{transform-box:fill-box;transform-
 @keyframes pinpop{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}
 .rep-form .hint.reveal{color:var(--ink-2)}
 @media (prefers-reduced-motion:reduce){svg.map .pins .pin-ring,svg.map .pins .pin-dot{animation:none}}
+/* settings backup card */
+.set-backup{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:16px}
+.set-backup .sb-txt{flex:1 1 280px;display:grid;gap:2px}
+.set-backup h2{font-size:14px;font-weight:650}
+.set-backup .sb-act{display:flex;gap:8px;flex-wrap:wrap}
+.hint.err{color:var(--danger,#c2410c)}
