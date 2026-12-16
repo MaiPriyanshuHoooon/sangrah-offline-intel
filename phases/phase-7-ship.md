@@ -1,0 +1,10 @@
+# Phase 7 — Ship
+
+Goal: Deliver
+
+| ID | Feature | Req | Status | Commit | Dev note |
+|---|---|---|---|---|---|
+| P7-01 | Backup and restore | FR-23 | ⬜ | — | — |
+| P7-02 | Motion and polish pass | NFR-06 | ⬜ | — | — |
+| P7-03 | Windows NSIS installer + VM test | NFR-04 | ⬜ | — | — |
+| P7-04 | Performance check with 100k seeded entries | NFR-03 | ⬜ | — | — |

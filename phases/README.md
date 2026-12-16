@@ -1,0 +1,14 @@
+# Phases
+
+Status: ⬜ todo · 🟨 in progress · ✅ done
+
+| Phase | Goal | Features | Status | Last commit |
+|---|---|---|---|---|
+| [0 Foundation](phase-0-foundation.md) | Runnable, secure shell | 6 | ⬜ | — |
+| [1 Entry](phase-1-entry.md) | Record inputs | 5 | ⬜ | — |
+| [2 Search](phase-2-search.md) | Find entries | 4 | ⬜ | — |
+| [3 Links](phase-3-links.md) | Related entries | 2 | ⬜ | — |
+| [4 Map](phase-4-map.md) | Offline map | 5 | ⬜ | — |
+| [5 Insight](phase-5-insight.md) | Overview pages | 3 | ⬜ | — |
+| [6 Reports](phase-6-reports.md) | Output | 3 | ⬜ | — |
+| [7 Ship](phase-7-ship.md) | Deliver | 4 | ⬜ | — |
