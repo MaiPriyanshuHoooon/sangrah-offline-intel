@@ -852,3 +852,11 @@ html[data-theme=dark]{--field:transparent;--field-line:rgb(255 255 255 / .2);--f
 .nav button{transition:background-color .15s,color .15s}
 .nav button:not(.active):hover{background:var(--hover);color:var(--ink)}
 html[data-theme=dark] .nav button:not(.active):hover{background:rgb(255 255 255 / .05)}
+
+/* stagger index for every list, so rows rise one after another (capped at 12) */
+.stagger>:nth-child(1){--i:0}.stagger>:nth-child(2){--i:1}.stagger>:nth-child(3){--i:2}.stagger>:nth-child(4){--i:3}.stagger>:nth-child(5){--i:4}.stagger>:nth-child(6){--i:5}.stagger>:nth-child(7){--i:6}.stagger>:nth-child(8){--i:7}.stagger>:nth-child(9){--i:8}.stagger>:nth-child(10){--i:9}.stagger>:nth-child(11){--i:10}.stagger>:nth-child(12){--i:11}.stagger>:nth-child(n+13){--i:12}
+/* map pins pop in; profile and report panes reveal when their content changes */
+svg.map .pins .pin-ring,svg.map .pins .pin-dot{transform-box:fill-box;transform-origin:center;animation:pinpop .45s var(--spring) both}
+@keyframes pinpop{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}
+.rep-form .hint.reveal{color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){svg.map .pins .pin-ring,svg.map .pins .pin-dot{animation:none}}
