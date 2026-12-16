@@ -4,3 +4,9 @@ One file per feature: what it does, the algorithm, the files changed and the ful
 
 | Feature | Algorithm | Files | Note |
 |---|---|---|---|
+| P0-01 | Hardened window + offline request filter | `package.json`, `electron.vite.config.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P0-01-scaffold.md](P0-01-scaffold.md) |
+| P0-02 | SQLCipher key + versioned migrations | `src/main/db.ts` | [P0-02-encrypted-db.md](P0-02-encrypted-db.md) |
+| P0-03 | scrypt hash + separate scrypt DB key | `src/main/auth.ts`, `src/main/index.ts`, `src/renderer/App.tsx` | [P0-03-password-login.md](P0-03-password-login.md) |
+| P0-04 | OS idle time poll → close DB | `src/main/index.ts` | [P0-04-idle-lock.md](P0-04-idle-lock.md) |
+| P0-05 | RAISE triggers block UPDATE/DELETE | `src/main/db.ts` | [P0-05-audit-log.md](P0-05-audit-log.md) |
+| P0-06 | CSS vars + View Transition circle reveal | `src/renderer/theme.css`, `src/renderer/App.tsx` | [P0-06-theme-shell.md](P0-06-theme-shell.md) |
