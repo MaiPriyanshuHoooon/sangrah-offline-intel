@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lists, ReportOpts } from '../../preload'
 import { Ic, Seg, Select, formationPaths } from '../ui'
 
@@ -38,7 +38,16 @@ export default function Report({ lists, scope: start }: { lists: Lists; scope?: 
       parts: r.parts, signatory: { name: r.name, rank: r.rank, appt: r.appt, for: r.for || undefined }, distr: ['Int Sec (Office copy)']
     }
   }
-  const generate = async () => { setBusy(true); setMsg(undefined); setHtml(await window.api.reportHtml(opts())); setBusy(false) }
+  const gen = useRef<HTMLButtonElement>(null)
+  const generate = async () => {
+    const b = gen.current, w = b?.offsetWidth, slow = !matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (b && slow) { b.style.width = `${w}px`; requestAnimationFrame(() => { b.style.width = `${b.offsetHeight}px` }) }
+    setBusy(true); setMsg(undefined); setHtml(undefined)
+    // short floor so the morph and skeleton read as feedback, not a flicker
+    const [h] = await Promise.all([window.api.reportHtml(opts()), new Promise((r) => setTimeout(r, slow ? 700 : 0))])
+    setHtml(h); setBusy(false)
+    if (b && slow) { b.style.width = `${w}px`; setTimeout(() => { b.style.width = '' }, 460) }
+  }
   useEffect(() => { generate() }, [])
   const out = async (kind: 'pdf' | 'xlsx') => {
     const ok = kind === 'pdf' ? await window.api.savePdf(opts()) : await window.api.saveExcel(opts())
@@ -48,7 +57,7 @@ export default function Report({ lists, scope: start }: { lists: Lists; scope?: 
 
   return (
     <div className="view-inner">
-      <header className="vh"><div><div className="eyebrow">Output</div><h1>Report builder</h1><p className="sub">Choose the contents, then generate a formal A4 letter.</p></div></header>
+      <header className="vh"><div><h1>Report builder</h1><p className="sub">Choose the contents, then generate a formal A4 letter.</p></div></header>
       <div className="rep-grid">
         <form className="card rep-form" onSubmit={(e) => { e.preventDefault(); generate() }}>
           <div className="field"><label>Security classification</label><Seg sm value={r.cls} onChange={(v) => set('cls', v)} items={[['RESTRICTED', 'Restricted'], ['CONFIDENTIAL', 'Confidential'], ['SECRET', 'Secret']]} /></div>
@@ -73,11 +82,11 @@ export default function Report({ lists, scope: start }: { lists: Lists; scope?: 
             {field('rAppt', 'Appointment', <input id="rAppt" value={r.appt} onChange={(e) => set('appt', e.target.value)} />)}
           </div>
           <div className="rep-actions">
-            <button type="submit" className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy}><span className="g-lbl">Generate</span><span className="sb-spin" aria-hidden="true" /></button>
+            <button ref={gen} type="submit" className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy}><span className="g-lbl">Generate</span><span className="sb-spin" aria-hidden="true" /></button>
             <button type="button" className="btn" onClick={() => out('pdf')}><Ic n="download" />PDF</button>
             <button type="button" className="btn" onClick={() => out('xlsx')}><Ic n="sheet" />Excel</button>
           </div>
-          {msg && <p className="hint" role="status">{msg}</p>}
+          {msg && <p key={msg + Date.now()} className="hint reveal" role="status">{msg}</p>}
         </form>
         <div className="preview-wrap">
           {/* Report HTML comes from main; sandboxed so it can't run anything */}

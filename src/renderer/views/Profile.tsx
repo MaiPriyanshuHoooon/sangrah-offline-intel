@@ -6,7 +6,7 @@ import { MiniMap } from './MapView'
 const KIND: [ProfileKind, string][] = [['location', 'Location'], ['formation', 'Formation'], ['appointment', 'Appointment']]
 
 export default function Profile({ lists, start, onSelect, onOpen, onReport, onNew }: {
-  lists: Lists; start?: { kind: ProfileKind; id: number }; onSelect: (id: number) => void; onOpen: (id: number) => void
+  lists: Lists; start?: { kind: ProfileKind; id: number; name?: string }; onSelect: (id: number) => void; onOpen: (id: number) => void
   onReport: (kind: ProfileKind, id: number, name: string) => void; onNew: () => void
 }) {
   const opts = useMemo(() => ({
@@ -37,8 +37,8 @@ export default function Profile({ lists, start, onSelect, onOpen, onReport, onNe
           <div style={{ minWidth: 220 }}><Select placeholder="Choose…" label={KIND.find((k) => k[0] === kind)![1]} value={id == null ? '' : String(id)} onChange={(v) => setId(Number(v))} options={opts[kind]} /></div>
         </div>
         <header className="vh">
-          <div><div className="eyebrow">{KIND.find((k) => k[0] === kind)![1]} profile</div>
-            <h1 className="prof-title">{p?.name ?? '…'}</h1>
+          <div>
+            <h1 className="prof-title vt-entity">{p?.name ?? (start?.kind === kind && start.id === id ? start.name : undefined) ?? '…'}</h1>
             <p className="sub">{p ? <><span className="num">{p.total}</span> entries · first {p.first ? fmtDate(p.first) : '–'} · last {p.last ? fmtDate(p.last) : '–'}</> : ' '}</p></div>
           <div className="vh-act">
             <button className="btn" disabled={!p} onClick={() => p && onReport(kind, p.id, p.name)}><Ic n="report" />Add to report</button>
@@ -46,7 +46,7 @@ export default function Profile({ lists, start, onSelect, onOpen, onReport, onNe
           </div>
         </header>
       </div>
-      {!p ? <Skeleton stats rows={4} /> : <>
+      {!p ? <Skeleton stats rows={4} /> : <div key={`${kind}:${id}`} className="reveal" style={{ display: 'grid', gap: 12 }}>
         <div className="facts stagger">
           <div className="card fact"><span className="stat-l">Entries</span><span className="v num"><Count to={p.total} /></span></div>
           <div className="card fact"><span className="stat-l">Top category</span><span className="v">{top ? top.name : '–'}</span></div>
@@ -89,7 +89,7 @@ export default function Profile({ lists, start, onSelect, onOpen, onReport, onNe
             </div>
           </section>
         </div>
-      </>}
+      </div>}
     </div>
   )
 }

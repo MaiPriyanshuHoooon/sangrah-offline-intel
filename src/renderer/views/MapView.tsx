@@ -54,12 +54,23 @@ const heat = (p: Proj, es: Entry[]) => {
 
 // Small read-only map, centred on one location when given.
 export function MiniMap({ locs, entries, focus, onPick }: { locs: Loc[]; entries: Entry[]; focus?: number; onPick?: (id: number) => void }) {
-  const p = useProjection(locs)
-  if (!p) return null
-  const c = focus != null ? p.at.get(focus) : undefined
+  const p = useProjection(locs), ref = useRef<SVGSVGElement>(null)
+  const c = focus != null ? p?.at.get(focus) : undefined
   const vb = c ? `${Math.max(0, Math.min(W - 420, c[0] - 210))} ${Math.max(0, Math.min(H - 252, c[1] - 126))} 420 252` : `0 0 ${W} ${H}`
+  // viewBox is driven here, not by React, so a re-render can't cut the glide short
+  useEffect(() => {
+    const s = ref.current; if (!s) return
+    const cur = s.getAttribute('viewBox'), to = vb.split(' ').map(Number)
+    if (!cur || matchMedia('(prefers-reduced-motion: reduce)').matches) return void s.setAttribute('viewBox', vb)
+    const from = cur.split(' ').map(Number), t0 = performance.now()
+    let raf = 0
+    const step = (t: number) => { const k = Math.min(1, (t - t0) / 700), e = 1 - (1 - k) ** 3; s.setAttribute('viewBox', from.map((v, i) => v + (to[i] - v) * e).join(' ')); if (k < 1) raf = requestAnimationFrame(step) }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [vb])
+  if (!p) return null
   return (
-    <svg className="map mini minimap" viewBox={vb} role="img" aria-label="Map extract">
+    <svg ref={ref} className="map mini minimap" role="img" aria-label="Map extract">
       <Base p={p} /><g className="heats">{heat(p, entries)}</g>
       <g className="pins">{pinXY(p, entries).map(({ e, x, y }) => <g key={e.id} className="pin" data-cat={catKey(e.category)} transform={`translate(${x} ${y})`} onClick={() => onPick?.(e.id)}><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>)}</g>
     </svg>
@@ -135,7 +146,7 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
 
   return (
     <div className="view-inner">
-      <header className="vh"><div><div className="eyebrow">Offline map</div><h1>Map</h1><p className="sub">Pins coloured by category. Heat shows where reports cluster.</p></div></header>
+      <header className="vh"><div><h1>Map</h1><p className="sub">Pins coloured by category. Heat shows where reports cluster.</p></div></header>
       <section className="card map-wrap">
         <div className="map-tools">
           <Seg sm value={mode} onChange={setMode} items={[['both', 'Pins + heat'], ['pins', 'Pins'], ['heat', 'Heat']]} />
