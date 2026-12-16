@@ -30,7 +30,7 @@ export default function Register({ lists, onOpen, onNew }: { lists: Lists; onOpe
   return (
     <div>
       <header className="view-head">
-        <div><h1>Search and link</h1><div className="sub">{rows ? `${rows.length} ${active ? 'matching' : ''} entries` : ' '}</div></div>
+        <div><h1>Search and link</h1><div className="sub">{rows ? `${rows.length} ${active ? 'matching ' : ''}entries` : ' '}</div></div>
         <button className="btn primary" onClick={onNew}>New entry</button>
       </header>
 
