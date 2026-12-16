@@ -80,6 +80,25 @@ export function MiniMap({ locs, entries, focus, onPick }: { locs: Loc[]; entries
   )
 }
 
+// Location picker for the entry form: click a place on the map.
+export function PickMap({ locs, value, onPick, onClose }: { locs: Loc[]; value?: number | null; onPick: (id: number) => void; onClose: () => void }) {
+  const p = useProjection(locs)
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }; addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true) }, [])
+  return <>
+    <div className="scrim" onClick={onClose} />
+    <div className="card pick-map" role="dialog" aria-label="Pick location on map">
+      <header className="card-h"><h2>Pick location</h2><span className="card-meta">Click a place</span><span className="spacer" /><button className="btn sm icon ghost" aria-label="Close" onClick={onClose}><Ic n="x" /></button></header>
+      {p ? <svg className="map" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Locations">
+        <Base p={p} />
+        <g className="pins">{p.pts.map((l, i) => { const [x, y] = p.at.get(l.id)!; return (
+          <g key={l.id} className={`pin pick ${value === l.id ? 'on' : ''}`} transform={`translate(${x} ${y})`} tabIndex={0} role="button" aria-label={l.name} style={{ animationDelay: `${Math.min(i, 20) * 15}ms` }}
+            onClick={() => onPick(l.id)} onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && onPick(l.id)}><title>{l.name}</title><circle className="pin-ring" r={9} /><circle className="pin-dot" r={4.5} /></g>
+        ) })}</g>
+      </svg> : <Empty title="No mapped locations" body="Add latitude and longitude to locations in Settings first." />}
+    </div>
+  </>
+}
+
 const km = (a: [number, number], b: [number, number], p: Proj) => {
   // haversine on the projected points' lat/lon
   const r = Math.PI / 180, [la1, lo1, la2, lo2] = [p.latOf(a[1]), p.lonOf(a[0]), p.latOf(b[1]), p.lonOf(b[0])]
@@ -103,6 +122,28 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
   const [closed, setClosed] = useState(false)
   const svg = useRef<SVGSVGElement>(null)
   const p = useProjection(lists.locations)
+  // Zoom and pan move the view box; z keeps pins and labels the same size on screen.
+  const [vb, setVb] = useState<[number, number, number, number]>([0, 0, W, H])
+  const z = vb[2] / W
+  const fit = ([x, y, w]: number[]): [number, number, number, number] => { w = Math.min(W, Math.max(W / 12, w)); const h = (w * H) / W; return [Math.min(W - w, Math.max(0, x)), Math.min(H - h, Math.max(0, y)), w, h] }
+  const zoomAt = (f: number, cx: number, cy: number) => setVb((v) => fit([cx - (cx - v[0]) * f, cy - (cy - v[1]) * f, v[2] * f]))
+  const toSvg = (cx: number, cy: number): [number, number] => { const s = svg.current!, q = s.createSVGPoint(); q.x = cx; q.y = cy; const r = q.matrixTransform(s.getScreenCTM()!.inverse()); return [r.x, r.y] }
+  useEffect(() => {
+    const s = svg.current; if (!s) return
+    // native listener: React's onWheel is passive, so it can't stop the page scrolling
+    const w = (e: WheelEvent) => { e.preventDefault(); zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, ...toSvg(e.clientX, e.clientY)) }
+    s.addEventListener('wheel', w, { passive: false }); return () => s.removeEventListener('wheel', w)
+  }, [all, p])
+  const drag = useRef<{ x: number; y: number; vb: number[]; moved: boolean } | null>(null), moved = useRef(false)
+  const down = (e: React.PointerEvent) => { if (tool || (e.target as Element).closest('.pin')) return; drag.current = { x: e.clientX, y: e.clientY, vb, moved: false } }
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current; if (!d) return
+    const k = d.vb[2] / svg.current!.clientWidth, dx = e.clientX - d.x, dy = e.clientY - d.y
+    if (!d.moved && Math.hypot(dx, dy) < 4) return
+    if (!d.moved) { d.moved = true; svg.current!.setPointerCapture(e.pointerId) }
+    setVb(fit([d.vb[0] - dx * k, d.vb[1] - dy * k, d.vb[2]]))
+  }
+  const up = () => { moved.current = !!drag.current?.moved; drag.current = null }
 
   useEffect(() => { window.api.search({}).then(setAll) }, [])
   const days = useMemo(() => [...new Set((all ?? []).map((e) => e.date))].sort(), [all])
@@ -119,13 +160,14 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
   const vis = all.filter((e) => e.date <= upTo && !off.has(catKey(e.category)))
   const pins = pinXY(p, all)
 
-  const pt = (ev: React.MouseEvent): [number, number] => { const s = svg.current!, q = s.createSVGPoint(); q.x = ev.clientX; q.y = ev.clientY; const r = q.matrixTransform(s.getScreenCTM()!.inverse()); return [r.x, r.y] }
+  const pt = (ev: React.MouseEvent) => toSvg(ev.clientX, ev.clientY)
   const click = (ev: React.MouseEvent) => {
+    if (moved.current) { moved.current = false; return }
     if (!tool) return
     const q = pt(ev)
     if (tool === 'measure') return setPts((x) => (x.length >= 2 ? [q] : [...x, q]))
     if (closed) { setClosed(false); return setPts([q]) }
-    if (pts.length >= 3 && Math.hypot(q[0] - pts[0][0], q[1] - pts[0][1]) < 12) return setClosed(true)
+    if (pts.length >= 3 && Math.hypot(q[0] - pts[0][0], q[1] - pts[0][1]) < 12 * z) return setClosed(true)
     setPts((x) => [...x, q])
   }
   const pick = (t: 'measure' | 'draw' | null) => { setTool(tool === t ? null : t); setPts([]); setClosed(false) }
@@ -157,22 +199,29 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
           <button className={`btn sm ${tool === 'draw' ? 'primary' : ''}`} aria-pressed={tool === 'draw'} onClick={() => pick('draw')}><Ic n="poly" />Draw area</button>
           <button className="btn sm ghost" onClick={() => pick(null)}><Ic n="reset" />Clear</button>
           <span className="map-hint" aria-live="polite">{hint}</span>
+          <span className="spacer" />
+          <div className="zoom-btns" role="group" aria-label="Zoom">
+            <button className="btn sm icon" aria-label="Zoom in" onClick={() => zoomAt(1 / 1.5, vb[0] + vb[2] / 2, vb[1] + vb[3] / 2)}>+</button>
+            <button className="btn sm icon" aria-label="Zoom out" onClick={() => zoomAt(1.5, vb[0] + vb[2] / 2, vb[1] + vb[3] / 2)}>−</button>
+            <button className="btn sm ghost" disabled={z === 1} onClick={() => setVb([0, 0, W, H])}>Fit</button>
+          </div>
         </div>
         <div className="legend" style={{ padding: '0 12px 12px' }}>{lists.categories.map((c) => (
           <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}><input type="checkbox" checked={!off.has(catKey(c.name))}
             onChange={() => setOff((s) => { const n = new Set(s); n.has(catKey(c.name)) ? n.delete(catKey(c.name)) : n.add(catKey(c.name)); return n })} /><span>{c.name}</span></label>
         ))}</div>
         <div className="map-stage">
-          <svg ref={svg} className={`map mode-${mode} ${tool ? 'tooling' : ''}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Map of entry locations" onClick={click}>
+          <svg ref={svg} className={`map mode-${mode} ${tool ? 'tooling' : ''} ${z < 1 ? 'zoomed' : ''}`} viewBox={vb.join(' ')} style={{ ['--z' as string]: z }} role="img" aria-label="Map of entry locations. Scroll to zoom, drag to pan."
+            onClick={click} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <Base p={p} />
             <g className="heats">{heat(p, vis)}</g>
             <g className="pins">{pins.map(({ e, x, y }) => {
               const hide = !vis.includes(e)
-              return <g key={e.id} className={`pin ${hide ? 'off' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} tabIndex={hide ? -1 : 0} role="button"
-                aria-label={`${e.sno}, ${e.category}, ${e.location}`} onClick={(ev) => { if (!tool) { ev.stopPropagation(); onSelect(e.id) } }}
+              return <g key={e.id} className={`pin ${hide ? 'off' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${z})`} tabIndex={hide ? -1 : 0} role="button"
+                aria-label={`${e.sno}, ${e.category}, ${e.location}`} onClick={(ev) => { if (!tool && !moved.current) { ev.stopPropagation(); onSelect(e.id) } }}
                 onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && onSelect(e.id)}><title>{`${e.sno} · ${e.location}\n${e.input}`}</title><circle className="pin-ring" r={8} /><circle className="pin-dot" r={4.5} /></g>
             })}</g>
-            <g className="tool">{shape}{pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4} />)}</g>
+            <g className="tool">{shape}{pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4 * z} />)}</g>
           </svg>
         </div>
         <div className="map-time">

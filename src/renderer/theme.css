@@ -867,3 +867,20 @@ svg.map .pins .pin-ring,svg.map .pins .pin-dot{transform-box:fill-box;transform-
 .set-backup .sb-act{display:flex;gap:8px;flex-wrap:wrap}
 .hint.err{color:var(--danger,#c2410c)}
 .rep-picks{height:auto;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* map zoom: text and strokes stay the same size on screen */
+svg.map .lbl{font-size:calc(12px * var(--z,1));stroke-width:calc(4px * var(--z,1))}
+svg.map .grid text,svg.map .scale text,svg.map .north text{font-size:calc(11px * var(--z,1))}
+svg.map .tool text{font-size:calc(12px * var(--z,1));stroke-width:calc(4px * var(--z,1))}
+svg.map .grid line{vector-effect:non-scaling-stroke}
+.map-stage svg{cursor:grab;touch-action:none}
+.map-stage svg:active{cursor:grabbing}
+.map-stage svg.tooling{cursor:crosshair}
+.zoom-btns{display:flex;gap:4px}
+.zoom-btns .btn.icon{font-weight:700;font-size:15px;line-height:1}
+/* entry form: pick location on map */
+.loc-pick{display:flex;gap:6px}.loc-pick .sel{flex:1;min-width:0}
+.pick-map{position:fixed;z-index:75;left:50%;top:50%;transform:translate(-50%,-50%);width:min(880px,calc(100vw - 48px));overflow:hidden;animation:fadein .2s var(--ease-out) both}
+.pick-map svg{display:block;width:100%;height:auto;border-top:1px solid var(--line)}
+svg.map .pin.pick{--c:var(--accent)}
+svg.map .pin.pick.on .pin-ring{stroke-width:3.5}
+svg.map .pin.pick:hover .pin-dot{transform:scale(1.3)}
