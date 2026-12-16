@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Lists } from '../preload'
 import { I } from './icons'
 
@@ -46,4 +46,25 @@ export function Empty({ title, body }: { title: string; body: string }) {
       <div>{body}</div>
     </div>
   )
+}
+
+// Hairline "register" figure: a pile of folios (lock screen) or a bare blotter (empty states).
+export function Folios({ empty = false }: { empty?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let h: { destroy: () => void } | undefined
+    import('./hairline.js').then(() => {
+      const w = window as unknown as { HL: any; HL_FIG: any }, slot = ref.current
+      if (!slot || !w.HL_FIG) return
+      w.HL.inject(document)
+      const stage = slot.appendChild(document.createElement('div'))
+      if (empty) stage.setAttribute('data-empty', '')
+      stage.setAttribute('data-hairline', w.HL_FIG.name)
+      const svg = w.HL.mk('svg', { viewBox: '0 0 400 320', 'aria-hidden': 'true' }, stage)
+      const out = slot.querySelector('.hl-read')
+      h = w.HL_FIG.mount({ stage, svg, read: { set textContent(v: string) { if (out) out.textContent = v } } }, w.HL_FIG.range[1])
+    })
+    return () => { h?.destroy(); ref.current?.querySelector('[data-hairline]')?.remove() }
+  }, [empty])
+  return <div ref={ref} className={`hl-slot ${empty ? '' : 'big'}`} aria-hidden="true">{!empty && <span className="hl-read">rest</span>}</div>
 }
