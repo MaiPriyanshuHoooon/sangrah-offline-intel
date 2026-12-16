@@ -1,70 +1,104 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Lists } from '../../preload'
-import { formationPaths } from '../ui'
+import { Empty, Ic, Seg, formationPaths } from '../ui'
 
-const KINDS = [
-  { kind: 'formation', label: 'Formations', key: 'formations' },
-  { kind: 'location', label: 'Locations', key: 'locations' },
-  { kind: 'arm', label: 'Arms', key: 'arms' },
-  { kind: 'category', label: 'Categories', key: 'categories' },
-  { kind: 'appointment', label: 'Appointments', key: 'appointments' }
-] as const
+type Kind = 'formation' | 'location' | 'arm' | 'category' | 'appointment'
+const KINDS: [Kind, string, keyof Lists][] = [
+  ['formation', 'Formations', 'formations'], ['location', 'Locations', 'locations'], ['arm', 'Regt / Arms', 'arms'],
+  ['category', 'Categories', 'categories'], ['appointment', 'Appointments', 'appointments']
+]
+const LEVEL = ['Command', 'Corps', 'Division', 'Brigade', 'Unit']
+type Node = { id: number; name: string; kids: Node[] }
 
 export default function Settings({ lists, reload }: { lists: Lists; reload: () => void }) {
-  const [tab, setTab] = useState(0)
-  const [name, setName] = useState('')
-  const [parent, setParent] = useState('')
-  const [lat, setLat] = useState('')
-  const [lon, setLon] = useState('')
-  const [error, setError] = useState('')
-  const k = KINDS[tab]
+  const [kind, setKind] = useState<Kind>('formation')
+  const [name, setName] = useState(''), [parent, setParent] = useState(''), [lat, setLat] = useState(''), [lon, setLon] = useState('')
+  const [msg, setMsg] = useState<{ id?: number; text: string }>()
+  const dir = useRef(1)
+  const idx = KINDS.findIndex(([k]) => k === kind), label = KINDS[idx][1]
   const formations = useMemo(() => formationPaths(lists.formations), [lists])
-  const items: { id: number; label: string; depth?: number; extra?: string }[] =
-    k.kind === 'formation' ? formations.map((f) => ({ id: f.id, label: f.name, depth: f.depth }))
-      : k.kind === 'location' ? lists.locations.map((l) => ({ id: l.id, label: l.name, extra: l.lat != null ? `${l.lat.toFixed(3)}, ${l.lon.toFixed(3)}` : '' }))
-        : lists[k.key].map((x) => ({ id: x.id, label: x.name }))
+
+  // Formation tree from the flat parent_id list.
+  const tree = useMemo(() => {
+    const m = new Map<number, Node>(lists.formations.map((f) => [f.id, { id: f.id, name: f.name, kids: [] }]))
+    const roots: Node[] = []
+    for (const f of lists.formations) (f.parent_id ? m.get(f.parent_id)?.kids : roots)?.push(m.get(f.id)!)
+    return roots
+  }, [lists])
+  const count = (n: Node): number => n.kids.reduce((a, k) => a + 1 + count(k), 0)
+
+  const tab = (k: Kind) => { dir.current = KINDS.findIndex(([x]) => x === k) > idx ? 1 : -1; setKind(k); setMsg(undefined); setName('') }
 
   async function add(e: React.FormEvent) {
     e.preventDefault()
     try {
-      await window.api.addListItem(k.kind, { name, parent_id: parent ? Number(parent) : undefined, lat: lat ? Number(lat) : undefined, lon: lon ? Number(lon) : undefined })
-      setName(''); setLat(''); setLon(''); setError('')
-      reload()
+      await window.api.addListItem(kind, { name, parent_id: parent ? Number(parent) : undefined, lat: lat ? Number(lat) : undefined, lon: lon ? Number(lon) : undefined })
+      setName(''); setLat(''); setLon(''); setMsg(undefined); reload()
     } catch (err) {
-      setError(String(err).includes('UNIQUE') ? 'That name is already in the list.' : 'Could not add it. Check the name.')
+      setMsg({ text: String(err).includes('UNIQUE') ? 'That name is already in the list.' : 'Could not add it. Check the name.' })
     }
   }
+  async function remove(id: number) {
+    const r = await window.api.removeListItem(kind, id)
+    if (r.ok) { setMsg(undefined); reload() } else setMsg({ id, text: r.error })
+  }
+
+  const rm = (id: number, what: string) => (
+    <button className="btn sm ghost icon set-rm" aria-label={`Remove ${what}`} title="Remove" onClick={() => remove(id)}><Ic n="trash" /></button>
+  )
+  const err = (id: number) => msg?.id === id && <span className="set-err" role="alert">{msg.text}</span>
+
+  const branch = (n: Node, depth: number) => (
+    <li key={n.id}>
+      <div className="ft-row">
+        <span className={`ft-lvl l${Math.min(depth, 4)}`}>{LEVEL[Math.min(depth, 4)]}</span>
+        <span className="ft-name">{n.name}</span>
+        {n.kids.length > 0 && <span className="ft-n num">{count(n)} under</span>}
+        {err(n.id)}{rm(n.id, n.name)}
+      </div>
+      {n.kids.length > 0 && <ul className="ft">{n.kids.map((k) => branch(k, depth + 1))}</ul>}
+    </li>
+  )
+
+  const flat: { id: number; name: string; extra?: string }[] = kind === 'location'
+    ? lists.locations.map((l) => ({ id: l.id, name: l.name, extra: l.lat != null ? `${l.lat.toFixed(3)}, ${l.lon.toFixed(3)}` : '' }))
+    : kind === 'formation' ? [] : (lists[KINDS[idx][2]] as { id: number; name: string }[])
 
   return (
-    <div>
-      <header className="view-head"><div><h1>Settings</h1><div className="sub">Master lists used by every entry. Items can be added, never renamed, so old entries stay consistent.</div></div></header>
-      <div className="seg tabs" role="tablist" style={{ ['--i' as string]: tab, ['--n' as string]: KINDS.length }}>
-        <span className="seg-glider" aria-hidden="true" />
-        {KINDS.map((x, i) => <button key={x.kind} role="tab" aria-selected={tab === i} className={tab === i ? 'on' : ''} onClick={() => { setTab(i); setError('') }}>{x.label}</button>)}
-      </div>
+    <div className="view-inner">
+      <header className="vh"><div><h1>Settings</h1><p className="sub">Master lists used by every entry. Items in use can't be removed, so old entries stay readable.</p></div></header>
+      <Seg value={kind} onChange={tab} items={KINDS.map(([k, l]) => [k, l])} />
 
-      <form onSubmit={add} className="card add-row">
-        <input className="field" placeholder={`Add to ${k.label.toLowerCase()}`} value={name} onChange={(e) => { setName(e.target.value); setError('') }} />
-        {k.kind === 'formation' && (
-          <select className="field" value={parent} onChange={(e) => setParent(e.target.value)} aria-label="Parent formation">
-            <option value="">Top level</option>
-            {formations.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-          </select>
-        )}
-        {k.kind === 'location' && <>
-          <input className="field num" placeholder="Lat" value={lat} onChange={(e) => setLat(e.target.value)} style={{ width: 110 }} />
-          <input className="field num" placeholder="Lon" value={lon} onChange={(e) => setLon(e.target.value)} style={{ width: 110 }} />
-        </>}
-        <button className="btn primary">Add</button>
-        {error && <em className="err" role="alert">{error}</em>}
-      </form>
+      <div key={kind} className={`set-pane ${dir.current > 0 ? 'from-r' : 'from-l'}`}>
+        <form onSubmit={add} className="card set-add">
+          <div className="field" style={{ flex: '1 1 220px' }}><label htmlFor="setName">Add to {label.toLowerCase()}</label>
+            <input id="setName" placeholder="Name" value={name} onChange={(e) => { setName(e.target.value); setMsg(undefined) }} /></div>
+          {kind === 'formation' && (
+            <div className="field" style={{ flex: '1 1 220px' }}><label htmlFor="setParent">Under</label>
+              <select id="setParent" value={parent} onChange={(e) => setParent(e.target.value)}>
+                <option value="">Top level (Command)</option>
+                {formations.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+              </select></div>
+          )}
+          {kind === 'location' && <>
+            <div className="field" style={{ width: 120 }}><label htmlFor="setLat">Latitude</label><input id="setLat" className="num" value={lat} onChange={(e) => setLat(e.target.value)} /></div>
+            <div className="field" style={{ width: 120 }}><label htmlFor="setLon">Longitude</label><input id="setLon" className="num" value={lon} onChange={(e) => setLon(e.target.value)} /></div>
+          </>}
+          <button className="btn primary" disabled={!name.trim()}><Ic n="entry" />Add</button>
+          {msg && msg.id == null && <span className="set-err" role="alert">{msg.text}</span>}
+        </form>
 
-      <div className="card list" key={tab}>
-        {items.map((it, i) => (
-          <div key={it.id} className="list-row" style={{ paddingLeft: 16 + (it.depth ?? 0) * 22, animationDelay: `${Math.min(i, 15) * 20}ms` }}>
-            <span>{it.label}</span>{it.extra && <span className="mono sub">{it.extra}</span>}
-          </div>
-        ))}
+        {kind === 'formation' ? (
+          tree.length ? <div className="ft-wrap">{tree.map((root) => (
+            <section key={root.id} className="card ft-card">
+              <ul className="ft ft-root">{branch(root, 0)}</ul>
+            </section>
+          ))}</div> : <div className="card"><Empty title="No formations yet" body="Add a Command first, then the Corps, Divisions and Brigades under it." /></div>
+        ) : flat.length ? (
+          <section className="card"><div className="rows stagger">{flat.map((it) => (
+            <div key={it.id} className="row set-row"><span className="r-loc">{it.name}</span>{it.extra && <span className="num set-extra">{it.extra}</span>}{err(it.id)}{rm(it.id, it.name)}</div>
+          ))}</div></section>
+        ) : <div className="card"><Empty title={`No ${label.toLowerCase()} yet`} body="Add the first one above." /></div>}
       </div>
     </div>
   )
