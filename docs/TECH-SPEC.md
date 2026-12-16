@@ -45,8 +45,8 @@
 3. Excel: the same row arrays go to SheetJS `json_to_sheet`, one sheet per table.
 
 ## 6. Backup
-- `db.backup(path)` (SQLite online backup; it stays encrypted) plus a copy of the attachments folder to `<drive>\SANGRAH-backup-YYYYMMDD-HHMM\`.
-- Restore: pick a folder → verify it opens with the current password → swap files → restart.
+- `VACUUM INTO '<dir>\sangrah.db'` (a consistent copy that keeps the cipher and key; `db.backup()` refuses an encrypted source) plus a copy of the attachments folder (still encrypted) and `auth.json` to `<drive>\SANGRAH-backup-YYYYMMDD-HHMM\`.
+- Restore: pick a folder → verify it opens with the current key (read-only, `quick_check`) → move the live files to `data\pre-restore-<stamp>\` → copy the backup in → reopen.
 
 ## 7. Build and test
 - `npm run dev` (Mac dev), `npm run build:win` (on the Windows VM, so the native module is built for win32-x64).

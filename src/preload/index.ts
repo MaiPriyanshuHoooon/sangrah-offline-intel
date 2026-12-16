@@ -44,6 +44,9 @@ const api = {
   reportHtml: (o: ReportOpts) => ipcRenderer.invoke('reports:html', o) as Promise<string>,
   savePdf: (o: ReportOpts) => ipcRenderer.invoke('reports:pdf', o) as Promise<boolean>,
   saveExcel: (o: ReportOpts) => ipcRenderer.invoke('reports:xlsx', o) as Promise<boolean>,
+  // folder pickers live in main; backup returns the new folder, or null if cancelled
+  backup: () => ipcRenderer.invoke('backup:run') as Promise<string | null>,
+  restore: () => ipcRenderer.invoke('backup:restore') as Promise<{ ok: true; entries: number } | { ok: false; error?: string }>,
   // review queue by default; { decided: true } = history; entry_id = links of one entry
   links: (o?: { decided?: boolean; status?: LinkStatus; entry_id?: number; entry_ids?: number[]; limit?: number }) => ipcRenderer.invoke('links:list', o) as Promise<LinkPair[]>,
   setLinkStatus: (a: number, b: number, status: Exclude<LinkStatus, 'possible'>) => ipcRenderer.invoke('links:set', a, b, status) as Promise<void>,

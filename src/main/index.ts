@@ -2,7 +2,8 @@ import { app, BrowserWindow, dialog, ipcMain, powerMonitor, session } from 'elec
 import { join } from 'node:path'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
-import { openDb, audit } from './db.ts'
+import { openDb, audit, checkDb } from './db.ts'
+import { backup, restore } from './backup.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
 import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
@@ -26,6 +27,7 @@ if (!app.isPackaged) {
 let win: BrowserWindow
 let db: Database.Database | null = null
 let fkey: Buffer | null = null
+let dkey: string | null = null // DB key, kept only while unlocked (restore checks backups with it)
 
 function lock(reason: string) {
   if (!db) return
@@ -33,6 +35,7 @@ function lock(reason: string) {
   db.close()
   db = null
   fkey = null
+  dkey = null
   win.webContents.send('locked')
 }
 
@@ -57,6 +60,7 @@ ipcMain.handle('auth:unlock', (_e, pw: string) => {
   if (!key) return { ok: false, error: 'Wrong password.' }
   db = openDb(DB, key)
   fkey = fileKey(key)
+  dkey = key
   audit(db, first ? 'password_set' : 'login')
   return { ok: true }
 })
@@ -100,6 +104,28 @@ ipcMain.handle('reports:xlsx', async (_e, o: ReportOpts) => {
   writeFileSync(r.filePath, excelBuffer(data))
   audit(d, 'report_xlsx', undefined, undefined, { to: r.filePath, template: o.template, entries: data.entries.length })
   return true
+})
+ipcMain.handle('backup:run', async () => {
+  const d = need()
+  const r = await dialog.showOpenDialog(win, { title: 'Choose the backup drive or folder', properties: ['openDirectory', 'createDirectory'] })
+  if (r.canceled || !r.filePaths[0]) return null
+  return backup(d, dataDir, r.filePaths[0])
+})
+ipcMain.handle('backup:restore', async () => {
+  need()
+  const r = await dialog.showOpenDialog(win, { title: 'Choose a SANGRAH-backup folder', properties: ['openDirectory'] })
+  if (r.canceled || !r.filePaths[0]) return { ok: false as const }
+  const src = r.filePaths[0]
+  try { checkDb(join(src, 'sangrah.db'), dkey!) } catch (e) {
+    return { ok: false as const, error: /not a database/.test(String(e)) ? "This backup doesn't open with the current password." : (e as Error).message }
+  }
+  db!.close(); db = null
+  try {
+    const res = restore(src, dataDir, dkey!)
+    db = openDb(DB, dkey!)
+    audit(db, 'restore', undefined, undefined, { from: src, entries: res.entries, aside: res.aside })
+    return { ok: true as const, entries: res.entries }
+  } finally { db ??= openDb(DB, dkey!) } // reopen whatever is in place if the swap failed
 })
 ipcMain.handle('links:list', (_e, o?: Parameters<typeof listLinks>[1]) => listLinks(need(), o))
 ipcMain.handle('links:set', (_e, a: number, b: number, status: Status) => setLinkStatus(need(), a, b, status))

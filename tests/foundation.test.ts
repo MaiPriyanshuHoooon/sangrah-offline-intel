@@ -157,3 +157,32 @@ test('report: service-writing letter as a pure function', async () => {
   assert.deepEqual(reportData(db, { ...opts, filter: { location_id: 2 } }).entries.map((x) => [x.sno, x.formation]), [['SGR0001', 'Northern Command / XIV Corps / 3 Div']])
   assert.deepEqual(reportData(db, { ...opts, ids: [2] }).entries.map((x) => x.sno), ['SGR0002'])
 })
+
+test('backup and restore: encrypted copy, key check, swap', async () => {
+  const { createEntry } = await import('../src/main/entries.ts')
+  const { encrypt } = await import('../src/main/files.ts')
+  const { backup, restore, stamp } = await import('../src/main/backup.ts')
+  const { checkDb } = await import('../src/main/db.ts')
+  const { readFileSync, writeFileSync, mkdirSync, existsSync } = await import('node:fs')
+  const data = mkdtempSync(join(tmpdir(), 'sangrah-')), drive = mkdtempSync(join(tmpdir(), 'drive-')), key = 'ab'.repeat(32)
+  let db = openDb(join(data, 'sangrah.db'), key)
+  const add = (input: string) => createEntry(db, { date: '2026-12-01', location_id: 1, formation_id: 1, arm_id: 1, category_id: 1, input }, true)
+  mkdirSync(join(data, 'files')); writeFileSync(join(data, 'files', 'x.bin'), encrypt(Buffer.alloc(32), Buffer.from('photo')))
+  add('before backup')
+
+  const dir = backup(db, data, drive, new Date(2026, 11, 16, 14, 2))
+  assert.equal(stamp(new Date(2026, 0, 5, 9, 7)), '20260105-0907')
+  assert.ok(dir.endsWith('SANGRAH-backup-20261216-1402') && existsSync(join(dir, 'files', 'x.bin')))
+  assert.ok(!readFileSync(join(dir, 'sangrah.db')).subarray(0, 15).toString().startsWith('SQLite format')) // still encrypted
+  assert.ok(db.prepare(`SELECT value FROM setting WHERE key = 'last_backup'`).get())
+  assert.throws(() => checkDb(join(dir, 'sangrah.db'), 'cd'.repeat(32)), /not a database/)
+
+  add('after backup'); db.close()
+  assert.throws(() => restore(dir, data, 'cd'.repeat(32)), /not a database/) // wrong key: nothing touched
+  assert.ok(existsSync(join(data, 'sangrah.db')))
+  const r = restore(dir, data, key)
+  db = openDb(join(data, 'sangrah.db'), key)
+  assert.deepEqual([r.entries, db.prepare('SELECT input FROM entry').all().map((e: any) => e.input)], [1, ['before backup']])
+  assert.ok(existsSync(join(r.aside, 'sangrah.db')) && existsSync(join(data, 'files', 'x.bin')))
+  db.close()
+})
