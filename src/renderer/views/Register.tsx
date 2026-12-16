@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Entry, Filter, Lists } from '../../preload'
-import { CatChip, Empty, Ic, LinkBadge, Seg, Skeleton, catKey, fmtDate, formationPaths } from '../ui'
+import { CatChip, Empty, Ic, LinkBadge, Seg, Select, Skeleton, catKey, fmtDate, formationPaths } from '../ui'
 
 type Group = 'location' | 'formation' | 'appointments' | 'none'
 
@@ -31,10 +31,8 @@ export default function Register({ lists, text: topText = '', onOpen, onSelect, 
   }, [rows, group])
 
   const pick = (k: keyof Filter, label: string, items: { id: number; name: string; depth?: number }[]) => (
-    <select aria-label={label} value={(f[k] as number) ?? ''} onChange={(e) => set(k, e.target.value)}>
-      <option value="">{label}</option>
-      {items.map((i) => <option key={i.id} value={i.id}>{' '.repeat((i.depth ?? 0) * 2)}{i.name}</option>)}
-    </select>
+    <Select label={label} placeholder={label} value={f[k] == null ? '' : String(f[k])} onChange={(v) => set(k, v)}
+      options={items.map((i) => ({ value: String(i.id), label: i.name, depth: i.depth }))} />
   )
   const select = (id: number) => { setCur(id); onSelect?.(id) }
 
@@ -51,9 +49,7 @@ export default function Register({ lists, text: topText = '', onOpen, onSelect, 
           {pick('formation_id', 'All formations (incl. sub)', formations)}
           {pick('arm_id', 'All arms', lists.arms)}
           {pick('appointment_id', 'All appointments', lists.appointments)}
-          <select aria-label="Priority" value={f.priority ?? ''} onChange={(e) => set('priority', e.target.value)}>
-            <option value="">Any priority</option>{['High', 'Med', 'Low'].map((p) => <option key={p}>{p}</option>)}
-          </select>
+          <Select label="Priority" placeholder="Any priority" value={f.priority ?? ''} onChange={(v) => set('priority', v)} options={['High', 'Med', 'Low'].map((p) => ({ value: p, label: p }))} />
           <input type="date" aria-label="From date" value={f.from ?? ''} onChange={(e) => set('from', e.target.value)} />
           <input type="date" aria-label="To date" value={f.to ?? ''} onChange={(e) => set('to', e.target.value)} />
           <button className="btn ghost sm" onClick={clear} disabled={!active && !text}>Clear</button>

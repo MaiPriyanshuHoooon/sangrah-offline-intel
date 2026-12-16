@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { Lists } from '../../preload'
-import { Empty, Ic, Seg, formationPaths } from '../ui'
+import { Empty, Ic, Seg, Select, formationPaths } from '../ui'
 
 type Kind = 'formation' | 'location' | 'arm' | 'category' | 'appointment'
 const KINDS: [Kind, string, keyof Lists][] = [
@@ -75,10 +75,7 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
             <input id="setName" placeholder="Name" value={name} onChange={(e) => { setName(e.target.value); setMsg(undefined) }} /></div>
           {kind === 'formation' && (
             <div className="field" style={{ flex: '1 1 220px' }}><label htmlFor="setParent">Under</label>
-              <select id="setParent" value={parent} onChange={(e) => setParent(e.target.value)}>
-                <option value="">Top level (Command)</option>
-                {formations.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-              </select></div>
+<Select id="setParent" placeholder="Top level (Command)" value={parent} onChange={setParent} options={formations.map((f) => ({ value: String(f.id), label: f.name, depth: f.depth }))} /></div>
           )}
           {kind === 'location' && <>
             <div className="field" style={{ width: 120 }}><label htmlFor="setLat">Latitude</label><input id="setLat" className="num" value={lat} onChange={(e) => setLat(e.target.value)} /></div>

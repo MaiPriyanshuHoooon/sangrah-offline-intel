@@ -109,3 +109,46 @@ export function Skeleton({ rows = 5, stats = false }: { rows?: number; stats?: b
     </div>
   )
 }
+
+export type Opt = { value: string; label: string; depth?: number }
+
+// Dropdown that opens below its button (native macOS menus cover the button). Arrows, Enter, Esc and type-ahead work.
+export function Select({ value, onChange, options, placeholder, label, id, invalid }: { value: string; onChange: (v: string) => void; options: Opt[]; placeholder: string; label?: string; id?: string; invalid?: boolean }) {
+  const [open, setOpen] = useState(false), [hi, setHi] = useState(0)
+  const wrap = useRef<HTMLDivElement>(null), list = useRef<HTMLUListElement>(null)
+  const all: Opt[] = [{ value: '', label: placeholder }, ...options]
+  const cur = all.find((o) => o.value === value) ?? all[0]
+  useEffect(() => {
+    if (!open) return
+    const off = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false) }
+    addEventListener('mousedown', off)
+    return () => removeEventListener('mousedown', off)
+  }, [open])
+  useEffect(() => { if (open) list.current?.children[hi]?.scrollIntoView({ block: 'nearest' }) }, [open, hi])
+  const show = () => { setHi(Math.max(0, all.indexOf(cur))); setOpen(true) }
+  const pick = (o: Opt) => { onChange(o.value); setOpen(false) }
+  const key = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape' && open) { e.stopPropagation(); return setOpen(false) }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!open) return show(); setHi((h) => (h + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length) }
+    else if ((e.key === 'Enter' || e.key === ' ') && open) { e.preventDefault(); pick(all[hi]) }
+    else if (e.key.length === 1 && /\S/.test(e.key)) { const i = all.findIndex((o, j) => j > 0 && o.label.toLowerCase().startsWith(e.key.toLowerCase())); if (i > 0) { setHi(i); if (!open) onChange(all[i].value) } }
+  }
+  return (
+    <div ref={wrap} className={`sel ${open ? 'open' : ''} ${invalid ? 'invalid' : ''}`}>
+      <button type="button" id={id} className={`sel-btn ${value ? '' : 'ph'}`} aria-haspopup="listbox" aria-expanded={open} aria-label={label}
+        onClick={() => (open ? setOpen(false) : show())} onKeyDown={key}>
+        <span className="sel-v">{cur.label}</span><Ic n="chevron" cls="sel-ic" />
+      </button>
+      {open && (
+        <ul ref={list} className="sel-menu" role="listbox">
+          {all.map((o, i) => (
+            <li key={o.value || '_'} role="option" aria-selected={o.value === value} className={`${i === hi ? 'hi' : ''} ${o.value === value ? 'on' : ''} ${i === 0 ? 'ph' : ''}`}
+              style={{ paddingLeft: 10 + (o.depth ?? 0) * 14 }} onMouseEnter={() => setHi(i)} onMouseDown={(e) => { e.preventDefault(); pick(o) }}>
+              <span>{o.label}</span>{o.value === value && o.value && <Ic n="check" />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
