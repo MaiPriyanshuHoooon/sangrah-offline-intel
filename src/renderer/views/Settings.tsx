@@ -105,28 +105,51 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
 // Stored in UTC as "YYYY-MM-DD HH:MM:SS"; shown in local time.
 const when = (s: string) => { const d = new Date(s.includes('T') ? s : s.replace(' ', 'T') + 'Z'); return `${fmtDate(d.toISOString().slice(0, 10))}, ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` }
 
-// One-click backup to a drive or folder; restore needs a press-and-hold because it replaces the register.
+const mb = (n: number) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`)
+type Info = Awaited<ReturnType<typeof window.api.dataInfo>>
+
+// Where the register lives, how big it is, and one-click backup; restore needs a press-and-hold because it replaces the register.
 function Backup({ reload }: { reload: () => void }) {
-  const [last, setLast] = useState<string | null>()
+  const [info, setInfo] = useState<Info>()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
-  useEffect(() => { window.api.dashboard().then((d) => setLast(d.last_backup)) }, [])
+  const load = () => window.api.dataInfo().then(setInfo)
+  useEffect(() => { load() }, [])
   const run = async () => {
     setBusy(true); setMsg(undefined)
     const to = await window.api.backup().catch((e: Error) => { setMsg({ ok: false, text: e.message }); return null })
     setBusy(false)
-    if (to) { setLast(new Date().toISOString()); setMsg({ ok: true, text: `Backed up to ${to}` }); toast('Backup made.') }
+    if (to) { load(); toast('Backup made.', ['Show folder', () => window.api.showData('backup')]) }
   }
   const restore = async () => {
     const r = await window.api.restore()
-    if (r.ok) { setMsg({ ok: true, text: `Restored. The register now holds ${r.entries} ${r.entries === 1 ? 'entry' : 'entries'}.` }); reload() }
+    if (r.ok) { setMsg({ ok: true, text: `Restored. The register now holds ${r.entries} ${r.entries === 1 ? 'entry' : 'entries'}. The old data was kept in the data folder.` }); load(); reload() }
     else if (r.error) setMsg({ ok: false, text: r.error })
   }
+  const lb = info?.last_backup
   return (
     <section className="card set-backup">
-      <div className="sb-txt"><h2>Backup</h2>
-        <p className="sub">{last ? `Last backup ${when(last)}` : 'No backup yet. Back up to an external drive regularly.'}</p>
-        {msg && <p key={msg.text} className={`hint reveal ${msg.ok ? '' : 'err'}`} role="status">{msg.text}</p>}</div>
+      <header className="card-h"><h2>Data and backup</h2><span className="card-meta">Encrypted, on this computer only</span></header>
+      <div className="sb-grid">
+        <div className="sb-cell">
+          <span className="stat-l">Register is stored at</span>
+          <code className="sb-path num" title={info?.dir}>{info?.dir ?? '…'}</code>
+          <span className="sub">{info ? `Register ${mb(info.db_bytes)} · ${info.files} attachment${info.files === 1 ? '' : 's'} (${mb(info.files_bytes)})` : ' '}</span>
+          <div><button className="btn sm" onClick={() => window.api.showData('data')}><Ic n="layers" />Show folder</button></div>
+        </div>
+        <div className="sb-cell">
+          <span className="stat-l">Last backup</span>
+          {lb ? <><span className="sb-when">{when(lb.at)}</span><code className="sb-path num" title={lb.to}>{lb.to}</code>
+            <div><button className="btn sm" onClick={() => window.api.showData('backup')}><Ic n="layers" />Show backup</button></div></>
+            : <span className="sub">No backup yet. Back up to an external drive regularly.</span>}
+        </div>
+      </div>
+      <ol className="sb-how">
+        <li><b>Back up now</b> asks for a drive or folder and makes a new <code>SANGRAH-backup-date-time</code> folder there. It never overwrites an older one.</li>
+        <li>The copy stays encrypted: it opens only with this register's password, so a lost drive gives nothing away.</li>
+        <li><b>Hold to restore</b> picks a backup folder, checks it opens with the current password, then swaps it in. The current data is set aside, not deleted.</li>
+      </ol>
+      {msg && <p key={msg.text} className={`hint reveal ${msg.ok ? '' : 'err'}`} role="status" style={{ padding: '0 16px' }}>{msg.text}</p>}
       <div className="sb-act">
         <button className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy} disabled={busy} onClick={run}><span className="g-lbl"><Ic n="download" />Back up now</span><span className="sb-spin" aria-hidden="true" /></button>
         <HoldButton onConfirm={restore}>Hold to restore</HoldButton>

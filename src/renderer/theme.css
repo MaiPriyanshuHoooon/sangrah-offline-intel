@@ -860,11 +860,15 @@ svg.map .pins .pin-ring,svg.map .pins .pin-dot{transform-box:fill-box;transform-
 @keyframes pinpop{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}
 .rep-form .hint.reveal{color:var(--ink-2)}
 @media (prefers-reduced-motion:reduce){svg.map .pins .pin-ring,svg.map .pins .pin-dot{animation:none}}
-/* settings backup card */
-.set-backup{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:16px}
-.set-backup .sb-txt{flex:1 1 280px;display:grid;gap:2px}
-.set-backup h2{font-size:14px;font-weight:650}
-.set-backup .sb-act{display:flex;gap:8px;flex-wrap:wrap}
+/* settings: data and backup */
+.set-backup{display:grid;gap:0;padding:0}
+.sb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;padding:0 16px}
+.sb-cell{display:grid;gap:6px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:var(--r-in)}
+.sb-path{font-size:12px;color:var(--ink);background:var(--hover);padding:6px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.sb-when{font-weight:600}
+.sb-how{margin:12px 16px 0;padding-left:18px;display:grid;gap:4px;color:var(--ink-2);font-size:12px}
+.sb-how code{font-size:11px}
+.set-backup .sb-act{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 16px}
 .hint.err{color:var(--danger,#c2410c)}
 .rep-picks{height:auto;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 /* map zoom: text and strokes stay the same size on screen */

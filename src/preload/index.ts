@@ -49,6 +49,8 @@ const api = {
   saveExcel: (o: ReportOpts) => ipcRenderer.invoke('reports:xlsx', o) as Promise<boolean>,
   // folder pickers live in main; backup returns the new folder, or null if cancelled
   backup: () => ipcRenderer.invoke('backup:run') as Promise<string | null>,
+  dataInfo: () => ipcRenderer.invoke('data:info') as Promise<ReturnType<typeof import('../main/backup').dataInfo>>,
+  showData: (which: 'data' | 'backup') => ipcRenderer.invoke('data:show', which) as Promise<void>,
   restore: () => ipcRenderer.invoke('backup:restore') as Promise<{ ok: true; entries: number } | { ok: false; error?: string }>,
   // review queue by default; { decided: true } = history; entry_id = links of one entry
   audit: (q?: import('../main/db').AuditQuery) => ipcRenderer.invoke('audit:list', q) as Promise<AuditRow[]>,

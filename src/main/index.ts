@@ -1,9 +1,9 @@
-import { app, BrowserWindow, dialog, ipcMain, powerMonitor, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, powerMonitor, session, shell } from 'electron'
 import { join } from 'node:path'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
-import { backup, restore } from './backup.ts'
+import { backup, dataInfo, restore } from './backup.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
 import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, undeleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
@@ -114,6 +114,12 @@ ipcMain.handle('backup:run', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Choose the backup drive or folder', properties: ['openDirectory', 'createDirectory'] })
   if (r.canceled || !r.filePaths[0]) return null
   return backup(d, dataDir, r.filePaths[0])
+})
+ipcMain.handle('data:info', () => dataInfo(need(), dataDir))
+// Only the data folder or the last backup folder can be opened, never a path from the renderer.
+ipcMain.handle('data:show', (_e, which: 'data' | 'backup') => {
+  const to = which === 'data' ? dataDir : dataInfo(need(), dataDir).last_backup?.to
+  if (to) shell.openPath(to)
 })
 ipcMain.handle('backup:restore', async () => {
   need()

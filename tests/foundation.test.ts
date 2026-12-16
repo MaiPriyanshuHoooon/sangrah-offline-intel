@@ -176,7 +176,7 @@ test('report: service-writing letter as a pure function', async () => {
 test('backup and restore: encrypted copy, key check, swap', async () => {
   const { createEntry } = await import('../src/main/entries.ts')
   const { encrypt } = await import('../src/main/files.ts')
-  const { backup, restore, stamp } = await import('../src/main/backup.ts')
+  const { backup, restore, stamp, dataInfo } = await import('../src/main/backup.ts')
   const { checkDb } = await import('../src/main/db.ts')
   const { readFileSync, writeFileSync, mkdirSync, existsSync } = await import('node:fs')
   const data = mkdtempSync(join(tmpdir(), 'sangrah-')), drive = mkdtempSync(join(tmpdir(), 'drive-')), key = 'ab'.repeat(32)
@@ -190,6 +190,8 @@ test('backup and restore: encrypted copy, key check, swap', async () => {
   assert.ok(dir.endsWith('SANGRAH-backup-20261216-1402') && existsSync(join(dir, 'files', 'x.bin')))
   assert.ok(!readFileSync(join(dir, 'sangrah.db')).subarray(0, 15).toString().startsWith('SQLite format')) // still encrypted
   assert.ok(db.prepare(`SELECT value FROM setting WHERE key = 'last_backup'`).get())
+  const info = dataInfo(db, data)
+  assert.deepEqual([info.files, info.db_bytes > 0, info.last_backup?.to], [1, true, dir])
   assert.throws(() => checkDb(join(dir, 'sangrah.db'), 'cd'.repeat(32)), /not a database/)
 
   add('after backup'); db.close()

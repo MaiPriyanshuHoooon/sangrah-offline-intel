@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
-import { cpSync, copyFileSync, existsSync, mkdirSync, renameSync } from 'node:fs'
+import { cpSync, copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { audit, checkDb } from './db.ts'
 
@@ -32,4 +32,17 @@ export function restore(src: string, dataDir: string, keyHex: string, now = new 
   copyFileSync(join(src, 'sangrah.db'), join(dataDir, 'sangrah.db'))
   if (existsSync(join(src, 'files'))) cpSync(join(src, 'files'), join(dataDir, 'files'), { recursive: true })
   return { ...info, aside }
+}
+
+// What Settings shows: where the register lives, how big it is, and where the last backup went.
+export function dataInfo(db: Database.Database, dataDir: string) {
+  const size = (f: string) => (existsSync(f) ? statSync(f).size : 0)
+  const fdir = join(dataDir, 'files'), files = existsSync(fdir) ? readdirSync(fdir) : []
+  const last = db.prepare(`SELECT at, detail FROM audit WHERE action = 'backup' ORDER BY id DESC LIMIT 1`).get() as { at: string; detail: string } | undefined
+  return {
+    dir: dataDir,
+    db_bytes: size(join(dataDir, 'sangrah.db')) + size(join(dataDir, 'sangrah.db-wal')),
+    files: files.length, files_bytes: files.reduce((n, f) => n + size(join(fdir, f)), 0),
+    last_backup: last ? { at: last.at, to: JSON.parse(last.detail).to as string } : null
+  }
 }
