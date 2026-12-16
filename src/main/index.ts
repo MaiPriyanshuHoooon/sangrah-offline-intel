@@ -190,7 +190,8 @@ app.whenReady().then(() => {
 
   // Offline only: refuse every request that isn't a local file or the dev server.
   session.defaultSession.webRequest.onBeforeRequest((d, cb) => {
-    const ok = /^(file|devtools|map|data|blob):/.test(d.url) || d.url.startsWith(process.env.ELECTRON_RENDERER_URL ?? '\0')
+    // dev also needs the dev server's hot-reload socket (ws://, same host)
+    const ok = /^(file|devtools|map|data|blob):/.test(d.url) || d.url.replace(/^ws/, 'http').startsWith(process.env.ELECTRON_RENDERER_URL ?? '\0')
     cb({ cancel: !ok })
   })
   createWindow()
