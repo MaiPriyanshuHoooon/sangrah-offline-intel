@@ -6,3 +6,4 @@
 | P3-01 | Link rules engine | `src/main/links.ts`, `src/main/db.ts`, `src/main/entries.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P3-01-link-rules.md](P3-01-link-rules.md) |
 | P3-02 | Confirm / Reject / Later workflow | `src/main/links.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P3-02-link-decisions.md](P3-02-link-decisions.md) |
 | P5-01 | Dashboard | `src/main/insight.ts`, `src/main/entries.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P5-01-dashboard.md](P5-01-dashboard.md) |
+| P5-02 | Profile pages | `src/main/insight.ts`, `src/main/entries.ts`, `src/main/links.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P5-02-profiles.md](P5-02-profiles.md) |
