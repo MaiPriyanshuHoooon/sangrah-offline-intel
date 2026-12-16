@@ -54,7 +54,7 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
 })
 
 test('links: rules, reasons, window, edit re-runs, decide and undo', async () => {
-  const { createEntry, updateEntry, addListItem } = await import('../src/main/entries.ts')
+  const { createEntry, updateEntry, addListItem, removeListItem } = await import('../src/main/entries.ts')
   const { linkEntry, listLinks, setLinkStatus } = await import('../src/main/links.ts')
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
   const near = addListItem(db, 'location', { name: 'Kargil East', lat: 34.56, lon: 76.15 }) // ~2 km from Kargil (id 2)
@@ -62,6 +62,9 @@ test('links: rules, reasons, window, edit re-runs, decide and undo', async () =>
   const save = (d: object) => { const r = createEntry(db, { ...base, ...d } as never, true); return r.ok ? r.id : 0 }
   const a = save({})
   const b = save({ date: '2026-12-03' })
+  // used items stay, unused ones go
+  assert.equal(removeListItem(db, 'location', 2).ok, false)
+  assert.equal(removeListItem(db, 'arm', addListItem(db, 'arm', { name: 'Spare arm' })).ok, true)
   const c = save({ date: '2026-12-02', location_id: near, formation_id: 4, arm_id: 2, input: 'Patrol only', appointment_ids: [], tags: '', source: '' })
   save({ date: '2026-12-20' }) // outside the 7-day window
   save({ date: '2026-12-02', location_id: 29, formation_id: 19, input: 'Quiet day', appointment_ids: [], tags: '', source: '' }) // same arms only: below link_min

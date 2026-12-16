@@ -27,6 +27,7 @@ const api = {
   onLocked: (fn: () => void) => { ipcRenderer.on('locked', fn) },
   lists: () => ipcRenderer.invoke('lists:get') as Promise<Lists>,
   addListItem: (kind: string, item: { name: string; parent_id?: number; lat?: number; lon?: number }) => ipcRenderer.invoke('lists:add', kind, item) as Promise<number>,
+  removeListItem: (kind: string, id: number) => ipcRenderer.invoke('lists:remove', kind, id) as Promise<{ ok: true } | { ok: false; error: string }>,
   entries: (limit?: number) => ipcRenderer.invoke('entries:list', limit) as Promise<Entry[]>,
   entry: (id: number) => ipcRenderer.invoke('entries:get', id) as Promise<Entry>,
   createEntry: (d: Draft, force?: boolean) => ipcRenderer.invoke('entries:create', d, force) as Promise<SaveResult>,

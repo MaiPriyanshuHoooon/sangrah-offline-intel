@@ -32,6 +32,19 @@ export function addListItem(db: DB, kind: ListKind, item: { name: string; parent
   return Number(r.lastInsertRowid)
 }
 
+// Only unused items can go: entries keep their lists intact, so old records still read correctly.
+export function removeListItem(db: DB, kind: ListKind, id: number) {
+  if (!(kind in LIST_TABLES)) throw new Error('Unknown list.')
+  const n = (sql: string) => (db.prepare(sql).get(id) as { n: number }).n
+  const used = kind === 'appointment' ? n('SELECT count(*) n FROM entry_appointment WHERE appointment_id = ?') : n(`SELECT count(*) n FROM entry WHERE ${kind}_id = ?`)
+  if (used) return { ok: false as const, error: `Used by ${used} entr${used > 1 ? 'ies' : 'y'}, so it can't be removed.` }
+  if (kind === 'formation' && n('SELECT count(*) n FROM formation WHERE parent_id = ?')) return { ok: false as const, error: 'Remove its sub-formations first.' }
+  const row = db.prepare(`SELECT name FROM ${LIST_TABLES[kind]} WHERE id = ?`).get(id) as { name: string } | undefined
+  if (!row) return { ok: false as const, error: 'Already removed.' }
+  db.prepare(`DELETE FROM ${LIST_TABLES[kind]} WHERE id = ?`).run(id)
+  audit(db, 'list_remove', kind, id, { name: row.name })
+  return { ok: true as const }
+}
 
 const nextSno = (db: DB) => 'SGR' + String(((db.prepare('SELECT MAX(id) m FROM entry').get() as { m: number | null }).m ?? 0) + 1).padStart(4, '0')
 

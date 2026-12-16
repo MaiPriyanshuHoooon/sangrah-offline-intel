@@ -5,7 +5,7 @@ import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, restore } from './backup.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
-import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
+import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
 import { reportData, reportHtml, pdfOptions, excelBuffer, type ReportOpts } from './reports.ts'
 import { today, strongPassword } from '../shared/validate.ts'
@@ -73,6 +73,7 @@ ipcMain.handle('auth:lock', () => lock('manual'))
 const need = () => { if (!db) throw new Error('Locked'); return db }
 ipcMain.handle('lists:get', () => getLists(need()))
 ipcMain.handle('lists:add', (_e, kind: ListKind, item) => addListItem(need(), kind, item))
+ipcMain.handle('lists:remove', (_e, kind: ListKind, id: number) => removeListItem(need(), kind, id))
 ipcMain.handle('entries:list', (_e, limit?: number) => listEntries(need(), limit))
 ipcMain.handle('entries:get', (_e, id: number) => getEntry(need(), id))
 // A saved entry comes back with the possible links the rules found for it.
