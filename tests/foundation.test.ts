@@ -123,3 +123,28 @@ test('dashboard and profiles', async () => {
   const linked = t.flatMap((d) => d.entries).filter((e) => e.links.some((l) => l.status === 'confirmed')).map((e) => e.id)
   assert.deepEqual(linked.sort(), [1, last.ok ? last.id : 0].sort())
 })
+
+test('report: service-writing letter as a pure function', async () => {
+  const { reportHtml, reportData, longDate } = await import('../src/main/reports.ts')
+  const { createEntry } = await import('../src/main/entries.ts')
+  const e = (i: number, x: object = {}) => ({ id: i, sno: `SGR000${i}`, date: `2026-12-0${i}`, location: 'Kargil', formation: 'XIV Corps / 3 Div', arm: 'Infantry', category: 'HUMINT', appointments: 'CO', input: `Input <${i}>`, strength: 12, strength_approx: 1, priority: null, source: null, link: 'none', ...x })
+  const opts = { template: 'consolidated' as const, classification: 'SECRET', scope: 'Kargil', from: '2026-12-01', to: '2026-12-16', date: '2026-12-16', file_no: '1234/GS(Int)/26',
+    header: { tele: '4417', lines: ['HQ 3 Inf Div', 'PIN : 912321', 'C/o 56 APO'] }, addressees: ['HQ XIV Corps (GS Int)'], parts: { summary: true, table: true, cats: true, timeline: true },
+    signatory: { name: 'A Sharma', rank: 'Maj', appt: 'GSO 2 (Int)', for: 'for GOC' }, copy_to: ['HQ 102 Inf Bde'], distr: ['Int Sec (Office copy)'] }
+  const html = reportHtml({ opts, entries: [e(1), e(2, { priority: 'High' })], links: [], pending: 3 })
+  assert.equal(longDate('2026-02-05'), '05 Feb 2026')
+  assert.equal(html.match(/<div class="cls">SECRET<\/div>/g)?.length, 2) // top and bottom
+  for (const s of ['No. 1234/GS(Int)/26', '16 Dec 2026', 'Consolidated input report : Kargil (01 Dec 2026 to 16 Dec 2026)', '<span>(c)</span>', '0 pairs of inputs have been linked; 3 possible links await confirmation',
+    'Input SGR0002 of 02 Dec 2026', '~12', '(A Sharma)<br>Maj<br>GSO 2 (Int)<br>for GOC', 'Encls :</span><span>Nil', 'Copy to :', 'Input &#60;1&#62;'])
+    assert.ok(html.includes(s), s)
+  assert.deepEqual(html.match(/<span>\d+\.<\/span>/g), ['<span>1.</span>', '<span>2.</span>', '<span>3.</span>', '<span>4.</span>', '<span>5.</span>'])
+  // INTSUM: fixed paras, every input in Appx A when the table is on
+  const intsum = reportHtml({ opts: { ...opts, template: 'intsum' }, entries: [e(1)], links: [], pending: 0 })
+  assert.ok(intsum.includes('<b>Linked Inputs.</b> Nil.') && intsum.includes('Appx A : List of inputs') && intsum.includes('Appx A (List of inputs)'))
+
+  // data: date range + filter, or the picked ids; formations as full paths
+  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
+  for (const date of ['2026-12-02', '2026-11-01']) createEntry(db, { date, location_id: 2, formation_id: 3, arm_id: 1, category_id: 1, input: 'x' + date }, true)
+  assert.deepEqual(reportData(db, { ...opts, filter: { location_id: 2 } }).entries.map((x) => [x.sno, x.formation]), [['SGR0001', 'Northern Command / XIV Corps / 3 Div']])
+  assert.deepEqual(reportData(db, { ...opts, ids: [2] }).entries.map((x) => x.sno), ['SGR0002'])
+})

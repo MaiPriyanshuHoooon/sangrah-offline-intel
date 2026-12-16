@@ -15,6 +15,7 @@ export type ProfileKind = import('../main/insight').Kind
 export type Profile = Omit<ReturnType<typeof import('../main/insight').profile>, 'entries'> & { entries: Entry[] }
 export type TimelineLink = { id: number; sno: string; status: LinkStatus; why: string }
 export type TimelineDay = { date: string; entries: (Entry & { links: TimelineLink[] })[] }
+export type ReportOpts = import('../main/reports').ReportOpts
 export type Dashboard = Omit<ReturnType<typeof import('../main/insight').dashboard>, 'latest' | 'high_unlinked'> & { latest: Entry[]; high_unlinked: { count: number; entries: Entry[] } }
 export type Entry = Draft & { id: number; sno: string; location: string; formation: string; arm: string; category: string; appointments: string | null; appointment_ids_json: string; attachment_count: number; created_at: string; link: 'linked' | 'pending' | 'none' }
 
@@ -40,6 +41,7 @@ const api = {
   profile: (kind: ProfileKind, id: number) => ipcRenderer.invoke('insight:profile', kind, id) as Promise<Profile>,
   // a profile's timeline = the same filter, e.g. { location_id }
   timeline: (f?: import('../main/entries').Filter) => ipcRenderer.invoke('insight:timeline', f) as Promise<TimelineDay[]>,
+  reportHtml: (o: ReportOpts) => ipcRenderer.invoke('reports:html', o) as Promise<string>,
   // review queue by default; { decided: true } = history; entry_id = links of one entry
   links: (o?: { decided?: boolean; status?: LinkStatus; entry_id?: number; entry_ids?: number[]; limit?: number }) => ipcRenderer.invoke('links:list', o) as Promise<LinkPair[]>,
   setLinkStatus: (a: number, b: number, status: Exclude<LinkStatus, 'possible'>) => ipcRenderer.invoke('links:set', a, b, status) as Promise<void>,
