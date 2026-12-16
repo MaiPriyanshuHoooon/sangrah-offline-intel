@@ -1,7 +1,11 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
-import type { AuthState } from '../preload'
+import type { AuthState, Lists } from '../preload'
+import EntryForm from './views/EntryForm'
+import Register from './views/Register'
+import Settings from './views/Settings'
 
-const NAV = ['Dashboard', 'New entry', 'Search and link', 'Map', 'Profiles', 'Reports', 'Settings'] as const
+const NAV = ['Dashboard', 'New entry', 'Search and link', 'Map', 'Profiles', 'Reports'] as const
+type View = (typeof NAV)[number] | 'Settings'
 
 const fmtDate = (d: Date) => d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 const fmtTime = (d: Date) => d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':', '') + ' h'
@@ -108,34 +112,39 @@ function toggleTheme(e: MouseEvent) {
 }
 
 function Shell() {
-  const [view, setView] = useState<(typeof NAV)[number]>('Dashboard')
+  const [view, setView] = useState<View>('Dashboard')
+  const [editId, setEditId] = useState<number>()
+  const [lists, setLists] = useState<Lists>()
+  const reload = () => window.api.lists().then(setLists)
+  useEffect(() => { reload() }, [])
   const dark = document.documentElement.dataset.theme === 'dark'
+  const go = (v: View, id?: number) => { setEditId(id); setView(v) }
+  const navBtn = (n: View) => (
+    <button key={n} className={`nav ${view === n ? 'on' : ''}`} onClick={() => go(n)} aria-current={view === n ? 'page' : undefined}>{n}</button>
+  )
+
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', height: '100%' }}>
-      <nav style={{ background: 'var(--chrome)', padding: 12, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <nav className="sidebar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px 16px' }}>
           <Mark size={26} /><span style={{ fontWeight: 600, letterSpacing: '.08em' }}>SANGRAH</span>
         </div>
-        {NAV.map((n) => (
-          <button key={n} className="btn" onClick={() => setView(n)} aria-current={view === n}
-            style={{ textAlign: 'left', background: view === n ? 'var(--tint-fill)' : 'transparent', color: view === n ? 'var(--label-1)' : 'var(--label-2)', fontWeight: view === n ? 500 : 400 }}>
-            {n}
-          </button>
-        ))}
+        {NAV.map(navBtn)}
         <div style={{ flex: 1 }} />
-        <div style={{ display: 'flex', gap: 4, padding: '0 4px' }}>
+        {navBtn('Settings')}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <button className="nav" style={{ flex: 1 }} onClick={() => window.api.lock()}>Lock</button>
           <button className="icon-btn" onClick={toggleTheme} aria-label={dark ? 'Light theme' : 'Dark theme'} title={dark ? 'Light theme' : 'Dark theme'}>
             <ThemeIcon />
           </button>
-          <button className="icon-btn lock-btn" onClick={() => window.api.lock()} aria-label="Lock" title="Lock">
-            <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" aria-hidden="true">
-              <rect x="5" y="11" width="14" height="10" rx="2" /><path className="shackle" d="M8 11V7a4 4 0 0 1 8 0v4" />
-            </svg>
-          </button>
         </div>
       </nav>
-      <main style={{ padding: 28, overflow: 'auto' }}>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>{view}</h1>
+      <main key={view + (editId ?? '')} className="view">
+        {!lists ? <div className="card skeleton" style={{ height: 400 }} />
+          : view === 'New entry' || editId ? <EntryForm lists={lists} editId={editId} onDone={() => go('Search and link')} />
+            : view === 'Search and link' ? <Register onOpen={(id) => go('Search and link', id)} onNew={() => go('New entry')} />
+              : view === 'Settings' ? <Settings lists={lists} reload={reload} />
+                : <header className="view-head"><h1>{view}</h1></header>}
       </main>
     </div>
   )
