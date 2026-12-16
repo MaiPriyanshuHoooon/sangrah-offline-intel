@@ -138,7 +138,7 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
       </div>
 
       {dups.length > 0 && (
-        <div className="card dup" role="alert">
+        <div className="card dup" role="alert" ref={(el) => el?.scrollIntoView({ behavior: "smooth", block: "nearest" })}>
           <strong>This looks like an input already recorded</strong>
           <div className="sub">Same day ±1, same place or within 1 km, and nearly the same words.</div>
           {dups.map((x) => (
