@@ -125,7 +125,7 @@ test('dashboard and profiles', async () => {
 })
 
 test('report: service-writing letter as a pure function', async () => {
-  const { reportHtml, reportData, longDate } = await import('../src/main/reports.ts')
+  const { reportHtml, reportData, longDate, pdfOptions } = await import('../src/main/reports.ts')
   const { createEntry } = await import('../src/main/entries.ts')
   const e = (i: number, x: object = {}) => ({ id: i, sno: `SGR000${i}`, date: `2026-12-0${i}`, location: 'Kargil', formation: 'XIV Corps / 3 Div', arm: 'Infantry', category: 'HUMINT', appointments: 'CO', input: `Input <${i}>`, strength: 12, strength_approx: 1, priority: null, source: null, link: 'none', ...x })
   const opts = { template: 'consolidated' as const, classification: 'SECRET', scope: 'Kargil', from: '2026-12-01', to: '2026-12-16', date: '2026-12-16', file_no: '1234/GS(Int)/26',
@@ -133,6 +133,8 @@ test('report: service-writing letter as a pure function', async () => {
     signatory: { name: 'A Sharma', rank: 'Maj', appt: 'GSO 2 (Int)', for: 'for GOC' }, copy_to: ['HQ 102 Inf Bde'], distr: ['Int Sec (Office copy)'] }
   const html = reportHtml({ opts, entries: [e(1), e(2, { priority: 'High' })], links: [], pending: 3 })
   assert.equal(longDate('2026-02-05'), '05 Feb 2026')
+  const pdf = pdfOptions('TOP <SECRET>')
+  assert.ok(pdf.pageSize === 'A4' && pdf.headerTemplate.includes('TOP &#60;SECRET&#62;') && pdf.footerTemplate.includes('TOP &#60;SECRET&#62;') && pdf.footerTemplate.includes('pageNumber'))
   assert.equal(html.match(/<div class="cls">SECRET<\/div>/g)?.length, 2) // top and bottom
   for (const s of ['No. 1234/GS(Int)/26', '16 Dec 2026', 'Consolidated input report : Kargil (01 Dec 2026 to 16 Dec 2026)', '<span>(c)</span>', '0 pairs of inputs have been linked; 3 possible links await confirmation',
     'Input SGR0002 of 02 Dec 2026', '~12', '(A Sharma)<br>Maj<br>GSO 2 (Int)<br>for GOC', 'Encls :</span><span>Nil', 'Copy to :', 'Input &#60;1&#62;'])

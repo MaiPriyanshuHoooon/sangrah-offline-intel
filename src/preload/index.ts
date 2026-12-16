@@ -42,6 +42,7 @@ const api = {
   // a profile's timeline = the same filter, e.g. { location_id }
   timeline: (f?: import('../main/entries').Filter) => ipcRenderer.invoke('insight:timeline', f) as Promise<TimelineDay[]>,
   reportHtml: (o: ReportOpts) => ipcRenderer.invoke('reports:html', o) as Promise<string>,
+  savePdf: (o: ReportOpts) => ipcRenderer.invoke('reports:pdf', o) as Promise<boolean>,
   // review queue by default; { decided: true } = history; entry_id = links of one entry
   links: (o?: { decided?: boolean; status?: LinkStatus; entry_id?: number; entry_ids?: number[]; limit?: number }) => ipcRenderer.invoke('links:list', o) as Promise<LinkPair[]>,
   setLinkStatus: (a: number, b: number, status: Exclude<LinkStatus, 'possible'>) => ipcRenderer.invoke('links:set', a, b, status) as Promise<void>,

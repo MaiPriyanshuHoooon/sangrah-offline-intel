@@ -6,7 +6,8 @@ import { openDb, audit } from './db.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
 import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
-import { reportData, reportHtml, type ReportOpts } from './reports.ts'
+import { reportData, reportHtml, pdfOptions, type ReportOpts } from './reports.ts'
+import { today } from '../shared/validate.ts'
 import { dashboard, profile, timeline, type Kind } from './insight.ts'
 import { linkEntry, listLinks, setLinkStatus, type Status } from './links.ts'
 
@@ -79,6 +80,19 @@ ipcMain.handle('insight:profile', (_e, kind: Kind, id: number) => profile(need()
 ipcMain.handle('insight:timeline', (_e, f?: Filter) => timeline(need(), f))
 // Report preview: the same HTML is printed to PDF.
 ipcMain.handle('reports:html', (_e, o: ReportOpts) => reportHtml(reportData(need(), o)))
+// PDF: print the same HTML in a hidden window, then save where the operator chooses.
+ipcMain.handle('reports:pdf', async (_e, o: ReportOpts) => {
+  const d = need(), data = reportData(d, o)
+  const r = await dialog.showSaveDialog(win, { defaultPath: `SANGRAH-report-${today()}.pdf`, filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+  if (r.canceled || !r.filePath) return false
+  const pdfWin = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } })
+  try {
+    await pdfWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(reportHtml(data)))
+    writeFileSync(r.filePath, await pdfWin.webContents.printToPDF(pdfOptions(o.classification)))
+  } finally { pdfWin.destroy() }
+  audit(d, 'report_pdf', undefined, undefined, { to: r.filePath, template: o.template, entries: data.entries.length })
+  return true
+})
 ipcMain.handle('links:list', (_e, o?: Parameters<typeof listLinks>[1]) => listLinks(need(), o))
 ipcMain.handle('links:set', (_e, a: number, b: number, status: Status) => setLinkStatus(need(), a, b, status))
 
