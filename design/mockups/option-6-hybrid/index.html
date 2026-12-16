@@ -540,7 +540,7 @@ html[data-density=compact] .stat-v{font-size:22px}
 html[data-density=compact] .vh h1{font-size:20px}
 
 /* layout */
-.hy{display:grid;grid-template-columns:var(--sw,248px) minmax(0,1fr) var(--iw,340px);grid-template-rows:48px minmax(0,1fr);height:100dvh;transition:grid-template-columns var(--spring-d) var(--spring)}
+.hy{display:grid;grid-template-columns:var(--sw,248px) minmax(0,1fr) var(--iw,340px);grid-template-rows:48px minmax(0,1fr) 28px;height:100dvh;transition:grid-template-columns var(--spring-d) var(--spring)}
 .hy.side-collapsed{--sw:68px}
 .hy.insp-off{--iw:0px}
 .side-cell{grid-row:1/3;position:relative;z-index:30}
@@ -594,8 +594,12 @@ header.top{grid-column:2/4;display:flex;align-items:center;gap:var(--s2);padding
 .tclock{font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
 .grow{flex:1}
 .main{grid-column:2;grid-row:2;overflow:auto;container:main/inline-size}
+/* shortcut hints, always visible under the page */
+.keybar{grid-column:2;grid-row:3;display:flex;align-items:center;gap:var(--s4);padding:0 var(--s4);border-top:1px solid var(--line);background:var(--bg);color:var(--ink-3);font-size:11px;white-space:nowrap;overflow:hidden}
+.keybar span{display:inline-flex;align-items:center;gap:4px}
+.keybar kbd{font-size:10px;min-width:16px;padding:0 4px}
 #view{padding:var(--s6) var(--s8) 96px;max-width:1440px;margin:0 auto}
-.insp{grid-column:3;grid-row:2;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:var(--s4);min-width:0}
+.insp{grid-column:3;grid-row:2/4;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:var(--s4);min-width:0}
 .hy.insp-off .insp{padding:0;border:0;visibility:hidden}
 .filters .q{display:none}
 /* case-file flavour */
@@ -755,6 +759,7 @@ html[data-theme=dark] .lock{--lock-bg:#1c1c1e}
     <button class="tbtn icon insp-tg" aria-label="Hide inspector" aria-pressed="true"><i data-ic="panel"></i></button>
   </header>
   <main class="main" data-scroll><div id="view"></div></main>
+  <footer class="keybar" aria-label="Keyboard shortcuts"><span><kbd>1–6</kbd> views</span><span><kbd>J</kbd><kbd>K</kbd> move</span><span><kbd>X</kbd> select</span><span><kbd>↵</kbd> open</span><span><kbd>/</kbd> search</span><span><kbd>N</kbd> new</span><span><kbd>Ctrl</kbd><kbd>K</kbd> commands</span><span><kbd>Esc</kbd> back</span><span><kbd>?</kbd> all shortcuts</span></footer>
   <aside class="insp" id="inspector" aria-label="Inspector"></aside>
 </div>
 
