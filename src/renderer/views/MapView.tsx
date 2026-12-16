@@ -154,8 +154,9 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
   const toSvg = (cx: number, cy: number): [number, number] => { const s = svg.current!, q = s.createSVGPoint(); q.x = cx; q.y = cy; const r = q.matrixTransform(s.getScreenCTM()!.inverse()); return [r.x, r.y] }
   useEffect(() => {
     const s = svg.current; if (!s) return
-    // native listener: React's onWheel is passive, so it can't stop the page scrolling
-    const w = (e: WheelEvent) => { e.preventDefault(); zoomAt(e.deltaY > 0 ? 1.15 : 1 / 1.15, ...toSvg(e.clientX, e.clientY)) }
+    // Trackpad pinch arrives as wheel + ctrlKey: that zooms. A plain scroll is left alone so the page scrolls.
+    // Native listener: React's onWheel is passive, so it can't stop Chromium's own pinch zoom.
+    const w = (e: WheelEvent) => { if (!e.ctrlKey) return; e.preventDefault(); zoomAt(Math.exp(e.deltaY * 0.01), ...toSvg(e.clientX, e.clientY)) }
     s.addEventListener('wheel', w, { passive: false }); return () => s.removeEventListener('wheel', w)
   }, [all, p])
   const drag = useRef<{ x: number; y: number; vb: number[]; moved: boolean } | null>(null), moved = useRef(false)
@@ -237,7 +238,7 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
         ))}</div>
         <div className={`map-stage ${tiles ? 'tiled' : ''}`}>
           {pack && <Basemap pack={pack} p={p} vb={vb} onReady={() => setTiles(true)} onZoom={setMz} />}
-          <svg ref={svg} className={`map mode-${mode} ${tool ? 'tooling' : ''} ${z < 1 ? 'zoomed' : ''}`} viewBox={vb.join(' ')} style={{ ['--z' as string]: z }} role="img" aria-label="Map of entry locations. Scroll to zoom, drag to pan."
+          <svg ref={svg} className={`map mode-${mode} ${tool ? 'tooling' : ''} ${z < 1 ? 'zoomed' : ''}`} viewBox={vb.join(' ')} style={{ ['--z' as string]: z }} role="img" aria-label="Map of entry locations. Pinch to zoom, drag to pan."
             onClick={click} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <Base p={p} />
             <g className="heats">{heat(p, vis)}</g>
