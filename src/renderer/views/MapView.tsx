@@ -21,18 +21,21 @@ export function useProjection(locs: Loc[]) {
 }
 type Proj = NonNullable<ReturnType<typeof useProjection>>
 
-// Grid every ~10 km, scale bar, north arrow, place names.
+// Smallest round distance that spans at least `min` SVG units, so grid and scale fit any area size.
+const nice = (p: Proj, min: number) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((k) => k / p.kmU >= min) ?? 1000
+
+// Grid, scale bar, north arrow, place names.
 function Base({ p }: { p: Proj }) {
-  const step = Math.max(50, Math.round(10 / p.kmU / 50) * 50), bar = Math.round(5 / p.kmU)
+  const gk = nice(p, 130), step = gk / p.kmU, bk = nice(p, 50), bar = bk / p.kmU
   const lines = []
-  for (let x = step; x < W; x += step) lines.push(<g key={'x' + x}><line x1={x} y1={0} x2={x} y2={H} /><text x={x + 4} y={14}>{p.lonOf(x).toFixed(2)}°E</text></g>)
+  for (let x = step; x < W - 60; x += step) lines.push(<g key={'x' + x}><line x1={x} y1={0} x2={x} y2={H} /><text x={x + 4} y={14}>{p.lonOf(x).toFixed(2)}°E</text></g>)
   for (let y = step; y < H; y += step) lines.push(<g key={'y' + y}><line x1={0} y1={y} x2={W} y2={y} /><text x={4} y={y - 4}>{p.latOf(y).toFixed(2)}°N</text></g>)
   return <>
     <defs><radialGradient id="heatG"><stop offset="0" style={{ stopColor: 'var(--heat)', stopOpacity: 0.42 }} /><stop offset=".55" style={{ stopColor: 'var(--heat)', stopOpacity: 0.12 }} /><stop offset="1" style={{ stopColor: 'var(--heat)', stopOpacity: 0 }} /></radialGradient></defs>
     <rect className="bgr" width={W} height={H} />
     <g className="grid">{lines}</g>
     <g className="north" transform={`translate(${W - 40} 40)`}><path d="M0 -16 L6 6 L0 2 L-6 6 Z" /><text x={-4} y={22}>N</text></g>
-    <g className="scale" transform={`translate(24 ${H - 32})`}><rect width={bar} height={5} /><rect className="w" x={bar} width={bar} height={5} /><text y={-6}>0</text><text x={bar - 8} y={-6}>5</text><text x={bar * 2 - 20} y={-6}>10 km</text></g>
+    <g className="scale" transform={`translate(24 ${H - 32})`}><rect width={bar} height={5} /><rect className="w" x={bar} width={bar} height={5} /><text y={-6}>0</text><text x={bar - 8} y={-6}>{bk}</text><text x={bar * 2 - 8} y={-6}>{bk * 2} km</text></g>
     <g className="lbls">{p.pts.map((l) => { const [x, y] = p.at.get(l.id)!; return <text key={l.id} className="lbl" x={x + 12} y={y - 12}>{l.name}</text> })}</g>
   </>
 }
