@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Dashboard as Dash, LinkPair, LinkStatus, ProfileKind } from '../../preload'
 import { CatChip, Count, Empty, Ic, LinkBadge, Seg, Skeleton, fmtDate } from '../ui'
 
-type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onPick: (id: number) => void; onProfile: (k: ProfileKind, id: number) => void; onNew: () => void; onReport: () => void; onSearch: () => void }
+type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onPick: (id: number) => void; onProfile: (k: ProfileKind, id: number, name?: string, el?: HTMLElement) => void; onNew: () => void; onReport: () => void; onSearch: () => void }
 const LABEL: Record<LinkStatus, string> = { confirmed: 'Confirmed', rejected: 'Rejected', later: 'Later', possible: 'To review' }
 const KIND: Record<ProfileKind, string> = { location: 'Location', formation: 'Formation', appointment: 'Appointment' }
 
@@ -108,14 +108,14 @@ export default function Dashboard(go: Go) {
           <div className="card-b">{!most.length ? <Empty title="Nothing reported yet" body="Counts appear once entries are saved." />
             : mView === 'bars' ? (
               <ol className="bars">{most.map((r, i) => (
-                <li key={r.id}><button onClick={() => go.onProfile(mType, r.id)}><span className="nm ent-name">{r.name}</span>
+                <li key={r.id}><button onClick={(ev) => go.onProfile(mType, r.id, r.name, ev.currentTarget)}><span className="nm ent-name">{r.name}</span>
                   <span className="track"><span className="fill" style={{ display: 'block', width: `${(r.total / mx) * 100}%`, ['--i' as string]: i }} /></span>
                   <span className="num">{r.total}</span><span className="wk">+{r.week} this wk</span></button></li>
               ))}</ol>
             ) : (
               <div className="tree">{most.map((r, i) => {
                 const p = Math.round(12 + (r.total / mx) * 70)
-                return <button key={r.id} onClick={() => go.onProfile(mType, r.id)} title={`${r.name}: ${r.total} entries`}
+                return <button key={r.id} onClick={(ev) => go.onProfile(mType, r.id, r.name, ev.currentTarget)} title={`${r.name}: ${r.total} entries`}
                   style={{ flex: `${r.total} 1 ${Math.max(96, (r.total / mx) * 260)}px`, ['--p' as string]: `${p}%`, ['--tx' as string]: p > 46 ? 'var(--accent-ink)' : 'var(--ink)', ['--i' as string]: i }}>
                   <span className="nm ent-name">{r.name}</span><span className="num">{r.total}</span></button>
               })}</div>
@@ -125,7 +125,7 @@ export default function Dashboard(go: Go) {
         <section className="w w-rising card">
           <header className="card-h"><h2>Rising activity</h2><span className="card-meta">This week vs 4-week avg</span></header>
           {d.rising.length ? <ul className="ins">{d.rising.map((r) => (
-            <li key={r.kind + r.id}><button onClick={() => go.onProfile(r.kind, r.id)}>
+            <li key={r.kind + r.id}><button onClick={(ev) => go.onProfile(r.kind, r.id, r.name, ev.currentTarget)}>
               <span><span className="nm ent-name">{r.name}</span><span className="sub">{KIND[r.kind]} · {r.week} this week, avg {r.avg}</span></span>
               {spark(Array.from({ length: 5 }, (_, w) => r.daily.slice(w * 7, w * 7 + 7).reduce((a, b) => a + b, 0)), r.avg)}
               <span className="pct">{r.pct == null ? 'new' : `+${r.pct}%`}</span></button></li>
@@ -136,7 +136,7 @@ export default function Dashboard(go: Go) {
           <header className="card-h"><h2>Gone quiet</h2><Seg sm value={qn} onChange={setQn} items={[['3', '3 days'], ['5', '5 days'], ['7', '7 days']]} /></header>
           <p className="lk-explain">Places that usually report every week but have sent nothing recently.</p>
           {d.quiet.length ? <ul className="ins quiet">{d.quiet.map((q) => (
-            <li key={q.id}><button onClick={() => go.onProfile('location', q.id)}>
+            <li key={q.id}><button onClick={(ev) => go.onProfile('location', q.id, q.name, ev.currentTarget)}>
               <span><span className="nm ent-name">{q.name}</span><span className="sub">Usually {q.avg} inputs / week · last input {fmtDate(q.last)}</span></span>
               <span className="quiet-ago">{q.days} days</span></button></li>
           ))}</ul> : <Empty title="Nothing has gone quiet" body={`Every regular source has reported in the last ${qn} days.`} />}

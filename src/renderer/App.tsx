@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { AuthState, Lists } from '../preload'
 import { PW_RULES, strongPassword } from '../shared/validate'
 import { Ic, Folios, Skeleton } from './ui'
@@ -191,9 +192,16 @@ function Shell() {
   // Jump to an entry in Search and link: clear filters, scroll it to the top, flash it.
   const [focus, setFocus] = useState<{ id: number; n: number }>()
   const show = (id: number) => { select(id); setQ(''); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })); go('search') }
-  const [prof, setProf] = useState<{ kind: ProfileKind; id: number }>()
+  const [prof, setProf] = useState<{ kind: ProfileKind; id: number; name?: string }>()
   const [scope, setScope] = useState<Scope>()
-  const toProfile = (kind: ProfileKind, id: number) => { setProf({ kind, id }); go('profile') }
+  // The clicked name morphs into the profile title (shared-element view transition).
+  const toProfile = (kind: ProfileKind, id: number, name?: string, el?: HTMLElement) => {
+    const run = () => flushSync(() => { setProf({ kind, id, name }); go('profile') })
+    const src = el?.querySelector<HTMLElement>('.ent-name') ?? el
+    if (!src || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return run()
+    src.style.viewTransitionName = 'entity'
+    document.startViewTransition(() => { src.style.viewTransitionName = ''; run() })
+  }
   const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} />
       : view === 'search' ? <Register lists={lists} text={q} focus={focus} onOpen={open} onSelect={select} onNew={() => go('entry')} />
