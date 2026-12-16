@@ -12,3 +12,4 @@
 | P6-02 | PDF via printToPDF with classification header/footer | `src/main/reports.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P6-02-pdf.md](P6-02-pdf.md) |
 | P6-03 | Excel export | `src/main/reports.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P6-03-excel-export.md](P6-03-excel-export.md) |
 | P7-01 | Backup and restore | `src/main/backup.ts`, `src/main/db.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P7-01-backup-restore.md](P7-01-backup-restore.md) |
+| P7-04 | Performance check with 100k seeded entries | `src/main/entries.ts`, `src/main/links.ts`, `src/main/db.ts` | [P7-04-performance.md](P7-04-performance.md) |

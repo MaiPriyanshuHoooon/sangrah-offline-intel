@@ -12,6 +12,8 @@
 7. Store: first delete this entry's `possible` rows (so an edit re-runs the rules), then `INSERT OR IGNORE` one row per rule with `a_id < b_id`. A pair that already has a decision passes its status and `decided_at` on to the new rows.
 8. Return the pairs, strongest first: `{ id, sno, rules, reasons, why }`, with `why` like `same location (Kargil) · same arms (Infantry) · 2 days apart`.
 
+**Changed in P7-04:** a pair is stored only if it matches at least `link_min` rules (setting, default 2, migration 4). On its own, 'same arms' or a Command-level formation tree linked almost every entry in the week. See [P7-04](P7-04-performance.md).
+
 ## Files changed
 | File | Change |
 |---|---|

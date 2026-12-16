@@ -33,3 +33,5 @@ export function searchEntries(db: DB, f: Filter = {}) {
 
 ## How to debug
 - If a word isn't found: `SELECT * FROM entry_fts WHERE entry_fts MATCH '"word"*'` in a DB shell (with the key).
+
+**Changed in P7-04:** ranking now joins the FTS matches once (`JOIN (SELECT rowid fid, rank frank FROM entry_fts WHERE entry_fts MATCH ?) f`) and orders by `f.frank`. The per-row subquery above took 1.5 s at 10k entries. See [P7-04](P7-04-performance.md).
