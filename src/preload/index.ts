@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
-export type AuthState = { firstRun: boolean; unlocked: boolean; lastLogin: string | null; version: string }
+export type AuthState = { firstRun: boolean; unlocked: boolean; lastLogin: string | null; hasRecovery: boolean; version: string }
 
 type Item = { id: number; name: string }
 export type Lists = { formations: (Item & { parent_id: number | null })[]; arms: Item[]; categories: Item[]; appointments: Item[]; locations: (Item & { lat: number; lon: number })[] }
@@ -22,7 +22,9 @@ export type Entry = Draft & { id: number; sno: string; location: string; formati
 
 const api = {
   authState: () => ipcRenderer.invoke('auth:state') as Promise<AuthState>,
-  unlock: (pw: string) => ipcRenderer.invoke('auth:unlock', pw) as Promise<{ ok: boolean; error?: string }>,
+  unlock: (pw: string) => ipcRenderer.invoke('auth:unlock', pw) as Promise<{ ok: boolean; error?: string; recovery?: string }>,
+  recover: (code: string, pw: string) => ipcRenderer.invoke('auth:recover', code, pw) as Promise<{ ok: boolean; error?: string }>,
+  newRecovery: () => ipcRenderer.invoke('auth:newRecovery') as Promise<string>,
   lock: () => ipcRenderer.invoke('auth:lock'),
   onLocked: (fn: () => void) => { ipcRenderer.on('locked', fn) },
   lists: () => ipcRenderer.invoke('lists:get') as Promise<Lists>,

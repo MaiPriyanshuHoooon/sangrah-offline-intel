@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { setPassword, verifyPassword } from '../src/main/auth.ts'
+import { setPassword, verifyPassword, makeRecovery, recover, hasRecovery } from '../src/main/auth.ts'
 import { openDb, audit, listAudit } from '../src/main/db.ts'
 import { strongPassword } from '../src/shared/validate.ts'
 
@@ -15,6 +15,13 @@ test('password, encrypted DB and append-only audit', () => {
   const key = setPassword(authFile, 'correct horse')
   assert.equal(verifyPassword(authFile, 'correct horse'), key)
   assert.equal(verifyPassword(authFile, 'wrong pass!'), null)
+  // forgot password: recovery key resets it, the DB key stays the same
+  assert.equal(recover(authFile, 'AAAA', 'New pass 1!'), null)
+  const code = makeRecovery(authFile, key)
+  assert.ok(hasRecovery(authFile) && /^([2-9A-HJ-NP-Z]{4}-){5}[2-9A-HJ-NP-Z]{4}$/.test(code))
+  assert.equal(recover(authFile, 'ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ', 'New pass 1!'), null)
+  assert.equal(recover(authFile, code.toLowerCase().replace(/-/g, ' '), 'New pass 1!'), key)
+  assert.deepEqual([verifyPassword(authFile, 'correct horse'), verifyPassword(authFile, 'New pass 1!')], [null, key])
 
   const db = openDb(dbFile, key)
   audit(db, 'login'); audit(db, 'entry_add', 'entry', 9, { sno: 'x' })

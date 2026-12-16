@@ -191,3 +191,19 @@ export function fly(el: HTMLElement | null, target: HTMLElement | null, done: ()
     { transform: `translate(${dx}px,${dy}px) scale(.3)`, opacity: 0 }
   ], { duration: 640, easing: 'cubic-bezier(.45,0,.2,1)' }).onfinish = () => { ghost.remove(); done() }
 }
+
+// Shows a recovery key once, with copy; used after first-run setup and from Settings.
+export function RecoveryKey({ code, onDone, done = 'I have written it down' }: { code: string; onDone: () => void; done?: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <div className="rk reveal">
+      <p className="rk-t"><Ic n="shield" />Recovery key</p>
+      <code className="rk-code num" aria-label="Recovery key">{code}</code>
+      <p className="hint">Write it on paper and keep it locked away, apart from this computer. If the password is forgotten, this key is the only way back in. It is shown only now.</p>
+      <div className="rk-act">
+        <button type="button" className="btn sm" onClick={() => { navigator.clipboard.writeText(code); setCopied(true) }}><Ic n={copied ? 'check' : 'sheet'} />{copied ? 'Copied' : 'Copy'}</button>
+        <button type="button" className="btn primary" onClick={onDone}>{done}</button>
+      </div>
+    </div>
+  )
+}

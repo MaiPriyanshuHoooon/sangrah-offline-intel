@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lists } from '../../preload'
-import { Empty, HoldButton, Ic, Select, fmtDate, formationPaths, toast } from '../ui'
+import { Empty, HoldButton, Ic, RecoveryKey, Select, fmtDate, formationPaths, toast } from '../ui'
 
 type Kind = 'formation' | 'location' | 'arm' | 'category' | 'appointment'
 const KINDS: [Kind, string, keyof Lists][] = [
   ['formation', 'Formations', 'formations'], ['location', 'Locations', 'locations'], ['arm', 'Regt / Arms', 'arms'],
   ['category', 'Categories', 'categories'], ['appointment', 'Appointments', 'appointments']
 ]
-type Sec = 'data' | Kind
+type Sec = 'data' | 'security' | Kind
 // Left-hand settings nav: [id, label, icon, group]
 const SECS: [Sec, string, string, string][] = [
-  ['data', 'Data and backup', 'backup', 'Register'],
+  ['data', 'Data and backup', 'backup', 'Register'], ['security', 'Password recovery', 'shield', 'Register'],
   ['formation', 'Formations', 'layers', 'Master lists'], ['location', 'Locations', 'pin', 'Master lists'], ['arm', 'Regt / Arms', 'shield', 'Master lists'],
   ['category', 'Categories', 'tag', 'Master lists'], ['appointment', 'Appointments', 'user', 'Master lists']
 ]
@@ -19,7 +19,7 @@ type Node = { id: number; name: string; kids: Node[] }
 
 export default function Settings({ lists, reload }: { lists: Lists; reload: () => void }) {
   const [sec, setSec] = useState<Sec>('data')
-  const kind: Kind = sec === 'data' ? 'formation' : sec
+  const kind: Kind = sec === 'data' || sec === 'security' ? 'formation' : sec
   const [name, setName] = useState(''), [parent, setParent] = useState(''), [lat, setLat] = useState(''), [lon, setLon] = useState('')
   const [msg, setMsg] = useState<{ id?: number; text: string }>()
   const dir = useRef(1)
@@ -84,7 +84,7 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
           </div>)}
         </nav>
       <div key={sec} className={`set-pane ${dir.current > 0 ? 'from-r' : 'from-l'}`}>
-        {sec === 'data' ? <Backup reload={reload} /> : <>
+        {sec === 'data' ? <Backup reload={reload} /> : sec === 'security' ? <Recovery /> : <>
         <div className="set-h"><h2>{label}</h2><p className="sub">Items in use can't be removed, so old entries stay readable.</p></div>
         <form onSubmit={add} className="card set-add">
           <div className="field" style={{ flex: '1 1 220px' }}><label htmlFor="setName">Add to {label.toLowerCase()}</label>
@@ -171,6 +171,29 @@ function Backup({ reload }: { reload: () => void }) {
         <button className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy} disabled={busy} onClick={run}><span className="g-lbl"><Ic n="backup" />Back up now</span><span className="sb-spin" aria-hidden="true" /></button>
         <HoldButton onConfirm={restore}>Hold to restore</HoldButton>
       </div>
+    </section>
+  )
+}
+
+// Recovery key: the way back in if the password is forgotten. Making a new one cancels the old.
+function Recovery() {
+  const [has, setHas] = useState<boolean>(), [code, setCode] = useState('')
+  useEffect(() => { window.api.authState().then((s) => setHas(s.hasRecovery)) }, [code])
+  const make = async () => setCode(await window.api.newRecovery())
+  return (
+    <section className="card set-backup">
+      <header className="card-h"><h2>Password recovery</h2><span className="card-meta">{has == null ? '' : has ? 'Recovery key set' : 'No recovery key'}</span></header>
+      <div style={{ padding: '0 16px' }}>
+        {code ? <RecoveryKey code={code} onDone={() => setCode('')} done="Done" /> : <>
+          {has === false && <p className="hint err" role="alert">There is no recovery key. If the password is forgotten, the register cannot be opened by anyone. Make one now.</p>}
+          <ol className="sb-how" style={{ margin: '8px 0 0' }}>
+            <li>On the sign-in screen, <b>Forgot password?</b> asks for the recovery key and a new password.</li>
+            <li>The data and every backup stay the same and keep opening; only the password changes.</li>
+            <li>Keep the key on paper, locked away apart from this computer. Anyone with it can set a new password.</li>
+          </ol>
+        </>}
+      </div>
+      {!code && <div className="sb-act">{has ? <HoldButton onConfirm={make}>Hold to make a new key</HoldButton> : <button className="btn primary" onClick={make}><Ic n="shield" />Make recovery key</button>}</div>}
     </section>
   )
 }

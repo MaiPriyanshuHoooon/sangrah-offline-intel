@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { AuthState, Lists } from '../preload'
 import { PW_RULES, strongPassword } from '../shared/validate'
-import { Ic, Folios, Skeleton, Toasts, toast } from './ui'
+import { Ic, Folios, RecoveryKey, Skeleton, Toasts, toast } from './ui'
 import EntryForm from './views/EntryForm'
 import Register from './views/Register'
 import Audit from './views/Audit'
@@ -65,20 +65,23 @@ function PwField({ id, value, set, ac, onCaps }: { id: string; value: string; se
 
 function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => void }) {
   const now = useClock()
-  const setup = state.firstRun
-  const [pw, setPw] = useState(''), [pw2, setPw2] = useState('')
+  const [mode, setMode] = useState<'unlock' | 'forgot'>('unlock')
+  const forgot = mode === 'forgot', setup = state.firstRun || forgot
+  const [pw, setPw] = useState(''), [pw2, setPw2] = useState(''), [code, setCode] = useState(''), [key, setKey] = useState('')
   const [caps, setCaps] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [shake, setShake] = useState(0)
   const match = pw.length > 0 && pw === pw2
-  const ready = setup ? strongPassword(pw) && match : pw.length > 0
+  const ready = (setup ? strongPassword(pw) && match : pw.length > 0) && (!forgot || code.trim().length > 0)
+  const swap = (m: typeof mode) => { setMode(m); setPw(''); setPw2(''); setCode(''); setErr('') }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!ready) { setErr(setup ? 'Meet every rule first.' : 'Enter your password.'); setShake((n) => n + 1); return }
     setBusy(true)
-    const r = await window.api.unlock(pw)
+    const r: { ok: boolean; error?: string; recovery?: string } = forgot ? await window.api.recover(code, pw) : await window.api.unlock(pw)
     setBusy(false)
+    if (r.ok && r.recovery) return setKey(r.recovery)
     if (r.ok) return onUnlock()
-    setErr(r.error ?? 'Could not unlock.'); setPw(''); setShake((n) => n + 1)
+    setErr(r.error ?? 'Could not unlock.'); if (!forgot) setPw(''); setShake((n) => n + 1)
   }
   const tick = (k: string, ok: boolean, t: string) => (
     <li key={k} className={ok ? 'met' : ''}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path pathLength={1} d="M5 8.2l2 2 4-4.4" /></svg><span>{t}</span></li>
@@ -92,8 +95,13 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
         <div key={shake} className={`lock-card ${shake ? 'shake' : ''}`}>
           <div className="lock-brand"><Ic n="mark" cls="mark" /><div><b className="wm" id="lockWm">SANGRAH</b><span className="tagline">Input Management &amp; Analysis</span></div></div>
           <div className="lock-clock"><span className="t num">{inTime(now)}</span><span className="d num">{inDate(now)}</span></div>
-          <form className={`lock-form ${err ? 'bad' : ''}`} noValidate onSubmit={submit}>
-            {setup && <p className="lock-step">First run · Create operator password</p>}
+          {key ? <RecoveryKey code={key} onDone={onUnlock} /> : (
+          <form key={mode} className={`lock-form reveal ${err ? 'bad' : ''}`} noValidate onSubmit={submit}>
+            {state.firstRun && <p className="lock-step">First run · Create operator password</p>}
+            {forgot && <p className="lock-step">Forgot password · Use the recovery key</p>}
+            {forgot && !state.hasRecovery ? <p className="hint">No recovery key was made for this register, so the password can't be reset. Restore needs the same password too. Ask whoever set it up.</p> : <>
+            {forgot && <><label htmlFor="lockRk">Recovery key</label>
+              <input id="lockRk" className="num rk-in" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autoComplete="off" spellCheck={false} value={code} onChange={(e) => { setCode(e.target.value); setErr('') }} /></>}
             <label htmlFor="lockPw">{setup ? 'New password' : 'Operator password'}</label>
             <PwField id="lockPw" value={pw} set={(v) => { setPw(v); setErr('') }} ac={setup ? 'new-password' : 'current-password'} onCaps={setCaps} />
             {setup && <>
@@ -106,8 +114,10 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
             </>}
             {caps && <p className="caps"><Ic n="alert" />Caps Lock is on</p>}
             <p className="err" id="lockErr" role="alert">{err}</p>
-            <button type="submit" className="btn primary" disabled={busy || (setup && !ready)}><Ic n="lock" />{busy ? 'Unlocking…' : setup ? 'Create and unlock' : 'Unlock'}</button>
-          </form>
+            <button type="submit" className="btn primary" disabled={busy || (setup && !ready)}><Ic n="lock" />{busy ? 'Unlocking…' : forgot ? 'Reset and unlock' : setup ? 'Create and unlock' : 'Unlock'}</button>
+            </>}
+            {!state.firstRun && <button type="button" className="lnk-mode lock-forgot" onClick={() => swap(forgot ? 'unlock' : 'forgot')}>{forgot ? 'Back to sign in' : 'Forgot password?'}</button>}
+          </form>)}
           <p className="lock-notice"><Ic n="shield" /><span>Authorised operator only. All activity is logged.</span></p>
         </div>
       </div>

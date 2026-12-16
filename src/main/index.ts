@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, dataInfo, restore } from './backup.ts'
-import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
+import { isFirstRun, setPassword, verifyPassword, lastLogin, hasRecovery, makeRecovery, recover } from './auth.ts'
 import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, undeleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
 import { reportData, reportHtml, pdfOptions, excelBuffer, type ReportOpts } from './reports.ts'
@@ -51,7 +51,7 @@ function createWindow() {
   else win.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
-ipcMain.handle('auth:state', () => ({ firstRun: isFirstRun(AUTH), unlocked: !!db, lastLogin: lastLogin(AUTH), version: app.getVersion() }))
+ipcMain.handle('auth:state', () => ({ firstRun: isFirstRun(AUTH), unlocked: !!db, lastLogin: lastLogin(AUTH), hasRecovery: hasRecovery(AUTH), version: app.getVersion() }))
 
 ipcMain.handle('auth:unlock', (_e, pw: string) => {
   if (typeof pw !== 'string' || !pw) return { ok: false, error: 'Enter your password.' }
@@ -60,12 +60,23 @@ ipcMain.handle('auth:unlock', (_e, pw: string) => {
   if (first && !strongPassword(pw)) return { ok: false, error: 'The password does not meet all the rules.' }
   const key = first ? setPassword(AUTH, pw) : verifyPassword(AUTH, pw)
   if (!key) return { ok: false, error: 'Wrong password.' }
-  db = openDb(DB, key)
-  fkey = fileKey(key)
-  dkey = key
-  audit(db, first ? 'password_set' : 'login')
+  open(key)
+  audit(db!, first ? 'password_set' : 'login')
+  // First run hands out the recovery key once, so a forgotten password never locks the data away.
+  return { ok: true, recovery: first ? makeRecovery(AUTH, key) : undefined }
+})
+function open(key: string) { db = openDb(DB, key); fkey = fileKey(key); dkey = key }
+
+ipcMain.handle('auth:recover', (_e, code: string, pw: string) => {
+  if (typeof code !== 'string' || typeof pw !== 'string') return { ok: false, error: 'Enter the recovery key and a new password.' }
+  if (!strongPassword(pw)) return { ok: false, error: 'The new password does not meet all the rules.' }
+  const key = recover(AUTH, code, pw)
+  if (!key) return { ok: false, error: 'That recovery key is not right.' }
+  open(key)
+  audit(db!, 'password_reset')
   return { ok: true }
 })
+ipcMain.handle('auth:newRecovery', () => { const d = need(); const code = makeRecovery(AUTH, dkey!); audit(d, 'recovery_key'); return code })
 
 ipcMain.handle('auth:lock', () => lock('manual'))
 

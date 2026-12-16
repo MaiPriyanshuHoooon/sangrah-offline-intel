@@ -3,7 +3,7 @@ import type { AuditRow } from '../../preload'
 import { Empty, Ic, Seg, Skeleton, fmtDate } from '../ui'
 
 const LABEL: Record<string, string> = {
-  password_set: 'Password set', login: 'Signed in', lock: 'Locked',
+  password_set: 'Password set', password_reset: 'Password reset with the recovery key', recovery_key: 'New recovery key made', login: 'Signed in', lock: 'Locked',
   entry_add: 'Entry added', entry_edit: 'Entry edited', entry_delete: 'Entry deleted',
   attach: 'File attached', export_file: 'File copy saved', list_add: 'List item added', list_remove: 'List item removed',
   link_confirmed: 'Link confirmed', link_rejected: 'Link rejected', link_later: 'Link set for later', link_undo: 'Link decision undone',
@@ -11,7 +11,7 @@ const LABEL: Record<string, string> = {
 }
 type Kind = 'all' | 'entry' | 'link' | 'report' | 'backup' | 'list' | 'login'
 const KINDS: [Kind, string][] = [['all', 'All'], ['entry', 'Entries'], ['link', 'Links'], ['report', 'Reports'], ['backup', 'Backups'], ['list', 'Lists'], ['login', 'Sign-in']]
-const ICON: Record<string, string> = { entry: 'entry', link: 'link', report: 'report', backup: 'download', restore: 'reset', list: 'layers', login: 'lock', lock: 'lock', password: 'shield', attach: 'entry', export: 'download' }
+const ICON: Record<string, string> = { entry: 'entry', link: 'link', report: 'report', backup: 'download', restore: 'reset', list: 'layers', login: 'lock', lock: 'lock', password: 'shield', recovery: 'shield', attach: 'entry', export: 'download' }
 
 // One line of context from the stored JSON detail.
 function note(r: AuditRow) {
