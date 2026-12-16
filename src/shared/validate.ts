@@ -17,3 +17,13 @@ export function validate(d: Partial<Draft>): Record<string, string> {
   if (d.strength != null && (!Number.isInteger(d.strength) || d.strength < 0)) e.strength = 'Whole number, 0 or more.'
   return e
 }
+
+// First-run password rules; the lock screen ticks them off and main enforces them.
+export const PW_RULES: [string, string, (v: string) => boolean][] = [
+  ['len', 'At least 8 characters', (v) => v.length >= 8],
+  ['up', 'An uppercase letter (A–Z)', (v) => /[A-Z]/.test(v)],
+  ['lo', 'A lowercase letter (a–z)', (v) => /[a-z]/.test(v)],
+  ['num', 'A number (0–9)', (v) => /\d/.test(v)],
+  ['sp', 'A special character (@ # $ …)', (v) => /[^A-Za-z0-9\s]/.test(v)]
+]
+export const strongPassword = (v: string) => PW_RULES.every(([, , ok]) => ok(v))

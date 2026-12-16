@@ -8,7 +8,7 @@ import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
 import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
 import { reportData, reportHtml, pdfOptions, excelBuffer, type ReportOpts } from './reports.ts'
-import { today } from '../shared/validate.ts'
+import { today, strongPassword } from '../shared/validate.ts'
 import { dashboard, profile, timeline, type Kind } from './insight.ts'
 import { linkEntry, listLinks, setLinkStatus, type Status } from './links.ts'
 
@@ -54,8 +54,10 @@ function createWindow() {
 ipcMain.handle('auth:state', () => ({ firstRun: isFirstRun(AUTH), unlocked: !!db, lastLogin: lastLogin(AUTH), version: app.getVersion() }))
 
 ipcMain.handle('auth:unlock', (_e, pw: string) => {
-  if (typeof pw !== 'string' || pw.length < 8) return { ok: false, error: 'Use at least 8 characters.' }
+  if (typeof pw !== 'string' || !pw) return { ok: false, error: 'Enter your password.' }
   const first = isFirstRun(AUTH)
+  // Rules apply when the password is set; existing passwords still unlock.
+  if (first && !strongPassword(pw)) return { ok: false, error: 'The password does not meet all the rules.' }
   const key = first ? setPassword(AUTH, pw) : verifyPassword(AUTH, pw)
   if (!key) return { ok: false, error: 'Wrong password.' }
   db = openDb(DB, key)

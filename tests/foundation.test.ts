@@ -5,11 +5,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setPassword, verifyPassword } from '../src/main/auth.ts'
 import { openDb, audit, listAudit } from '../src/main/db.ts'
+import { strongPassword } from '../src/shared/validate.ts'
 
 test('password, encrypted DB and append-only audit', () => {
   const dir = mkdtempSync(join(tmpdir(), 'sangrah-'))
   const authFile = join(dir, 'auth.json'), dbFile = join(dir, 'x.db')
 
+  assert.deepEqual(['correct horse', 'Correct h0rse!', 'Sh0rt!'].map(strongPassword), [false, true, false])
   const key = setPassword(authFile, 'correct horse')
   assert.equal(verifyPassword(authFile, 'correct horse'), key)
   assert.equal(verifyPassword(authFile, 'wrong pass!'), null)
