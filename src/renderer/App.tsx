@@ -137,6 +137,9 @@ function NavBar({ children, className = '', label = 'Views' }: { children: React
   )
 }
 
+// Clicking anything but these, i.e. empty background, closes the details panel.
+const CLICKABLE = '.card, .row, button, a, input, textarea, select, label, svg, [role=button], [role=dialog], .selbar, .sel, .seg'
+
 const KEYS: [string[], string][] = [[['1–6'], 'views'], [['J'], 'down'], [['K'], 'up'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['X'], 'select'], [['Ctrl', 'K'], 'commands'], [['Esc'], 'back']]
 
 function Shell() {
@@ -147,7 +150,7 @@ function Shell() {
   const [sel, setSel] = useState<number>()
   const [collapsed, setCollapsed] = useState(localStorage.side === 'collapsed')
   const [peek, setPeek] = useState(false)
-  const [insp, setInsp] = useState(localStorage.insp !== 'off')
+  const [insp, setInsp] = useState(false) // details panel starts closed every session
   const [q, setQ] = useState('')
   const hist = useRef<View[]>([])
   const reload = () => window.api.lists().then(setLists)
@@ -156,7 +159,7 @@ function Shell() {
   const go = (v: View, id?: number) => { if (v !== view) hist.current = [...hist.current.slice(-29), view]; setEditId(id); setView(v) }
   const back = () => { const v = hist.current.pop(); if (v) { setEditId(undefined); setView(v) } }
   const fold = () => { const c = !collapsed; setCollapsed(c); setPeek(false); localStorage.side = c ? 'collapsed' : 'open' }
-  const flipInsp = () => { setInsp(!insp); localStorage.insp = insp ? 'off' : 'on' }
+  const flipInsp = () => setInsp(!insp)
 
   // Global keys; typing in a field never triggers them.
   useEffect(() => {
@@ -175,7 +178,7 @@ function Shell() {
         // J/K step through the rows on screen and inspect the one they land on
         const rows = [...document.querySelectorAll<HTMLElement>('.main .row')], i = rows.indexOf(document.activeElement as HTMLElement)
         const next = rows[e.key === 'j' ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0)]
-        if (next) { e.preventDefault(); next.focus(); next.scrollIntoView({ block: 'nearest' }); if (next.dataset.id) { setSel(Number(next.dataset.id)); setInsp(true); localStorage.insp = 'on' } }
+        if (next) { e.preventDefault(); next.focus(); next.scrollIntoView({ block: 'nearest' }); if (next.dataset.id) { setSel(Number(next.dataset.id)); setInsp(true) } }
       }
       else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); go('entry') }
     }
@@ -190,7 +193,7 @@ function Shell() {
   )
   const open = (id: number) => go('entry', id)
   // Selecting an entry always brings up the inspector.
-  const select = (id: number) => { setSel(id); if (!insp) { setInsp(true); localStorage.insp = 'on' } }
+  const select = (id: number) => { setSel(id); setInsp(true) }
   // Jump to an entry in Search and link: clear filters, scroll it to the top, flash it.
   const [focus, setFocus] = useState<{ id: number; n: number }>()
   const show = (id: number) => { select(id); setQ(''); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })); go('search') }
@@ -248,9 +251,9 @@ function Shell() {
         <button className="tbtn icon theme-btn" aria-label="Switch theme" onClick={(e) => toggleTheme(e.currentTarget)}>
           <span className="ti"><Ic n="sun" cls="i-sun" /><Ic n="moon" cls="i-moon" /></span>
         </button>
-        <button className="tbtn icon insp-tg" aria-label={insp ? 'Hide inspector' : 'Show inspector'} aria-pressed={insp} onClick={flipInsp}><Ic n="panel" /></button>
+        <button className="tbtn insp-tg" aria-label={insp ? 'Hide entry details' : 'Show entry details'} title="Entry details" aria-pressed={insp} onClick={flipInsp}><Ic n="details" /><span>Details</span></button>
       </header>
-      <main className="main"><div id="view" key={view + (editId ?? '')} className="reveal">{page}</div></main>
+      <main className="main" onClick={(e) => { if (insp && !(e.target as Element).closest(CLICKABLE)) setInsp(false) }}><div id="view" key={view + (editId ?? '')} className="reveal">{page}</div></main>
       <footer className="keybar" aria-label="Keyboard shortcuts">
         {KEYS.map(([ks, l]) => <span key={l}>{ks.map((k) => <kbd key={k}>{k}</kbd>)} {l}</span>)}
       </footer>
