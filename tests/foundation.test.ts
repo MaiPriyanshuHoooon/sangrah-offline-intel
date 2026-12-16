@@ -162,8 +162,9 @@ test('report: service-writing letter as a pure function', async () => {
   assert.deepEqual([rows[0], rows[1].slice(0, 3), rows[3].slice(8)], [['SECRET'], ['Ser', 'S No', 'Date'], ['Input <2>', '~12', '', '']])
 
   // INTSUM: fixed paras, every input in Appx A when the table is on
-  const intsum = reportHtml({ opts: { ...opts, template: 'intsum' }, entries: [e(1)], links: [], pending: 0 })
+  const intsum = reportHtml({ opts: { ...opts, template: 'intsum', parts: { ...opts.parts, map: true }, map_image: 'data:image/svg+xml;base64,AA' }, entries: [e(1)], links: [], pending: 0 })
   assert.ok(intsum.includes('<b>Linked Inputs.</b> Nil.') && intsum.includes('Appx A : List of inputs') && intsum.includes('Appx A (List of inputs)'))
+  assert.ok(intsum.includes('Appx B : Map extract') && intsum.includes('Appx B (Map extract)')) // map printed, not just listed
 
   // data: date range + filter, or the picked ids; formations as full paths
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))

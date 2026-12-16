@@ -95,7 +95,9 @@ export function reportHtml(d: ReportData): string {
   const table = (xs: ReportEntry[]) => `<table><thead><tr><th>Ser</th><th>S No</th><th>Date</th><th>Location</th><th>Category</th><th>Input</th><th>Str</th></tr></thead><tbody>${xs.map(row).join('')}</tbody></table>`
   const linkLines = d.links.map((l) => `${esc(l.a.sno)} and ${esc(l.b.sno)} : ${esc(l.why)}.`)
   const appxA = P.table && es.length > (o.template === 'consolidated' ? 10 : 0)
-  const encls = [...(appxA ? ['Appx A (List of inputs)'] : []), ...(P.map && o.map_image ? ['Appx B (Map extract)'] : []), ...(o.encls ?? [])]
+  // INTSUM puts the map on its own page as Appx B; consolidated has it inline in the body.
+  const map = P.map && o.map_image?.startsWith('data:image/') ? o.map_image : undefined, appxB = !!map && o.template === 'intsum'
+  const encls = [...(appxA ? ['Appx A (List of inputs)'] : []), ...(appxB ? [`Appx ${appxA ? 'B' : 'A'} (Map extract)`] : []), ...(o.encls ?? [])]
 
   let body = ''
   if (o.template === 'intsum') {
@@ -112,6 +114,7 @@ export function reportHtml(d: ReportData): string {
     body += para('High Priority Inputs', hi.length ? subs(hi.map((e) => `${esc(e.sno)} of ${esc(longDate(e.date))}, ${esc(e.location)} : “${esc(e.input)}”`)) : 'Nil.')
     if (o.comments?.trim()) body += para('Comments', esc(o.comments.trim()))
     if (appxA) body += para('', 'List of inputs is att as Appx A.')
+    if (appxB) body += para('', `Map extract showing location of inputs is att as Appx ${appxA ? 'B' : 'A'}.`)
   } else {
     if (o.ref) body += para('', `Ref ${esc(o.ref)}.`)
     if (P.summary) {
@@ -149,6 +152,7 @@ ${o.copy_to?.length ? `<div class="ln"><span>Copy to :</span><span>${o.copy_to.m
 ${o.distr?.length ? `<div class="ln"><span>Distr :</span><span>${o.distr.map(esc).join('<br>')}</span></div>` : ''}
 </div>
 ${appxA ? `<section class="appx"><h2>Appx A : List of inputs</h2>${table(es)}</section>` : ''}
+${appxB ? `<section class="appx"><h2>Appx ${appxA ? 'B' : 'A'} : Map extract</h2><div class="mx"><img src="${esc(map)}" alt="Map extract"></div><div class="cap">Map extract (not to scale)</div></section>` : ''}
 <div class="cls">${esc(o.classification)}</div>
 </article></body></html>`
 }
