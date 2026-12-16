@@ -1,170 +1,236 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AuthState, Lists } from '../preload'
+import { PW_RULES, strongPassword } from '../shared/validate'
+import { Ic } from './ui'
 import EntryForm from './views/EntryForm'
 import Register from './views/Register'
 import Audit from './views/Audit'
 import Settings from './views/Settings'
+import Inspector from './views/Inspector'
 
-const NAV = ['Dashboard', 'New entry', 'Search and link', 'Map', 'Profiles', 'Reports'] as const
-type View = (typeof NAV)[number] | 'Audit log' | 'Settings'
+export type View = 'dashboard' | 'entry' | 'search' | 'map' | 'profile' | 'report' | 'audit' | 'settings'
+const NAV: [View, string, string, string][] = [
+  ['dashboard', 'dashboard', 'Dashboard', 'Dash'], ['entry', 'entry', 'New entry', 'New'], ['search', 'search', 'Search and link', 'Find'],
+  ['map', 'map', 'Map', 'Map'], ['profile', 'profile', 'Profiles', 'Prof'], ['report', 'report', 'Report builder', 'Rpt']
+]
+const TITLE: Record<View, string> = { dashboard: 'Dashboard', entry: 'New entry', search: 'Search and link', map: 'Map', profile: 'Profiles', report: 'Report builder', audit: 'Audit log', settings: 'Settings' }
 
-const fmtDate = (d: Date) => d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-const fmtTime = (d: Date) => d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':', '') + ' h'
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const p2 = (n: number) => String(n).padStart(2, '0')
+export const inDate = (d: Date) => `${p2(d.getDate())} ${MON[d.getMonth()]} ${d.getFullYear()}`
+export const inTime = (d: Date) => `${p2(d.getHours())}:${p2(d.getMinutes())}`
+// SQLite stores UTC 'YYYY-MM-DD HH:MM:SS'; ISO strings parse as-is.
+const parseAt = (s: string) => new Date(s.includes('T') ? s : s.replace(' ', 'T') + 'Z')
 
-const Icon = ({ d, size = 18 }: { d: ReactNode; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
-)
-const LOCK = <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>
-const EYE = <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>
-const EYE_OFF = <><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>
-
-// One shape for both: in light it's a moon (switch to dark), in dark a sun. CSS morphs between them.
-function ThemeIcon() {
-  return (
-    <svg className="theme-icon" width={18} height={18} viewBox="0 0 24 24" aria-hidden="true">
-      <mask id="moon-cut"><rect width="24" height="24" fill="#fff" /><circle className="cut" cx="12" cy="12" r="7" fill="#000" /></mask>
-      <circle className="core" cx="12" cy="12" r="5" fill="currentColor" mask="url(#moon-cut)" />
-      <g className="rays" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round">
-        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-      </g>
-    </svg>
-  )
+function useClock() {
+  const [now, setNow] = useState(new Date())
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 10_000); return () => clearInterval(t) }, [])
+  return now
 }
 
-function Mark({ size = 44 }: { size?: number }) {
+// Circular reveal from the button, as in the mockup.
+function toggleTheme(el: HTMLElement) {
+  const doc = document.documentElement, next = doc.dataset.theme === 'dark' ? 'light' : 'dark'
+  const apply = () => { doc.dataset.theme = next; localStorage.theme = next }
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply()
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2
+  doc.classList.add('theme-vt')
+  const t = document.startViewTransition(apply)
+  t.ready.then(() => {
+    const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+    doc.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${rad}px at ${x}px ${y}px)`] }, { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })
+  }).catch(() => {})
+  t.finished.finally(() => doc.classList.remove('theme-vt')).catch(() => {})
+}
+
+function PwField({ id, value, set, ac, onCaps }: { id: string; value: string; set: (v: string) => void; ac: string; onCaps: (on: boolean) => void }) {
+  const [show, setShow] = useState(false)
   return (
-    <div style={{ width: size, height: size, borderRadius: size * 0.27, background: 'var(--tint)', color: 'var(--on-tint, #fff)', display: 'grid', placeItems: 'center' }}>
-      <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
-        <path d="M4 6h16M4 12h16M4 18h10" />
-      </svg>
+    <div className="pw">
+      <input id={id} type={show ? 'text' : 'password'} autoComplete={ac} spellCheck={false} value={value} aria-describedby="lockErr"
+        onChange={(e) => set(e.target.value)} onKeyUp={(e) => onCaps(e.getModifierState('CapsLock'))} />
+      <button type="button" className="pw-eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>
+        <Ic n="eye" cls={show ? 'hide' : ''} /><Ic n="eyeoff" cls={show ? '' : 'hide'} />
+      </button>
     </div>
   )
 }
 
 function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => void }) {
-  const [pw, setPw] = useState('')
-  const [show, setShow] = useState(false)
-  const [caps, setCaps] = useState(false)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [now, setNow] = useState(new Date())
-  useEffect(() => { const t = setInterval(() => setNow(new Date()), 10_000); return () => clearInterval(t) }, [])
+  const now = useClock()
+  const setup = state.firstRun
+  const [pw, setPw] = useState(''), [pw2, setPw2] = useState('')
+  const [caps, setCaps] = useState(false), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [shake, setShake] = useState(0)
+  const match = pw.length > 0 && pw === pw2
+  const ready = setup ? strongPassword(pw) && match : pw.length > 0
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (!ready) { setErr(setup ? 'Meet every rule first.' : 'Enter your password.'); setShake((n) => n + 1); return }
     setBusy(true)
     const r = await window.api.unlock(pw)
     setBusy(false)
     if (r.ok) return onUnlock()
-    setError(r.error ?? 'Could not unlock.')
-    setPw('')
+    setErr(r.error ?? 'Could not unlock.'); setPw(''); setShake((n) => n + 1)
   }
+  const tick = (k: string, ok: boolean, t: string) => (
+    <li key={k} className={ok ? 'met' : ''}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path pathLength={1} d="M5 8.2l2 2 4-4.4" /></svg><span>{t}</span></li>
+  )
+  const last = state.lastLogin ? parseAt(state.lastLogin) : null
 
   return (
-    <div className="lock">
-      <div className="strip">Authorised access only</div>
-      <div style={{ display: 'grid', placeItems: 'center', gap: 20 }}>
-        <div style={{ textAlign: 'center', color: 'var(--label-2)' }}>
-          <div style={{ fontSize: 44, fontWeight: 300, color: 'var(--label-1)', letterSpacing: '-.02em' }} className="num">{fmtTime(now)}</div>
-          <div>{now.toLocaleDateString('en-IN', { weekday: 'long' })}, {fmtDate(now)}</div>
+    <div className="lock" role="dialog" aria-modal="true" aria-labelledby="lockWm">
+      <div className="cls-strip top">AUTHORISED ACCESS ONLY</div>
+      <div className="lock-body">
+        <div key={shake} className={`lock-card ${shake ? 'shake' : ''}`}>
+          <div className="lock-brand"><Ic n="mark" cls="mark" /><div><b className="wm" id="lockWm">SANGRAH</b><span className="tagline">Input Management &amp; Analysis</span></div></div>
+          <div className="lock-clock"><span className="t num">{inTime(now)}</span><span className="d num">{inDate(now)}</span></div>
+          <form className={`lock-form ${err ? 'bad' : ''}`} noValidate onSubmit={submit}>
+            {setup && <p className="lock-step">First run · Create operator password</p>}
+            <label htmlFor="lockPw">{setup ? 'New password' : 'Operator password'}</label>
+            <PwField id="lockPw" value={pw} set={(v) => { setPw(v); setErr('') }} ac={setup ? 'new-password' : 'current-password'} onCaps={setCaps} />
+            {setup && <>
+              <ul className="pw-rules" aria-label="Password rules">
+                {PW_RULES.map(([k, t, ok]) => tick(k, ok(pw), t))}
+                {tick('match', match, 'Both passwords match')}
+              </ul>
+              <label htmlFor="lockPw2">Confirm password</label>
+              <PwField id="lockPw2" value={pw2} set={(v) => { setPw2(v); setErr('') }} ac="new-password" onCaps={setCaps} />
+            </>}
+            {caps && <p className="caps"><Ic n="alert" />Caps Lock is on</p>}
+            <p className="err" id="lockErr" role="alert">{err}</p>
+            <button type="submit" className="btn primary" disabled={busy || (setup && !ready)}><Ic n="lock" />{busy ? 'Unlocking…' : setup ? 'Create and unlock' : 'Unlock'}</button>
+          </form>
+          <p className="lock-notice"><Ic n="shield" /><span>Authorised operator only. All activity is logged.</span></p>
         </div>
-        <form key={error} onSubmit={submit} className={`card lock-card ${error ? 'shake' : ''}`}>
-          <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-            <Mark />
-            <div>
-              <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: '.08em' }}>SANGRAH</div>
-              <div style={{ color: 'var(--label-2)', fontSize: 13 }}>Input Management and Analysis</div>
-            </div>
-          </div>
-          <div style={{ color: 'var(--label-2)' }}>{state.firstRun ? 'First use. Set the operator password (8+ characters).' : 'Enter the operator password to unlock.'}</div>
-          <div style={{ position: 'relative' }}>
-            <input className="field" type={show ? 'text' : 'password'} autoFocus value={pw} aria-label="Password" aria-invalid={!!error}
-              style={{ paddingRight: 40, height: 40 }}
-              onChange={(e) => { setPw(e.target.value); setError('') }}
-              onKeyUp={(e) => setCaps(e.getModifierState('CapsLock'))} />
-            <button type="button" className="icon-btn" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}
-              style={{ position: 'absolute', right: 4, top: 4 }}>
-              <Icon d={show ? EYE_OFF : EYE} size={16} />
-            </button>
-          </div>
-          {(error || caps) && <div style={{ color: error ? 'var(--bad)' : 'var(--warn)', fontSize: 13 }}>{error || 'Caps Lock is on.'}</div>}
-          <button className="btn primary" style={{ height: 40 }} disabled={busy}>{busy ? 'Unlocking…' : state.firstRun ? 'Set password' : 'Unlock'}</button>
-          <div style={{ fontSize: 12, color: 'var(--label-3)', display: 'flex', gap: 6, alignItems: 'center' }}>
-            <Icon d={LOCK} size={13} /> All activity on this workstation is logged.
-          </div>
-        </form>
       </div>
-      <div className="lock-foot">
-        <span>v{state.version} · Offline workstation</span>
-        <span>{state.lastLogin ? `Last login ${fmtDate(new Date(state.lastLogin))}, ${fmtTime(new Date(state.lastLogin))}` : ''}</span>
-      </div>
-      <div className="strip">Authorised access only</div>
+      <footer className="lock-foot">
+        <span>SANGRAH v{state.version}</span><span className="sep">·</span><span>Offline workstation</span>
+        {last && <><span className="sep">·</span><span>Last login {inDate(last)}, {inTime(last)}</span></>}
+      </footer>
+      <div className="cls-strip bot">AUTHORISED ACCESS ONLY</div>
     </div>
   )
 }
 
-function toggleTheme(e: MouseEvent) {
-  const root = document.documentElement
-  const flip = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'paper' : 'dark'; localStorage.theme = root.dataset.theme }
-  const r = (e.currentTarget as HTMLElement).getBoundingClientRect() // keyboard clicks have no pointer position
-  root.style.setProperty('--x', `${e.clientX || r.left + r.width / 2}px`)
-  root.style.setProperty('--y', `${e.clientY || r.top + r.height / 2}px`)
-  document.startViewTransition ? document.startViewTransition(flip) : flip()
-}
+const KEYS: [string[], string][] = [[['1–6'], 'views'], [['J', 'K'], 'move'], [['X'], 'select'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['Ctrl', 'K'], 'commands'], [['Esc'], 'back'], [['?'], 'all shortcuts']]
 
 function Shell() {
-  const [view, setView] = useState<View>('Dashboard')
+  const now = useClock()
+  const [view, setView] = useState<View>('dashboard')
   const [editId, setEditId] = useState<number>()
   const [lists, setLists] = useState<Lists>()
+  const [sel, setSel] = useState<number>()
+  const [collapsed, setCollapsed] = useState(localStorage.side === 'collapsed')
+  const [peek, setPeek] = useState(false)
+  const [insp, setInsp] = useState(localStorage.insp !== 'off')
+  const [q, setQ] = useState('')
+  const [help, setHelp] = useState(false)
+  const hist = useRef<View[]>([])
   const reload = () => window.api.lists().then(setLists)
-  useEffect(() => { reload() }, [])
   const dark = document.documentElement.dataset.theme === 'dark'
-  const go = (v: View, id?: number) => { setEditId(id); setView(v) }
-  const navBtn = (n: View) => (
-    <button key={n} className={`nav ${view === n ? 'on' : ''}`} onClick={() => go(n)} aria-current={view === n ? 'page' : undefined}>{n}</button>
+  // Re-render when the theme flips so the row's label follows.
+  const [, repaint] = useState(0)
+  useEffect(() => { const o = new MutationObserver(() => repaint((n) => n + 1)); o.observe(document.documentElement, { attributeFilter: ['data-theme'] }); return () => o.disconnect() }, [])
+  useEffect(() => { reload() }, [])
+
+  const go = (v: View, id?: number) => { if (v !== view) hist.current = [...hist.current.slice(-29), view]; setEditId(id); setView(v) }
+  const back = () => { const v = hist.current.pop(); if (v) { setEditId(undefined); setView(v) } }
+  const fold = () => { const c = !collapsed; setCollapsed(c); setPeek(false); localStorage.side = c ? 'collapsed' : 'open' }
+  const flipInsp = () => { setInsp(!insp); localStorage.insp = insp ? 'off' : 'on' }
+
+  // Global keys; typing in a field never triggers them.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)
+      if (e.key === 'Escape') {
+        if (help) return setHelp(false)
+        if (typing) return (e.target as HTMLElement).blur()
+        return back()
+      }
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return
+      const n = Number(e.key)
+      if (n >= 1 && n <= 6) { e.preventDefault(); go(NAV[n - 1][0]) }
+      else if (e.key === '/') { e.preventDefault(); document.getElementById('topq')?.focus() }
+      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); go('entry') }
+      else if (e.key === '?') { e.preventDefault(); setHelp(true) }
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  })
+
+  const navBtn = ([v, icon, label, tiny]: (typeof NAV)[number], i: number) => (
+    <button key={v} className={view === v ? 'active' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
+      <Ic n={icon} /><span className="lbl">{label}</span><span className="tiny">{tiny}</span><kbd>{i + 1}</kbd>
+    </button>
   )
+  const open = (id: number) => go('entry', id)
+  const page = !lists ? <div className="sk sk-big" />
+    : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} />
+      : view === 'search' ? <Register lists={lists} text={q} onOpen={open} onSelect={setSel} onNew={() => go('entry')} />
+        : view === 'audit' ? <Audit onOpen={open} />
+          : view === 'settings' ? <Settings lists={lists} reload={reload} />
+            : <div className="view-inner"><div className="vh"><div><h1>{TITLE[view]}</h1><p className="sub">Being rebuilt to the final design.</p></div></div></div>
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', height: '100%' }}>
-      <nav className="sidebar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 8px 16px' }}>
-          <Mark size={26} /><span style={{ fontWeight: 600, letterSpacing: '.08em' }}>SANGRAH</span>
+    <div className={`hy ${collapsed ? 'side-collapsed' : ''} ${insp ? '' : 'insp-off'}`}>
+      <div className="side-cell">
+        <aside className={`side ${peek ? 'peek' : ''}`} aria-label="Primary" onMouseEnter={() => collapsed && setPeek(true)} onMouseLeave={() => setPeek(false)}>
+          <div className="brand">
+            <Ic n="mark" cls="mark" />
+            <div className="wl"><b>SANGRAH</b><span>Input register</span></div>
+            <button className="btn icon ghost sm side-tg" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={fold}><Ic n="panel" /></button>
+          </div>
+          <nav className="nav">{NAV.map(navBtn)}</nav>
+          {/* Bottom group: one row per module */}
+          <nav className="nav side-end" aria-label="Records and settings">
+            {([['audit', 'clock', 'Audit log', 'Log'], ['settings', 'layers', 'Settings', 'Set']] as const).map(([v, icon, label, tiny]) => (
+              <button key={v} className={view === v ? 'active' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
+                <Ic n={icon} /><span className="lbl">{label}</span><span className="tiny">{tiny}</span>
+              </button>
+            ))}
+            <button onClick={() => window.api.lock()}><Ic n="lock" /><span className="lbl">Lock</span><span className="tiny">Lock</span></button>
+            <button className="theme-row" onClick={(e) => toggleTheme(e.currentTarget)}>
+              <span className="ti"><Ic n="sun" cls="i-sun" /><Ic n="moon" cls="i-moon" /></span>
+              <span className="lbl">{dark ? 'Light theme' : 'Dark theme'}</span><span className="tiny">Theme</span>
+            </button>
+          </nav>
+        </aside>
+      </div>
+      <header className="top">
+        <label className="tsearch"><Ic n="search" /><span className="sr">Search entries</span>
+          <input id="topq" type="search" placeholder="Search entries, S No, places…" autoComplete="off" value={q}
+            onChange={(e) => { setQ(e.target.value); if (view !== 'search') go('search') }} /><kbd>/</kbd>
+        </label>
+        <span className="grow" />
+        <span className="tclock num" aria-label="Current date and time">{inDate(now)}, {inTime(now)}</span>
+        <button className="tbtn icon" aria-label="Keyboard shortcuts (?)" onClick={() => setHelp(!help)}>?</button>
+        <button className="tbtn icon insp-tg" aria-label={insp ? 'Hide inspector' : 'Show inspector'} aria-pressed={insp} onClick={flipInsp}><Ic n="panel" /></button>
+      </header>
+      <main className="main"><div id="view" key={view + (editId ?? '')} className="reveal">{page}</div></main>
+      <footer className="keybar" aria-label="Keyboard shortcuts">
+        {KEYS.map(([ks, l]) => <span key={l}>{ks.map((k) => <kbd key={k}>{k}</kbd>)} {l}</span>)}
+      </footer>
+      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onOpen={open} />}</aside>
+      {help && (
+        <div className="scrim" onClick={() => setHelp(false)}>
+          <div className="pop" role="dialog" aria-label="Keyboard shortcuts" style={{ position: 'fixed', top: 56, right: 56 }} onClick={(e) => e.stopPropagation()}>
+            <h4>Keyboard shortcuts</h4>
+            <dl className="keys">
+              {[['1–6', 'Switch views'], ['J K', 'Move selection'], ['X', 'Select row'], ['↵', 'Open selected'], ['/', 'Focus search'], ['N', 'New entry'], ['Ctrl K', 'Command palette'], ['Esc', 'Back / close'], ['?', 'This list']]
+                .map(([k, l]) => <div key={k} style={{ display: 'contents' }}><dt>{k.split(' ').map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{l}</dd></div>)}
+            </dl>
+          </div>
         </div>
-        {NAV.map(navBtn)}
-        <div style={{ flex: 1 }} />
-        {navBtn('Audit log')}
-        {navBtn('Settings')}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <button className="nav" style={{ flex: 1 }} onClick={() => window.api.lock()}>Lock</button>
-          <button className="icon-btn" onClick={toggleTheme} aria-label={dark ? 'Light theme' : 'Dark theme'} title={dark ? 'Light theme' : 'Dark theme'}>
-            <ThemeIcon />
-          </button>
-        </div>
-      </nav>
-      <main key={view + (editId ?? '')} className="view">
-        {!lists ? <div className="card skeleton" style={{ height: 400 }} />
-          : view === 'New entry' || editId ? <EntryForm lists={lists} editId={editId} onDone={() => go('Search and link')} />
-            : view === 'Search and link' ? <Register lists={lists} onOpen={(id) => go('Search and link', id)} onNew={() => go('New entry')} />
-              : view === 'Audit log' ? <Audit onOpen={(id) => go('Search and link', id)} />
-              : view === 'Settings' ? <Settings lists={lists} reload={reload} />
-                : <header className="view-head"><h1>{view}</h1></header>}
-      </main>
+      )}
     </div>
   )
 }
 
 export default function App() {
-  const [state, setState] = useState<AuthState | null>(null)
-  const [, rerender] = useState(0)
-  useEffect(() => {
-    if (localStorage.theme) document.documentElement.dataset.theme = localStorage.theme
-    window.api.authState().then(setState)
-    window.api.onLocked(() => window.api.authState().then(setState))
-    // re-render on theme change so the sun/moon icon follows
-    const mo = new MutationObserver(() => rerender((n) => n + 1))
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => mo.disconnect()
-  }, [])
+  const [state, setState] = useState<AuthState>()
+  const refresh = () => window.api.authState().then(setState)
+  useEffect(() => { refresh(); window.api.onLocked(refresh) }, [])
   if (!state) return null
-  return state.unlocked ? <Shell /> : <LockScreen state={state} onUnlock={() => window.api.authState().then(setState)} />
+  return state.unlocked ? <Shell /> : <LockScreen state={state} onUnlock={refresh} />
 }

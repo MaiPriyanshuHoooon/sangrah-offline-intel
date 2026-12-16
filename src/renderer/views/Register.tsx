@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Entry, Filter, Lists } from '../../preload'
 import { Empty, fmtDate, formationPaths } from '../ui'
 
-export default function Register({ lists, onOpen, onNew }: { lists: Lists; onOpen: (id: number) => void; onNew: () => void }) {
+export default function Register({ lists, text: topText = '', onOpen, onSelect, onNew }: { lists: Lists; text?: string; onOpen: (id: number) => void; onSelect?: (id: number) => void; onNew: () => void }) {
   const [f, setF] = useState<Filter>({})
-  const [text, setText] = useState('')
+  const [text, setText] = useState(topText)
+  useEffect(() => setText(topText), [topText])
   const [rows, setRows] = useState<Entry[] | null>(null)
   const formations = useMemo(() => formationPaths(lists.formations), [lists])
 
@@ -71,7 +72,7 @@ export default function Register({ lists, onOpen, onNew }: { lists: Lists; onOpe
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={r.id} tabIndex={0} style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}
-                      onClick={() => onOpen(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
+                      onClick={() => onSelect?.(r.id)} onDoubleClick={() => onOpen(r.id)} onFocus={() => onSelect?.(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
                       <td className="mono">{r.sno}</td>
                       <td className="num">{fmtDate(r.date)}</td>
                       <td>{r.location}</td>

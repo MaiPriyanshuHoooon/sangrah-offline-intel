@@ -1,5 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react'
 import type { Lists } from '../preload'
+import { I } from './icons'
+
+// Stroke icon from the option 6 set (static markup, no user data).
+export const Ic = ({ n, cls = '' }: { n: string; cls?: string }) => (
+  <svg className={`ic ${cls}`} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] ?? '' }} />
+)
 
 export const Icon = ({ d, size = 18 }: { d: ReactNode; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
