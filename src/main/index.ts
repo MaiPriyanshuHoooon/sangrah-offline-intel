@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit } from './db.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
-import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, type Draft, type ListKind } from './entries.ts'
+import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
 
 const dataDir = join(app.getPath('userData'), 'data')
@@ -65,8 +65,9 @@ ipcMain.handle('lists:get', () => getLists(need()))
 ipcMain.handle('lists:add', (_e, kind: ListKind, item) => addListItem(need(), kind, item))
 ipcMain.handle('entries:list', (_e, limit?: number) => listEntries(need(), limit))
 ipcMain.handle('entries:get', (_e, id: number) => getEntry(need(), id))
-ipcMain.handle('entries:create', (_e, d: Draft) => createEntry(need(), d))
-ipcMain.handle('entries:update', (_e, id: number, d: Draft) => updateEntry(need(), id, d))
+ipcMain.handle('entries:create', (_e, d: Draft, force?: boolean) => createEntry(need(), d, force))
+ipcMain.handle('entries:update', (_e, id: number, d: Draft, force?: boolean) => updateEntry(need(), id, d, force))
+ipcMain.handle('entries:search', (_e, f: Filter) => searchEntries(need(), f))
 ipcMain.handle('entries:delete', (_e, id: number) => deleteEntry(need(), id))
 
 ipcMain.handle('files:attach', async (_e, entryId: number) => {

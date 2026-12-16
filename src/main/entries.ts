@@ -46,9 +46,11 @@ function setAppointments(db: DB, id: number, ids: number[] = []) {
   for (const a of new Set(ids)) ins.run(id, a)
 }
 
-export function createEntry(db: DB, d: Draft) {
+export function createEntry(db: DB, d: Draft, force = false) {
   const errors = validate(d)
   if (Object.keys(errors).length) return { ok: false as const, errors }
+  const duplicates = force ? [] : findDuplicates(db, d)
+  if (duplicates.length) return { ok: false as const, errors, duplicates }
   return db.transaction(() => {
     const sno = nextSno(db)
     const r = db.prepare(`INSERT INTO entry (sno, ${COLS.join(', ')}) VALUES (?, ${COLS.map(() => '?').join(', ')})`).run(sno, ...row(d))
@@ -59,9 +61,11 @@ export function createEntry(db: DB, d: Draft) {
   })()
 }
 
-export function updateEntry(db: DB, id: number, d: Draft) {
+export function updateEntry(db: DB, id: number, d: Draft, force = false) {
   const errors = validate(d)
   if (Object.keys(errors).length) return { ok: false as const, errors }
+  const duplicates = force ? [] : findDuplicates(db, d, id)
+  if (duplicates.length) return { ok: false as const, errors, duplicates }
   db.transaction(() => {
     db.prepare(`UPDATE entry SET ${COLS.map((c) => `${c} = ?`).join(', ')}, updated_at = datetime('now') WHERE id = ? AND deleted_at IS NULL`).run(...row(d), id)
     setAppointments(db, id, d.appointment_ids)
@@ -87,3 +91,60 @@ const SELECT = `
 
 export const listEntries = (db: DB, limit = 200) => db.prepare(`${SELECT} ORDER BY e.id DESC LIMIT ?`).all(limit)
 export const getEntry = (db: DB, id: number) => db.prepare(`${SELECT} AND e.id = ?`).get(id)
+
+export type Filter = {
+  text?: string; from?: string; to?: string; location_id?: number; formation_id?: number
+  arm_id?: number; category_id?: number; appointment_id?: number; priority?: string
+}
+
+// Each word becomes a quoted prefix term, so typed text can never break FTS5 syntax.
+const ftsQuery = (t: string) => t.match(/[\p{L}\p{N}]+/gu)?.map((w) => `"${w}"*`).join(' ')
+
+export function searchEntries(db: DB, f: Filter = {}) {
+  const w: string[] = [], a: unknown[] = []
+  const add = (sql: string, ...v: unknown[]) => { w.push(sql); a.push(...v) }
+  const q = f.text ? ftsQuery(f.text) : undefined
+  if (q) add('e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?)', q)
+  if (f.from) add('e.date >= ?', f.from)
+  if (f.to) add('e.date <= ?', f.to)
+  for (const k of ['location_id', 'arm_id', 'category_id', 'priority'] as const) if (f[k]) add(`e.${k} = ?`, f[k])
+  // A formation matches itself and everything under it.
+  if (f.formation_id) add(`e.formation_id IN (WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT x.id FROM formation x JOIN sub ON x.parent_id = sub.id) SELECT id FROM sub)`, f.formation_id)
+  if (f.appointment_id) add('e.id IN (SELECT entry_id FROM entry_appointment WHERE appointment_id = ?)', f.appointment_id)
+  const order = q ? '(SELECT rank FROM entry_fts WHERE entry_fts MATCH ? AND rowid = e.id), e.id DESC' : 'e.date DESC, e.id DESC'
+  return db.prepare(`${SELECT}${w.map((x) => ` AND ${x}`).join('')} ORDER BY ${order} LIMIT 500`).all(...a, ...(q ? [q] : []))
+}
+
+const trigrams = (s: string) => {
+  const t = ` ${s.toLowerCase().replace(/\s+/g, ' ').trim()} `, r = new Set<string>()
+  for (let i = 0; i < t.length - 2; i++) r.add(t.slice(i, i + 3))
+  return r
+}
+
+// Jaccard similarity of character trigrams: 1 = same text, 0 = nothing shared.
+export function similarity(x: string, y: string) {
+  const A = trigrams(x), B = trigrams(y)
+  let n = 0
+  for (const g of A) if (B.has(g)) n++
+  return n / (A.size + B.size - n || 1)
+}
+
+const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2
+  return 12742 * Math.asin(Math.sqrt(h))
+}
+
+type Cand = { id: number; sno: string; date: string; input: string; location_id: number; location: string; lat: number | null; lon: number | null }
+
+// Duplicate = date within 1 day AND same place (or within 1 km) AND input text 80%+ alike.
+export function findDuplicates(db: DB, d: Draft, excludeId = 0) {
+  const here = db.prepare('SELECT lat, lon FROM location WHERE id = ?').get(d.location_id) as { lat: number | null; lon: number | null } | undefined
+  const rows = db.prepare(`SELECT e.id, e.sno, e.date, e.input, e.location_id, l.name location, l.lat, l.lon FROM entry e
+    LEFT JOIN location l ON l.id = e.location_id
+    WHERE e.deleted_at IS NULL AND e.id != ? AND e.date BETWEEN date(?, '-1 day') AND date(?, '+1 day')`).all(excludeId, d.date, d.date) as Cand[]
+  const near = (r: Cand) => r.location_id === d.location_id ||
+    (here?.lat != null && here.lon != null && r.lat != null && r.lon != null && km(here as never, r as never) <= 1)
+  return rows.filter((r) => near(r) && similarity(r.input, d.input) >= 0.8)
+    .map((r) => ({ id: r.id, sno: r.sno, date: r.date, location: r.location, input: r.input, score: Math.round(similarity(r.input, d.input) * 100) }))
+}
