@@ -10,7 +10,7 @@ import { fileKey, storeFile, decrypt } from './files.ts'
 import { reportData, reportHtml, pdfOptions, excelBuffer, type ReportOpts } from './reports.ts'
 import { today, strongPassword } from '../shared/validate.ts'
 import { dashboard, profile, timeline, type Kind } from './insight.ts'
-import { linkEntry, listLinks, setLinkStatus, type Status } from './links.ts'
+import { linkEntry, listLinks, linkSelected, setLinkStatus, type Status } from './links.ts'
 
 const dataDir = join(app.getPath('userData'), 'data')
 mkdirSync(dataDir, { recursive: true })
@@ -134,6 +134,7 @@ ipcMain.handle('backup:restore', async () => {
 ipcMain.handle('audit:list', (_e, q?: AuditQuery) => listAudit(need(), q))
 ipcMain.handle('links:list', (_e, o?: Parameters<typeof listLinks>[1]) => listLinks(need(), o))
 ipcMain.handle('links:set', (_e, a: number, b: number, status: Status) => setLinkStatus(need(), a, b, status))
+ipcMain.handle('links:select', (_e, ids: number[]) => linkSelected(need(), ids))
 
 ipcMain.handle('files:attach', async (_e, entryId: number) => {
   const d = need()

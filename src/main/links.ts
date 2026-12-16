@@ -4,7 +4,7 @@ import { audit } from './db.ts'
 
 type DB = Database.Database
 
-export const RULES = ['location', 'formation', 'arm', 'appointment', 'words', 'tags', 'source'] as const
+export const RULES = ['location', 'formation', 'arm', 'appointment', 'words', 'tags', 'source', 'manual'] as const
 export type Rule = (typeof RULES)[number]
 
 const STOP = new Set('with from near along towards that this have been were area seen approx about into over sent first light pers between'.split(' '))
@@ -106,6 +106,19 @@ export function linkEntry(db: DB, id: number): Found[] {
 
 export const STATUSES = ['possible', 'confirmed', 'rejected', 'later'] as const
 export type Status = (typeof STATUSES)[number]
+
+// Operator links a picked set: every pair is confirmed, with a 'manual' row so pairs no rule found still have one.
+export function linkSelected(db: DB, ids: number[]) {
+  const up = db.prepare(`INSERT INTO link (a_id, b_id, rule, reason, status, decided_at) VALUES (?, ?, 'manual', 'linked by operator', 'confirmed', datetime('now'))
+    ON CONFLICT DO UPDATE SET status = 'confirmed', decided_at = datetime('now')`)
+  const rest = db.prepare(`UPDATE link SET status = 'confirmed', decided_at = datetime('now') WHERE a_id = ? AND b_id = ?`)
+  const u = [...new Set(ids)].sort((x, y) => x - y)
+  db.transaction(() => {
+    for (let i = 0; i < u.length; i++) for (let j = i + 1; j < u.length; j++) { up.run(u[i], u[j]); rest.run(u[i], u[j]) }
+    audit(db, 'link_confirmed', 'link', u[0], { ids: u, manual: true })
+  })()
+  return u.length * (u.length - 1) / 2
+}
 
 // Decisions are per pair: every rule row of the pair moves together. 'possible' = undo.
 export function setLinkStatus(db: DB, x: number, y: number, status: Status) {

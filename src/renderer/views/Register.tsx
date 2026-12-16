@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Entry, Filter, Lists } from '../../preload'
-import { CatChip, Empty, Ic, LinkBadge, Seg, Select, Skeleton, catKey, fmtDate, formationPaths } from '../ui'
+import { CatChip, Empty, Ic, LinkBadge, Seg, Select, Skeleton, catKey, fmtDate, formationPaths, HoldButton, toast } from '../ui'
 
 type Group = 'location' | 'formation' | 'appointments' | 'none'
 
-export default function Register({ lists, text: topText = '', focus, onOpen, onSelect, onNew }: { lists: Lists; text?: string; focus?: { id: number; n: number }; onOpen: (id: number) => void; onSelect?: (id: number) => void; onNew: () => void }) {
+export default function Register({ lists, text: topText = '', focus, onOpen, onSelect, onNew, onReport }: { lists: Lists; text?: string; focus?: { id: number; n: number }; onOpen: (id: number) => void; onSelect?: (id: number) => void; onNew: () => void; onReport?: (ids: number[]) => void }) {
   const [f, setF] = useState<Filter>({})
   const [text, setText] = useState(topText)
   useEffect(() => setText(topText), [topText])
@@ -29,7 +29,28 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
 
   // Debounce typing so each key press doesn't hit the DB.
   useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, text: text || undefined })), 200); return () => clearTimeout(t) }, [text])
-  useEffect(() => { window.api.search(f).then(setRows) }, [f])
+  const reload = () => window.api.search(f).then(setRows)
+  useEffect(() => { reload() }, [f])
+
+  // Multi-select: checkboxes, X on the focused row, floating bar for bulk actions.
+  const [picked, setPicked] = useState<Set<number>>(new Set())
+  const flip = (ids: number[], on: boolean) => setPicked((p) => { const n = new Set(p); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); return n })
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.key !== 'x' && e.key !== 'X') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName) || e.metaKey || e.ctrlKey) return
+      const id = Number((document.activeElement as HTMLElement)?.closest<HTMLElement>('.row[data-id]')?.dataset.id)
+      if (id) { e.preventDefault(); setPicked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n }) }
+    }
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key)
+  }, [])
+  const ids = [...picked].filter((i) => rows?.some((r) => r.id === i))
+  const snoOf = (i: number) => rows?.find((r) => r.id === i)?.sno ?? ''
+  const linkAll = async () => { const n = await window.api.linkSelected(ids); toast(`${ids.length} entries linked (${n} pair${n > 1 ? 's' : ''}).`); setPicked(new Set()); reload() }
+  const delAll = async () => {
+    const gone = ids
+    await Promise.all(gone.map((i) => window.api.deleteEntry(i))); setPicked(new Set()); reload()
+    toast(`${gone.length} ${gone.length > 1 ? 'entries' : 'entry'} deleted.`, ['Undo', async () => { await Promise.all(gone.map((i) => window.api.undeleteEntry(i))); reload() }])
+  }
 
   const set = (k: keyof Filter, v: string) => setF((x) => ({ ...x, [k]: v === '' ? undefined : k === 'from' || k === 'to' || k === 'priority' ? v : Number(v) }))
   const active = Object.values(f).some((v) => v != null)
@@ -92,10 +113,11 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
         ) : (
           <div className="stagger">{groups.map(([k, es]) => (
             <section key={k} className="card grp">
-              <header className="grp-h"><span className="ent-name">{k}</span><span className="card-meta"><span className="num">{es.length}</span> entries</span></header>
+              <header className="grp-h"><GroupCheck ids={es.map((r) => r.id)} picked={picked} flip={flip} label={k} /><span className="ent-name">{k}</span><span className="card-meta"><span className="num">{es.length}</span> entries</span></header>
               <div className="rows">{es.map((r) => (
-                <div key={r.id} data-id={r.id} className={`row ${cur === r.id ? 'cur' : ''} ${flash === r.id ? 'flash' : ''}`} tabIndex={0}
+                <div key={r.id} data-id={r.id} className={`row ${cur === r.id ? 'cur' : ''} ${flash === r.id ? 'flash' : ''} ${picked.has(r.id) ? 'selected' : ''}`} tabIndex={0}
                   onClick={() => select(r.id)} onFocus={() => select(r.id)} onDoubleClick={() => onOpen(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
+                  <label className="ck" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.sno}`} checked={picked.has(r.id)} onChange={(e) => flip([r.id], e.target.checked)} /></label>
                   <span className="r-id num">{r.sno}</span><span className="r-date num">{fmtDate(r.date).slice(0, 6)}</span>
                   <span className="r-loc"><span className="ent-name">{r.location}</span></span><span className="r-form">{r.formation}</span>
                   <CatChip c={r.category} /><span className="r-text">{r.input}</span><LinkBadge l={r.link} />
@@ -104,6 +126,21 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
             </section>
           ))}</div>
         )}
+      <div className={`selbar ${ids.length ? 'show' : ''}`} role="toolbar" aria-label="Selection actions" inert={!ids.length}>
+        <span className="stack" aria-hidden="true">{Array.from({ length: Math.min(ids.length, 4) }, (_, k) => <i key={k} style={{ ['--k' as string]: k }} />)}<b><span key={ids.length}>{ids.length}</span></b></span>
+        <span className="lbl" aria-live="polite">{ids.length} selected</span><span className="sel-sep" />
+        <button className="btn sm" disabled={ids.length < 2} onClick={linkAll} title={ids.length < 2 ? 'Pick at least two entries' : undefined}><Ic n="link" />Link selected</button>
+        <button className="btn sm" onClick={() => onReport?.(ids)}><Ic n="report" />Add to report</button>
+        <HoldButton cls="sm danger" onConfirm={delAll}><Ic n="trash" />Hold to delete</HoldButton>
+        <button className="btn sm icon ghost" aria-label="Clear selection" onClick={() => setPicked(new Set())}><Ic n="x" /></button>
+      </div>
     </div>
   )
+}
+
+// Group header checkbox: on, off or mixed for its rows.
+function GroupCheck({ ids, picked, flip, label }: { ids: number[]; picked: Set<number>; flip: (ids: number[], on: boolean) => void; label: string }) {
+  const on = ids.filter((i) => picked.has(i)).length
+  return <label className="ck"><input type="checkbox" aria-label={`Select all in ${label}`} checked={on > 0 && on === ids.length}
+    ref={(el) => { if (el) el.indeterminate = on > 0 && on < ids.length }} onChange={(e) => flip(ids, e.target.checked)} /></label>
 }

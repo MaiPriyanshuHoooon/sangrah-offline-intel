@@ -54,7 +54,8 @@ const api = {
   audit: (q?: import('../main/db').AuditQuery) => ipcRenderer.invoke('audit:list', q) as Promise<AuditRow[]>,
   links: (o?: { decided?: boolean; status?: LinkStatus; entry_id?: number; entry_ids?: number[]; limit?: number }) => ipcRenderer.invoke('links:list', o) as Promise<LinkPair[]>,
   setLinkStatus: (a: number, b: number, status: Exclude<LinkStatus, 'possible'>) => ipcRenderer.invoke('links:set', a, b, status) as Promise<void>,
-  undoLink: (a: number, b: number) => ipcRenderer.invoke('links:set', a, b, 'possible') as Promise<void>
+  undoLink: (a: number, b: number) => ipcRenderer.invoke('links:set', a, b, 'possible') as Promise<void>,
+  linkSelected: (ids: number[]) => ipcRenderer.invoke('links:select', ids) as Promise<number>
 }
 
 contextBridge.exposeInMainWorld('api', api)

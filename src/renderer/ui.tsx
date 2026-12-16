@@ -21,17 +21,17 @@ export function formationPaths(f: Lists['formations']) {
 }
 
 // Press and hold to confirm; letting go early cancels.
-export function HoldButton({ ms = 1200, onConfirm, children }: { ms?: number; onConfirm: () => void; children: ReactNode }) {
+export function HoldButton({ ms = 1200, onConfirm, children, cls = '' }: { ms?: number; onConfirm: () => void; children: ReactNode; cls?: string }) {
   const [holding, setHolding] = useState(false)
   const t = useRef<number>(0)
   const start = () => { setHolding(true); t.current = window.setTimeout(() => { setHolding(false); onConfirm() }, ms) }
   const stop = () => { setHolding(false); clearTimeout(t.current) }
   return (
-    <button type="button" className={`btn hold ${holding ? 'on' : ''}`} style={{ ['--ms' as string]: `${ms}ms` }}
+    <button type="button" className={`btn hold ${cls} ${holding ? 'on' : ''}`} style={{ ['--ms' as string]: `${ms}ms` }}
       onPointerDown={start} onPointerUp={stop} onPointerLeave={stop}
       onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start() }} onKeyUp={stop}>
       <span className="hold-fill" aria-hidden="true" />
-      <span style={{ position: 'relative' }}>{holding ? 'Keep holding…' : children}</span>
+      <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 6 }}>{holding ? 'Keep holding…' : children}</span>
     </button>
   )
 }
