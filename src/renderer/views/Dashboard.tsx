@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Dashboard as Dash, LinkPair, LinkStatus, ProfileKind } from '../../preload'
 import { CatChip, Count, Empty, Ic, LinkBadge, Seg, Skeleton, fmtDate } from '../ui'
 
-type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onProfile: (k: ProfileKind, id: number) => void; onNew: () => void; onReport: () => void; onSearch: () => void }
+type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onPick: (id: number) => void; onProfile: (k: ProfileKind, id: number) => void; onNew: () => void; onReport: () => void; onSearch: () => void }
 const LABEL: Record<LinkStatus, string> = { confirmed: 'Confirmed', rejected: 'Rejected', later: 'Later', possible: 'To review' }
 const KIND: Record<ProfileKind, string> = { location: 'Location', formation: 'Formation', appointment: 'Appointment' }
 
@@ -89,7 +89,7 @@ export default function Dashboard(go: Go) {
         <section className="w w-latest card">
           <header className="card-h"><h2>Latest entries</h2><span className="card-meta">{d.latest.length} of {s.entries.total}</span><button className="btn sm ghost" onClick={go.onSearch}>View all <Ic n="chevron" /></button></header>
           <div className="rows compact stagger">{d.latest.length ? d.latest.map((e) => (
-            <div key={e.id} className="row" tabIndex={0} onClick={() => go.onSelect(e.id)} onFocus={() => go.onSelect(e.id)} onDoubleClick={() => go.onOpen(e.id)} onKeyDown={(k) => k.key === 'Enter' && go.onOpen(e.id)}>
+            <div key={e.id} className="row" tabIndex={0} onClick={() => go.onPick(e.id)} onFocus={(f) => f.currentTarget.matches(':focus-visible') && go.onSelect(e.id)} onKeyDown={(k) => k.key === 'Enter' && go.onOpen(e.id)}>
               <span className="r-id num">{e.sno}</span><span className="r-date num">{fmtDate(e.date).slice(0, 6)}</span>
               <span className="r-loc"><span className="ent-name">{e.location}</span></span><span className="r-form">{e.formation}</span>
               <CatChip c={e.category} /><span className="r-text">{e.input}</span><LinkBadge l={e.link} />
@@ -145,7 +145,7 @@ export default function Dashboard(go: Go) {
         <section className="w w-hipri card">
           <header className="card-h"><h2>High priority, not yet linked</h2><span className="card-meta num">{d.high_unlinked.count}</span></header>
           <div className="rows compact stagger">{d.high_unlinked.entries.length ? d.high_unlinked.entries.map((e) => (
-            <div key={e.id} className="row" tabIndex={0} onClick={() => go.onSelect(e.id)} onFocus={() => go.onSelect(e.id)} onDoubleClick={() => go.onOpen(e.id)}>
+            <div key={e.id} className="row" tabIndex={0} onClick={() => go.onPick(e.id)} onFocus={(f) => f.currentTarget.matches(':focus-visible') && go.onSelect(e.id)}>
               <span className="r-id num">{e.sno}</span><span className="pri Flash">High</span>
               <span className="r-loc"><span className="ent-name">{e.location}</span></span><span className="r-text">{e.input}</span>
             </div>
