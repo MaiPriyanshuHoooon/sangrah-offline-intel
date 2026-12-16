@@ -843,3 +843,8 @@ html[data-theme=dark]{--field:transparent;--field-line:rgb(255 255 255 / .2);--f
 .row.flash{animation:row-flash 1.8s var(--ease-out,ease-out)}
 @keyframes row-flash{0%,35%{background:color-mix(in oklch,var(--accent) 22%,transparent);box-shadow:inset 3px 0 0 var(--accent)}100%{background:transparent}}
 @media (prefers-reduced-motion:reduce){.row.flash{animation:none;background:var(--accent-soft)}}
+/* report preview: the real A4 letter from main, in a sandboxed frame */
+.a4-frame{width:100%;max-width:794px;aspect-ratio:1/1.414;min-height:600px;border:0;background:#fffefb;box-shadow:0 1px 2px rgb(40 32 20 / .08),0 12px 32px -12px rgb(40 32 20 / .25)}
+.rep-form details.more summary{cursor:pointer;font-weight:600;font-size:12px;color:var(--ink-2)}
+.rep-form details.more[open]{display:grid;gap:10px}
+.tl li:focus-visible{outline:1.5px solid var(--line-2);outline-offset:2px;border-radius:6px}

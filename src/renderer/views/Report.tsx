@@ -1,0 +1,89 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Lists, ReportOpts } from '../../preload'
+import { Ic, Seg, Select, formationPaths } from '../ui'
+
+type Parts = 'summary' | 'table' | 'cats' | 'timeline'
+const PARTS: [Parts, string][] = [['summary', 'Summary paras'], ['table', 'Entries table'], ['cats', 'Category split'], ['timeline', 'Timeline']]
+export type Scope = { kind: 'location' | 'formation' | 'appointment'; id: number; name: string }
+
+// Letter details the operator types once; kept on this machine between sessions.
+const DEF = { cls: 'RESTRICTED', template: 'intsum' as ReportOpts['template'], file_no: '____/GS(Int)/26', to_addr: 'HQ XIV Corps (GS Int)', hq: 'Headquarters\n3 Infantry Division\n(GS Branch – Int)\nPIN : 912321\nC/o 56 APO', tele: '',
+  name: '', rank: '', appt: 'GSO 2 (Int)', for: 'for GOC', parts: { summary: true, table: true, cats: true, timeline: false } as Record<Parts, boolean> }
+const saved = () => { try { return { ...DEF, ...JSON.parse(localStorage.rep ?? '{}') } } catch { return DEF } }
+
+export default function Report({ lists, scope: start }: { lists: Lists; scope?: Scope }) {
+  const [r, setR] = useState(saved)
+  const [scope, setScope] = useState(start ? `${start.kind}:${start.id}` : '')
+  const [from, setFrom] = useState(() => new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10))
+  const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10))
+  const [html, setHtml] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string>()
+  useEffect(() => { if (start) setScope(`${start.kind}:${start.id}`) }, [start])
+  useEffect(() => { localStorage.rep = JSON.stringify(r) }, [r])
+  const set = <K extends keyof typeof DEF>(k: K, v: (typeof DEF)[K]) => setR((x: typeof DEF) => ({ ...x, [k]: v }))
+
+  const scopes = useMemo(() => [
+    ...lists.locations.map((l) => ({ value: `location:${l.id}`, label: l.name })),
+    ...formationPaths(lists.formations).map((f) => ({ value: `formation:${f.id}`, label: f.label })),
+    ...lists.appointments.map((a) => ({ value: `appointment:${a.id}`, label: a.name }))
+  ], [lists])
+
+  const opts = (): ReportOpts => {
+    const [k, id] = scope.split(':')
+    return {
+      template: r.template, classification: r.cls, scope: scopes.find((s) => s.value === scope)?.label ?? 'All inputs', from, to,
+      filter: k ? { [`${k}_id`]: Number(id) } : undefined, file_no: r.file_no,
+      header: { tele: r.tele || undefined, lines: r.hq.split('\n').filter(Boolean) }, addressees: r.to_addr.split('\n').filter(Boolean),
+      parts: r.parts, signatory: { name: r.name, rank: r.rank, appt: r.appt, for: r.for || undefined }, distr: ['Int Sec (Office copy)']
+    }
+  }
+  const generate = async () => { setBusy(true); setMsg(undefined); setHtml(await window.api.reportHtml(opts())); setBusy(false) }
+  useEffect(() => { generate() }, [])
+  const out = async (kind: 'pdf' | 'xlsx') => {
+    const ok = kind === 'pdf' ? await window.api.savePdf(opts()) : await window.api.saveExcel(opts())
+    setMsg(ok ? `Saved as ${kind === 'pdf' ? 'PDF' : 'Excel'}.` : undefined)
+  }
+  const field = (id: string, label: string, el: React.ReactNode) => <div className="field"><label htmlFor={id}>{label}</label>{el}</div>
+
+  return (
+    <div className="view-inner">
+      <header className="vh"><div><div className="eyebrow">Output</div><h1>Report builder</h1><p className="sub">Choose the contents, then generate a formal A4 letter.</p></div></header>
+      <div className="rep-grid">
+        <form className="card rep-form" onSubmit={(e) => { e.preventDefault(); generate() }}>
+          <div className="field"><label>Security classification</label><Seg sm value={r.cls} onChange={(v) => set('cls', v)} items={[['RESTRICTED', 'Restricted'], ['CONFIDENTIAL', 'Confidential'], ['SECRET', 'Secret']]} /></div>
+          <div className="field"><label>Format</label><Seg sm value={r.template} onChange={(v) => set('template', v)} items={[['intsum', 'INTSUM'], ['consolidated', 'Consolidated']]} /></div>
+          {field('rScope', 'Scope', <Select id="rScope" placeholder="All entries" value={scope} onChange={setScope} options={scopes} />)}
+          <div className="f-row" style={{ gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {field('rFrom', 'From', <input id="rFrom" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />)}
+            {field('rTo', 'To', <input id="rTo" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />)}
+          </div>
+          {field('rFile', 'File no', <input id="rFile" className="num" value={r.file_no} onChange={(e) => set('file_no', e.target.value)} />)}
+          {field('rAddr', 'Addressed to', <textarea id="rAddr" rows={2} value={r.to_addr} onChange={(e) => set('to_addr', e.target.value)} />)}
+          <fieldset className="field"><legend>Contents</legend><div className="checks">{PARTS.map(([k, l]) => (
+            <label key={k}><input type="checkbox" checked={!!r.parts[k]} onChange={(e) => set('parts', { ...r.parts, [k]: e.target.checked })} />{l}</label>
+          ))}</div></fieldset>
+          <details className="more"><summary>Letterhead</summary>
+            {field('rHq', 'Headquarters (one line each)', <textarea id="rHq" rows={5} value={r.hq} onChange={(e) => set('hq', e.target.value)} />)}
+            {field('rTele', 'Tele', <input id="rTele" className="num" value={r.tele} onChange={(e) => set('tele', e.target.value)} />)}
+          </details>
+          {field('rName', 'Signatory', <input id="rName" value={r.name} placeholder="Name" onChange={(e) => set('name', e.target.value)} />)}
+          <div className="f-row" style={{ gridTemplateColumns: '1fr 1.6fr', gap: 8 }}>
+            {field('rRank', 'Rank', <input id="rRank" value={r.rank} placeholder="Maj" onChange={(e) => set('rank', e.target.value)} />)}
+            {field('rAppt', 'Appointment', <input id="rAppt" value={r.appt} onChange={(e) => set('appt', e.target.value)} />)}
+          </div>
+          <div className="rep-actions">
+            <button type="submit" className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy}><span className="g-lbl">Generate</span><span className="sb-spin" aria-hidden="true" /></button>
+            <button type="button" className="btn" onClick={() => out('pdf')}><Ic n="download" />PDF</button>
+            <button type="button" className="btn" onClick={() => out('xlsx')}><Ic n="sheet" />Excel</button>
+          </div>
+          {msg && <p className="hint" role="status">{msg}</p>}
+        </form>
+        <div className="preview-wrap">
+          {/* Report HTML comes from main; sandboxed so it can't run anything */}
+          {html ? <iframe className="a4-frame reveal" title="A4 report preview" sandbox="" srcDoc={html} /> : <div className="sk" style={{ width: '100%', maxWidth: 794, aspectRatio: '1/1.414' }} />}
+        </div>
+      </div>
+    </div>
+  )
+}
