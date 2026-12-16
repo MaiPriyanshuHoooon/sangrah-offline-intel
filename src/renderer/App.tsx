@@ -12,6 +12,7 @@ import Report, { type Scope } from './views/Report'
 import type { ProfileKind } from '../preload'
 import Settings from './views/Settings'
 import Inspector from './views/Inspector'
+import Palette from './views/Palette'
 import Dashboard from './views/Dashboard'
 
 export type View = 'dashboard' | 'entry' | 'search' | 'map' | 'profile' | 'report' | 'audit' | 'settings'
@@ -136,7 +137,7 @@ function NavBar({ children, className = '', label = 'Views' }: { children: React
   )
 }
 
-const KEYS: [string[], string][] = [[['1–6'], 'views'], [['J'], 'down'], [['K'], 'up'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['Esc'], 'back']]
+const KEYS: [string[], string][] = [[['1–6'], 'views'], [['J'], 'down'], [['K'], 'up'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['X'], 'select'], [['Ctrl', 'K'], 'commands'], [['Esc'], 'back']]
 
 function Shell() {
   const now = useClock()
@@ -165,6 +166,7 @@ function Shell() {
         if (typing) return (e.target as HTMLElement).blur()
         return back()
       }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return setPal((p) => !p) }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return
       const n = Number(e.key)
       if (n >= 1 && n <= 6) { e.preventDefault(); go(NAV[n - 1][0]) }
@@ -194,6 +196,7 @@ function Shell() {
   const show = (id: number) => { select(id); setQ(''); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })); go('search') }
   const [prof, setProf] = useState<{ kind: ProfileKind; id: number; name?: string }>()
   const [scope, setScope] = useState<Scope>()
+  const [pal, setPal] = useState(false)
   const [picks, setPicks] = useState<number[]>()
   const toReport = (ids: number[]) => { setPicks(ids); toast(`${ids.length} ${ids.length > 1 ? 'entries' : 'entry'} added to the report.`, ['Open report', () => go('report')]) }
   // The clicked name morphs into the profile title (shared-element view transition).
@@ -252,6 +255,14 @@ function Shell() {
         {KEYS.map(([ks, l]) => <span key={l}>{ks.map((k) => <kbd key={k}>{k}</kbd>)} {l}</span>)}
       </footer>
       <Toasts />
+      {pal && lists && <Palette lists={lists} onClose={() => setPal(false)} onEntry={show} onProfile={(k, id, name) => toProfile(k, id, name)} base={[
+        ...NAV.map(([v, , label], i) => ({ g: 'Go to', t: label, ic: v, k: String(i + 1), run: () => go(v) })),
+        { g: 'Go to', t: 'Audit log', ic: 'clock', run: () => go('audit') },
+        { g: 'Go to', t: 'Settings', ic: 'layers', run: () => go('settings') },
+        { g: 'Actions', t: 'Switch light / dark theme', ic: 'moon', run: () => toggleTheme(document.querySelector<HTMLElement>('.theme-btn')!) },
+        { g: 'Actions', t: 'Back up now', ic: 'download', run: () => go('settings') },
+        { g: 'Actions', t: 'Log out', ic: 'lock', run: () => window.api.lock() }
+      ]} />}
       <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onOpen={open} />}</aside>
     </div>
   )
