@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lists, ReportOpts } from '../../preload'
 import { Ic, Seg, Select, formationPaths, toast } from '../ui'
+import { mapImage } from './MapView'
 
-type Parts = 'summary' | 'table' | 'cats' | 'timeline'
-const PARTS: [Parts, string][] = [['summary', 'Summary paras'], ['table', 'Entries table'], ['cats', 'Category split'], ['timeline', 'Timeline']]
+type Parts = 'summary' | 'table' | 'cats' | 'map' | 'timeline'
+const PARTS: [Parts, string][] = [['summary', 'Summary paras'], ['table', 'Entries table'], ['cats', 'Category split'], ['map', 'Map extract'], ['timeline', 'Timeline']]
 export type Scope = { kind: 'location' | 'formation' | 'appointment'; id: number; name: string }
 
 // Letter details the operator types once; kept on this machine between sessions.
 const DEF = { cls: 'RESTRICTED', template: 'intsum' as ReportOpts['template'], file_no: '____/GS(Int)/26', to_addr: 'HQ XIV Corps (GS Int)', hq: 'Headquarters\n3 Infantry Division\n(GS Branch – Int)\nPIN : 912321\nC/o 56 APO', tele: '',
-  name: '', rank: '', appt: 'GSO 2 (Int)', for: 'for GOC', parts: { summary: true, table: true, cats: true, timeline: false } as Record<Parts, boolean> }
+  name: '', rank: '', appt: 'GSO 2 (Int)', for: 'for GOC', parts: { summary: true, table: true, cats: true, map: true, timeline: false } as Record<Parts, boolean> }
 const saved = () => { try { return { ...DEF, ...JSON.parse(localStorage.rep ?? '{}') } } catch { return DEF } }
 
 export default function Report({ lists, scope: start, ids, onClearIds }: { lists: Lists; scope?: Scope; ids?: number[]; onClearIds?: () => void }) {
@@ -29,9 +30,13 @@ export default function Report({ lists, scope: start, ids, onClearIds }: { lists
     ...lists.appointments.map((a) => ({ value: `appointment:${a.id}`, label: a.name }))
   ], [lists])
 
-  const opts = (): ReportOpts => {
+  // The map extract is drawn here from the same entries the letter lists.
+  const opts = async (): Promise<ReportOpts> => {
     const [k, id] = scope.split(':')
+    const filter = k ? { [`${k}_id`]: Number(id) } : {}
+    const es = r.parts.map ? (await window.api.search(ids?.length ? {} : { ...filter, from, to })).filter((e) => !ids?.length || ids.includes(e.id)) : []
     return {
+      map_image: r.parts.map && es.length ? mapImage(lists.locations, es) : undefined,
       template: r.template, classification: r.cls, scope: scopes.find((s) => s.value === scope)?.label ?? 'All inputs', from, to,
       filter: k ? { [`${k}_id`]: Number(id) } : undefined, ids: ids?.length ? ids : undefined, file_no: r.file_no,
       header: { tele: r.tele || undefined, lines: r.hq.split('\n').filter(Boolean) }, addressees: r.to_addr.split('\n').filter(Boolean),
@@ -44,13 +49,13 @@ export default function Report({ lists, scope: start, ids, onClearIds }: { lists
     if (b && slow) { b.style.width = `${w}px`; requestAnimationFrame(() => { b.style.width = `${b.offsetHeight}px` }) }
     setBusy(true); setMsg(undefined); setHtml(undefined)
     // short floor so the morph and skeleton read as feedback, not a flicker
-    const [h] = await Promise.all([window.api.reportHtml(opts()), new Promise((r) => setTimeout(r, slow ? 700 : 0))])
+    const [h] = await Promise.all([window.api.reportHtml(await opts()), new Promise((r) => setTimeout(r, slow ? 700 : 0))])
     setHtml(h); setBusy(false)
     if (b && slow) { b.style.width = `${w}px`; setTimeout(() => { b.style.width = '' }, 460) }
   }
   useEffect(() => { generate() }, [ids])
   const out = async (kind: 'pdf' | 'xlsx') => {
-    const ok = kind === 'pdf' ? await window.api.savePdf(opts()) : await window.api.saveExcel(opts())
+    const o = await opts(), ok = kind === 'pdf' ? await window.api.savePdf(o) : await window.api.saveExcel(o)
     setMsg(undefined); if (ok) toast(`Report saved as ${kind === 'pdf' ? 'PDF' : 'Excel'}.`)
   }
   const field = (id: string, label: string, el: React.ReactNode) => <div className="field"><label htmlFor={id}>{label}</label>{el}</div>

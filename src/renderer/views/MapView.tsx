@@ -6,8 +6,8 @@ const W = 1000, H = 600, PAD = 70
 type Loc = Lists['locations'][number]
 
 // Equirectangular fit of all locations into the W×H box; kmU = km per SVG unit.
-export function useProjection(locs: Loc[]) {
-  return useMemo(() => {
+export function project(locs: Loc[]) {
+  {
     const pts = locs.filter((l) => l.lat != null && l.lon != null)
     if (!pts.length) return null
     const lat0 = pts.reduce((s, l) => s + l.lat, 0) / pts.length, k = Math.cos((lat0 * Math.PI) / 180)
@@ -17,9 +17,29 @@ export function useProjection(locs: Loc[]) {
     const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2
     const at = new Map(pts.map((l) => [l.id, [ox + (l.lon * k - x0) * s, H - oy - (l.lat - y0) * s] as [number, number]]))
     return { at, pts, kmU: 111.32 / s, lonOf: (x: number) => ((x - ox) / s + x0) / k, latOf: (y: number) => (H - oy - y) / s + y0 }
-  }, [locs])
+  }
 }
-type Proj = NonNullable<ReturnType<typeof useProjection>>
+export const useProjection = (locs: Loc[]) => useMemo(() => project(locs), [locs])
+type Proj = NonNullable<ReturnType<typeof project>>
+
+// Map extract for the printed report: a standalone SVG in paper colours (no CSS variables), as a data: URL.
+export function mapImage(locs: Loc[], entries: Entry[]) {
+  const p = project(locs); if (!p) return undefined
+  const used = new Set(entries.map((e) => e.location_id))
+  const css = getComputedStyle(document.documentElement), col = (c: string) => css.getPropertyValue(`--cat-${catKey(c)}`).trim() || '#333'
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+  const gk = nice(p, 130), step = gk / p.kmU, bk = nice(p, 50), bar = bk / p.kmU
+  let g = ''
+  for (let x = step; x < W - 60; x += step) g += `<line x1="${x}" y1="0" x2="${x}" y2="${H}"/><text x="${x + 4}" y="14">${p.lonOf(x).toFixed(2)}°E</text>`
+  for (let y = step; y < H; y += step) g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}"/><text x="4" y="${y - 4}">${p.latOf(y).toFixed(2)}°N</text>`
+  const labels = p.pts.filter((l) => used.has(l.id)).map((l) => { const [x, y] = p.at.get(l.id)!; return `<text class="l" x="${x + 12}" y="${y - 12}">${esc(l.name)}</text>` }).join('')
+  const pins = pinXY(p, entries).map(({ e, x, y }) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="8" fill="#fff" stroke="${col(e.category)}" stroke-width="2"/><circle r="4.5" fill="${col(e.category)}"/></g>`).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><style>text{font:600 11px sans-serif;fill:#555}.l{font:600 13px sans-serif;fill:#111;paint-order:stroke;stroke:#fff;stroke-width:4px}line{stroke:#ddd}</style>
+    <rect width="${W}" height="${H}" fill="#fff"/><g>${g}</g>${labels}${pins}
+    <g transform="translate(${W - 40} 40)"><path d="M0 -16 L6 6 L0 2 L-6 6 Z" fill="#111"/><text x="-4" y="22">N</text></g>
+    <g transform="translate(24 ${H - 32})"><rect width="${bar}" height="5" fill="#111"/><rect x="${bar}" width="${bar}" height="5" fill="#fff" stroke="#111"/><text y="-6">0</text><text x="${bar - 8}" y="-6">${bk}</text><text x="${bar * 2 - 8}" y="-6">${bk * 2} km</text></g></svg>`
+  return `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`
+}
 
 // Smallest round distance that spans at least `min` SVG units, so grid and scale fit any area size.
 const nice = (p: Proj, min: number) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((k) => k / p.kmU >= min) ?? 1000
