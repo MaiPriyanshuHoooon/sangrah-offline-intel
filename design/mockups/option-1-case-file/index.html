@@ -8,7 +8,7 @@
 <style>
 /* ===== SANGRAH shared core (inlined into every option) ===== */
 *,*::before,*::after{box-sizing:border-box}
-html{color-scheme:light;-webkit-text-size-adjust:100%;hanging-punctuation:first}
+html{color-scheme:light;-webkit-text-size-adjust:100%;hanging-punctuation:first;overflow-x:clip}
 html[data-theme=dark]{color-scheme:dark}
 :root{
   --spring:linear(0,.022 1.1%,.088 2.3%,.338 5.2%,.68 9.6%,.863 13.3%,.97 17.6%,1.025 22.3%,1.04 26%,1.037 30.6%,1.011 41.3%,.999 55.5%,1);
@@ -36,7 +36,7 @@ html[data-theme=dark]{
   --cat-techint:oklch(.74 .04 230);
   --heat:oklch(.72 .15 45);
 }
-body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:13px/1.45 var(--font);font-variant-numeric:tabular-nums;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:13px/1.45 var(--font);font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 h1,h2,h3,p{margin:0}
@@ -248,7 +248,7 @@ details.more[open]::details-content{block-size:auto}
 
 /* empty state */
 .empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;text-align:center;color:var(--ink-2)}
-.empty svg{width:72px;height:72px;fill:none;stroke:var(--ink-3);stroke-width:1.5;stroke-linecap:round}
+.empty > svg{width:72px;height:72px;fill:none;stroke:var(--ink-3);stroke-width:1.5;stroke-linecap:round}
 .empty .orbit{transform-origin:36px 36px;animation:orbit 6s linear infinite}
 .empty .ring{stroke-dasharray:4 6;transform-origin:36px 36px;animation:orbit 24s linear infinite reverse}
 .empty b{color:var(--ink);font-size:13px}
@@ -495,6 +495,20 @@ body.locked #shell{visibility:hidden}
 .lock-notice{display:flex;gap:8px;align-items:flex-start;font-size:12px;font-weight:600;color:var(--ink-2);padding:10px 12px;border-radius:calc(var(--r) - 4px);background:var(--track)}
 .lock-foot{display:flex;justify-content:center;gap:8px 16px;flex-wrap:wrap;padding:12px 16px;font-size:11px;font-weight:600;color:var(--ink-3)}
 .lock-foot .sep{opacity:.5}
+.lock-step{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent-text,var(--accent))}
+.pw-rules{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:4px}
+.pw-rules li{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ink-2);transition:color .2s}
+.pw-rules svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--line-3,var(--ink-3));stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s}
+.pw-rules svg path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .35s var(--ease-out)}
+.pw-rules li span{position:relative}
+.pw-rules li span::after{content:"";position:absolute;left:0;right:0;top:52%;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease-out)}
+.pw-rules li.met{color:var(--ink-3)}
+.pw-rules li.met svg{stroke:var(--ok)}
+.pw-rules li.met svg path{stroke-dashoffset:0}
+.pw-rules li.met span::after{transform:scaleX(1)}
+.lnk-mode{all:unset;cursor:pointer;align-self:center;font-size:12px;font-weight:600;color:var(--accent-text,var(--accent));text-decoration:underline;text-underline-offset:3px;margin-top:4px}
+.lnk-mode:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.lock-form .btn[disabled]{opacity:.45}
 
 /* ===== option: Case File ===== */
 :root{
@@ -595,6 +609,7 @@ html[data-theme=dark] .side{background:var(--panel)}
 </div>
 
 </div>
+
 <script>
 window.SANGRAH_CFG = { id: 'casefile', theme: 'light', eyebrows: { dashboard: 'File 1234/GS(Int)/26 · 16 Dec 2026' },
   lockDeco: () => `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%"><g fill="none" stroke="var(--line-2)"><rect x="140" y="110" width="520" height="380" rx="18" transform="rotate(-4 400 300)"/><rect x="160" y="96" width="520" height="380" rx="18" transform="rotate(3 400 300)"/></g></svg>` };
@@ -1056,7 +1071,7 @@ function entryRow(e, o = {}) {
     <span class="r-loc"><span class="ent-name">${esc(e.loc)}</span></span><span class="r-form">${esc(e.form)}</span>
     ${catChip(e.cat)}<span class="r-text">${esc(e.text)}</span>${o.status !== false ? linkBadge(e.link) : ''}</div>`;
 }
-const emptyState = (title, text, btn) => `<div class="empty" role="status"><svg viewBox="0 0 72 72" aria-hidden="true"><circle class="ring" cx="36" cy="36" r="30"/><g class="orbit"><circle cx="36" cy="14" r="3" fill="currentColor" stroke="none" style="color:var(--accent)"/></g><rect x="24" y="22" width="22" height="28" rx="3"/><path d="M29 30h12M29 35h12M29 40h7"/><circle cx="45" cy="45" r="6"/><path d="M49.5 49.5l5 5"/></svg><b>${esc(title)}</b><p>${esc(text)}</p>${btn || ''}</div>`;
+const emptyState = (title, text, btn) => `<div class="empty" role="status">${CFG.emptyArt ? CFG.emptyArt() : `<svg viewBox="0 0 72 72" aria-hidden="true"><circle class="ring" cx="36" cy="36" r="30"/><g class="orbit"><circle cx="36" cy="14" r="3" fill="currentColor" stroke="none" style="color:var(--accent)"/></g><rect x="24" y="22" width="22" height="28" rx="3"/><path d="M29 30h12M29 35h12M29 40h7"/><circle cx="45" cy="45" r="6"/><path d="M49.5 49.5l5 5"/></svg>`}<b>${esc(title)}</b><p>${esc(text)}</p>${btn || ''}</div>`;
 
 /* ---------- links panel ---------- */
 function linkItem(a, b, why) {
@@ -1095,7 +1110,7 @@ function linkPanel(items, emptyTitle, emptyText) {
 }
 
 /* ---------- views ---------- */
-const VH = (eyebrow, title, sub, act = '') => `<header class="vh"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${act ? `<div class="vh-act">${act}</div>` : ''}</header>`;
+const VH = (eyebrow, title, sub, act = '') => `<header class="vh"><div>${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ''}<h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${act ? `<div class="vh-act">${act}</div>` : ''}</header>`;
 const W = {
   stats: () => `<section class="w w-stats stagger">
     ${[['Total entries', TOTAL, '+64 this week', '', [8, 10, 9, 13, 12, 16, 18, 22], ''],
@@ -1116,12 +1131,13 @@ const W = {
 };
 const V = {};
 V.dashboard = {
-  html: () => `<div class="view-inner">${VH(CFG.eyebrows.dashboard || 'Overview · 16 Dec 2026', 'Dashboard', 'Input register for 21 Div Int Section. Offline, last backup 1402 h.', `<button class="btn" data-nav="report">${ic('report')}Report</button><button class="btn primary" data-nav="entry">${ic('entry')}New entry</button>`)}
+  mount: root => CFG.dashMount && CFG.dashMount(root),
+  html: () => `<div class="view-inner">${VH(CFG.eyebrows.dashboard ?? 'Overview · 16 Dec 2026', 'Dashboard', `Input register for 21 Div Int Section. Offline, last backup ${CFG.timeColon ? '14:02' : '1402 h'}.`, `<button class="btn" data-nav="report">${ic('report')}Report</button><button class="btn primary" data-nav="entry">${ic('entry')}New entry</button>`)}
     <div class="dash">${CFG.dash.map(k => W[k]()).join('')}</div></div>`
 };
 const LOC_OPTS = Object.keys(LOCS);
 V.entry = {
-  html: () => `<div class="view-inner">${VH(CFG.eyebrows.entry || 'Register', 'New entry', 'Fields marked * are required. Ctrl+Enter saves.', `<button class="btn ghost" data-act="sample">Fill sample</button>`)}
+  html: () => `<div class="view-inner">${VH(CFG.eyebrows.entry ?? 'Register', 'New entry', 'Fields marked * are required. Ctrl+Enter saves.', `<button class="btn ghost" data-act="sample">Fill sample</button>`)}
   <div class="entry-grid">
   <form class="card entry-form" id="entryForm" novalidate>
     <div class="f-row">
@@ -1272,7 +1288,7 @@ function mountEntry(root) {
   };
 }
 V.search = {
-  html: () => `<div class="view-inner">${VH(CFG.eyebrows.search || 'Register', 'Search and link', 'Filter on any field. Results are grouped by what they share.')}
+  html: () => `<div class="view-inner">${VH(CFG.eyebrows.search ?? 'Register', 'Search and link', 'Filter on any field. Results are grouped by what they share.')}
     <section class="card">
       <div class="filters">
         <label class="q">${ic('search')}<span class="sr">Search</span><input id="q" type="search" placeholder="Search input text, S No, source…" value="${esc(S.f.q)}" autocomplete="off"><kbd>/</kbd></label>
@@ -1343,7 +1359,7 @@ function updateSelbar() {
       rows.length ? rows.forEach(r => collapse(r, () => --left || finish())) : finish();
     });
   }
-  const n = S.sel.size, show = n >= 2 && S.view === 'search';
+  const n = S.sel.size, show = n >= 2 && S.view === 'search' && !!$('#view .row');
   selbar.classList.toggle('show', show); selbar.inert = !show;
   if (!show) return;
   const st = $('.stack', selbar), b = $('b', st), old = b.querySelector('span:not(.out)');
@@ -1367,7 +1383,7 @@ function bindHold(btn, onDone) {
 V.map = {
   html: () => CFG.mapBackground
     ? `<div class="view-inner">${VH('Map', 'Map analysis', 'Pins and heat are drawn on the main map. Use the layer panel to filter.')}<section class="card"><header class="card-h"><h2>Visible entries</h2><span class="card-meta num" data-vcount></span></header><div class="rows compact stagger" data-vlist></div></section></div>`
-    : `<div class="view-inner">${VH(CFG.eyebrows.map || 'Offline map · Sheet 52 K/9', 'Map', 'Pins coloured by category. Heat shows where reports cluster.')}
+    : `<div class="view-inner">${VH(CFG.eyebrows.map ?? 'Offline map · Sheet 52 K/9', 'Map', 'Pins coloured by category. Heat shows where reports cluster.')}
       <section class="card map-wrap">${mapToolsHTML()}<div class="map-stage">${mapSVG({ list: ENTRIES })}</div>${timeHTML()}</section></div>`,
   mount: root => {
     if (CFG.mapBackground) {
@@ -1453,7 +1469,7 @@ function reportDoc() {
   return `<article class="a4" aria-label="A4 report preview">${out}</article>`;
 }
 V.report = {
-  html: () => { const r = S.report; return `<div class="view-inner">${VH(CFG.eyebrows.report || 'Output', 'Report builder', 'Choose the contents, then generate a formal A4 letter.')}
+  html: () => { const r = S.report; return `<div class="view-inner">${VH(CFG.eyebrows.report ?? 'Output', 'Report builder', 'Choose the contents, then generate a formal A4 letter.')}
   <div class="rep-grid"><form class="card rep-form" id="repForm">
     <div class="field"><label>Security classification</label>${seg('cls', [['RESTRICTED', 'Restricted'], ['CONFIDENTIAL', 'Confidential'], ['SECRET', 'Secret']], r.cls, 'sm')}</div>
     <div class="field"><label for="rScope">Scope</label><select id="rScope"><option>All</option>${[...LOC_OPTS, ...FORMS].map(l => `<option ${r.scope === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -1488,8 +1504,10 @@ V.report = {
 
 /* ---------- skeleton & render ---------- */
 const skeleton = name => `<div class="sk-wrap" aria-busy="true" aria-label="Loading"><div class="sk sk-h"></div>${name === 'dashboard' ? '<div class="sk-grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>' : ''}<div class="sk sk-big"></div>${name !== 'map' ? '<div class="sk-grid"><div class="sk"></div><div class="sk"></div></div>' : ''}</div>`;
-let token = 0;
+let token = 0; const HIST = [];
+function back() { const v = HIST.pop(); if (v) render(v, { back: true, noSkeleton: true }); }
 function render(name, opts = {}) {
+  if (!opts.back && S.view && S.view !== name) { HIST.push(S.view); if (HIST.length > 30) HIST.shift(); }
   const my = ++token; S.view = name; document.body.dataset.view = name; setNav(name); closePop();
   try { history.replaceState(null, '', '#' + name); } catch (_) { }
   const v = $('#view');
@@ -1608,6 +1626,7 @@ function openPalette() {
 function showInspector(e) {
   const box = $('#inspector'); if (!box || !e) return; S.insp = e.id;
   $$('.row').forEach(r => r.classList.toggle('cur', r.dataset.id === e.id));
+  if (CFG.inspectorHTML) { box.innerHTML = CFG.inspectorHTML(e); CFG.inspectorMount && CFG.inspectorMount(box, e); return; }
   box.innerHTML = `<div class="insp-in reveal"><p class="eyebrow">Inspector</p><h2 class="num insp-id">${e.id}</h2>
     <div class="pop-meta" style="margin:8px 0">${catChip(e.cat)}${linkBadge(e.link)}<span class="badge">${e.pri}</span></div>
     <p class="insp-text">${esc(e.text)}</p>
@@ -1621,12 +1640,27 @@ function showInspector(e) {
 /* ---------- lock / login screen ---------- */
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const inDate = d => `${String(d.getDate()).padStart(2, '0')} ${MON[d.getMonth()]} ${d.getFullYear()}`;
-const inTime = d => `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')} h`;
+const inTime = d => CFG.timeColon ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : `${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')} h`;
 let lockEl = null, clockT = null;
+const PW_RULES = [['len', 'At least 8 characters', v => v.length >= 8], ['up', 'An uppercase letter (A–Z)', v => /[A-Z]/.test(v)], ['lo', 'A lowercase letter (a–z)', v => /[a-z]/.test(v)], ['num', 'A number (0–9)', v => /\d/.test(v)], ['sp', 'A special character (@ # $ …)', v => /[^A-Za-z0-9\s]/.test(v)]];
+const pwField = (id, ac) => `<div class="pw"><input id="${id}" type="password" autocomplete="${ac}" aria-describedby="lockErr lockCaps" spellcheck="false"><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false">${ic('eye')}${ic('eyeoff', 'hide')}</button></div>`;
+function lockForm(mode) {
+  if (mode === 'setup') return `<form class="lock-form" novalidate data-mode="setup"><p class="lock-step">First run · Create operator password</p>
+    <label for="lockPw">New password</label>${pwField('lockPw', 'new-password')}
+    <ul class="pw-rules" aria-label="Password rules">${PW_RULES.map(([k, t]) => `<li data-r="${k}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path pathLength="1" d="M5 8.2l2 2 4-4.4"/></svg><span>${t}</span></li>`).join('')}<li data-r="match"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path pathLength="1" d="M5 8.2l2 2 4-4.4"/></svg><span>Both passwords match</span></li></ul>
+    <label for="lockPw2">Confirm password</label>${pwField('lockPw2', 'new-password')}
+    <p class="caps" id="lockCaps" hidden>${ic('alert')}Caps Lock is on</p><p class="err" id="lockErr" role="alert"></p>
+    <button type="submit" class="btn primary" disabled>${ic('lock')}Create and unlock</button>
+    <button type="button" class="lnk-mode" data-mode-switch="unlock">Already set up? Unlock instead</button></form>`;
+  return `<form class="lock-form" novalidate data-mode="unlock"><label for="lockPw">Operator password</label>${pwField('lockPw', 'current-password')}
+    <p class="caps" id="lockCaps" hidden>${ic('alert')}Caps Lock is on</p><p class="err" id="lockErr" role="alert"></p>
+    <button type="submit" class="btn primary">${ic('lock')}Unlock</button>
+    ${CFG.pwSetup ? `<button type="button" class="lnk-mode" data-mode-switch="setup">First run? Create a password</button>` : ''}</form>`;
+}
 function lockScreen() {
   if (lockEl) return;
   closePop(); if (sheetEl) closeSheet();
-  const cls = S.report.cls;
+  const cls = CFG.lockStrip || S.report.cls;
   const L = document.createElement('div'); L.className = 'lock'; L.id = 'lock'; L.setAttribute('role', 'dialog'); L.setAttribute('aria-modal', 'true'); L.setAttribute('aria-labelledby', 'lockWm');
   L.innerHTML = `<div class="cls-strip top">${cls}</div>
   <div class="lock-body"><div class="lock-deco" aria-hidden="true">${CFG.lockDeco ? CFG.lockDeco() : ''}</div>
@@ -1634,35 +1668,46 @@ function lockScreen() {
       <div class="lock-brand"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">${I.mark}</svg><div><b class="wm" id="lockWm">SANGRAH</b><span class="tagline">Input Management &amp; Analysis</span></div></div>
       <div class="lock-unit">HQ 21 Infantry Division · GS (Int) Section</div>
       <div class="lock-clock" aria-live="off"><span class="t num" data-lt></span><span class="d num" data-ld></span></div>
-      <form class="lock-form" novalidate><label for="lockPw">Operator password</label>
-        <div class="pw"><input id="lockPw" type="password" autocomplete="current-password" aria-describedby="lockErr lockCaps" spellcheck="false"><button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false">${ic('eye')}${ic('eyeoff', 'hide')}</button></div>
-        <p class="caps" id="lockCaps" hidden>${ic('alert')}Caps Lock is on</p><p class="err" id="lockErr" role="alert"></p>
-        <button type="submit" class="btn primary">${ic('lock')}Unlock</button></form>
+      <div class="lock-form-host"></div>
       <p class="lock-notice">${ic('shield')}<span>Authorised operator only. All activity is logged.</span></p>
     </div></div>
-  <footer class="lock-foot"><span>SANGRAH v0.4.0</span><span class="sep">·</span><span>Offline workstation</span><span class="sep">·</span><span>Last login 15 Dec 2026, 1847 h</span></footer>
+  <footer class="lock-foot"><span>SANGRAH v0.4.0</span><span class="sep">·</span><span>Offline workstation</span><span class="sep">·</span><span>Last login 15 Dec 2026, ${CFG.timeColon ? '18:47' : '1847 h'}</span></footer>
   <div class="cls-strip bot">${cls}</div>`;
   document.body.append(L); document.body.classList.add('locked'); lockEl = L;
   const tick = () => { const d = new Date(); $('[data-lt]', L).textContent = inTime(d); $('[data-ld]', L).textContent = inDate(d); };
   tick(); clockT = setInterval(tick, 10000);
-  const f = $('form', L), pw = $('#lockPw', L), eye = $('.pw-eye', L), err = $('#lockErr', L), caps = $('#lockCaps', L);
-  eye.onclick = () => { const show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; eye.setAttribute('aria-pressed', show); eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); $$('.ic', eye).forEach((x, i) => x.classList.toggle('hide', show ? i === 0 : i === 1)); pw.focus(); };
-  const capsChk = e => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); };
-  pw.addEventListener('keydown', capsChk); pw.addEventListener('keyup', capsChk);
-  pw.addEventListener('input', () => { if (err.textContent) { err.textContent = ''; f.classList.remove('bad'); pw.removeAttribute('aria-invalid'); } });
-  let tries = 5;
-  f.addEventListener('submit', e => {
-    e.preventDefault();
-    if (pw.value.length < 4) {   // mockup rule: 4+ characters unlocks, shorter shows the wrong-password state
-      tries = Math.max(1, tries - 1);
-      err.textContent = pw.value ? `Incorrect password. ${tries} attempts left before the workstation locks for 5 min.` : 'Enter your password.';
-      f.classList.add('bad'); pw.setAttribute('aria-invalid', 'true');
-      const c = $('.lock-card', L); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
-      pw.select(); return;
-    }
-    unlock();
-  });
-  setTimeout(() => pw.focus(), 60);
+  const host = $('.lock-form-host', L);
+  const draw = (mode, animate) => {
+    host.innerHTML = lockForm(mode);
+    const f = $('form', host), pw = $('#lockPw', f), pw2 = $('#lockPw2', f), err = $('#lockErr', f), caps = $('#lockCaps', f), btn = $('[type=submit]', f);
+    if (animate && !reduced()) f.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
+    $$('.pw-eye', f).forEach(eye => eye.onclick = () => { const inp = eye.previousElementSibling, show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; eye.setAttribute('aria-pressed', show); eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); $$('.ic', eye).forEach((x, i) => x.classList.toggle('hide', show ? i === 0 : i === 1)); inp.focus(); });
+    const capsChk = e => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); };
+    $$('input', f).forEach(i => { i.addEventListener('keydown', capsChk); i.addEventListener('keyup', capsChk); i.addEventListener('input', () => { if (err.textContent) { err.textContent = ''; f.classList.remove('bad'); i.removeAttribute('aria-invalid'); } }); });
+    const rulesOk = () => {
+      const v = pw.value; let ok = true;
+      PW_RULES.forEach(([k, , fn]) => { const m = fn(v); ok = ok && m; $(`[data-r="${k}"]`, f).classList.toggle('met', m); });
+      const mt = v.length > 0 && pw2.value === v; $('[data-r=match]', f).classList.toggle('met', mt);
+      btn.disabled = !(ok && mt); return ok && mt;
+    };
+    if (mode === 'setup') { pw.addEventListener('input', rulesOk); pw2.addEventListener('input', rulesOk); }
+    $('[data-mode-switch]', f)?.addEventListener('click', ev => draw(ev.currentTarget.dataset.modeSwitch, true));
+    let tries = 5;
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      if (mode === 'setup') { if (rulesOk()) { unlock(); toast('Operator password created.'); } return; }
+      if (pw.value.length < 4) {   // mockup rule: 4+ characters unlocks, shorter shows the wrong-password state
+        tries = Math.max(1, tries - 1);
+        err.textContent = pw.value ? `Incorrect password. ${tries} attempts left before the workstation locks for 5 min.` : 'Enter your password.';
+        f.classList.add('bad'); pw.setAttribute('aria-invalid', 'true');
+        const c = $('.lock-card', L); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+        pw.select(); return;
+      }
+      unlock();
+    });
+    setTimeout(() => pw.focus(), 60);
+  };
+  draw(CFG.pwSetup ? CFG.pwSetup : 'unlock');
 }
 function unlock() {
   const L = lockEl; if (!L) return; lockEl = null; clearInterval(clockT);
@@ -1706,12 +1751,12 @@ const typing = el => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.
 document.addEventListener('keydown', e => {
   if (lockEl) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return; }
-  if (e.key === 'Escape') { if (popEl) return closePop(); if (sheetEl) return closeSheet(); }
+  if (e.key === 'Escape') { if (popEl) return closePop(); if (sheetEl) return closeSheet(); if ($('.grown') || $('.palette')) return; if (CFG.escBack) { if (typing(e.target)) { e.target.blur(); return; } back(); } return; }
   if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
   const map = { 1: 'dashboard', 2: 'entry', 3: 'search', 4: 'map', 5: 'profile', 6: 'report' };
   if (map[e.key]) { closeSheetIfNav(map[e.key]); go(map[e.key]); return; }
   if (e.key === 'n') { go('entry'); return; }
-  if (e.key === '/') { e.preventDefault(); if (S.view !== 'search') { go('search', { noSkeleton: true }); } setTimeout(() => $('#q')?.focus(), 30); return; }
+  if (e.key === '/') { e.preventDefault(); if (S.view !== 'search') { go('search', { noSkeleton: true }); } setTimeout(() => $(CFG.searchSel || '#q')?.focus(), 30); return; }
   const rows = $$('#view .row');
   if ((e.key === 'j' || e.key === 'k') && rows.length) {
     const i = rows.indexOf(document.activeElement.closest?.('.row')); const n = e.key === 'j' ? Math.min(rows.length - 1, i + 1) : Math.max(0, i - 1);
@@ -1735,13 +1780,15 @@ if (CFG.mapBackground) {
   bgCtl = new MapCtl(svg);
   const dock = $('#mapDock'); if (dock) { dock.innerHTML = `<p class="dock-t">${ic('layers')}Layers &amp; tools</p>${mapToolsHTML()}${timeHTML()}`; initSegs(dock); bindMapTools(dock, bgCtl); }
 }
+const API = { lockScreen, go, back, render, toggleTheme, openPalette, showInspector, get bgCtl() { return bgCtl; }, ENTRIES: () => ENTRIES, LOCS, FORMS, APPTS, CATS, ck, W, V, S, ic, I, esc, fmt, byId, entryPop, pointOf, dstr, dshort, catChip, linkBadge, entryRow, emptyState, seg, segVal, setSeg, initSegs, stagger, countUp, collapse, fly, toast, openPop, closePop, mapSVG, moveNavHL, reduced, renderResults, SPRING, EASE };
+CFG.extend && CFG.extend(API);
 initSegs(document);
 const first = (location.hash || '').slice(1);
 render(V[first] && !(CFG.entryAsSheet && first === 'entry') ? first : 'dashboard');
 requestAnimationFrame(() => { document.body.classList.add('no-anim'); moveNavHL(); requestAnimationFrame(() => document.body.classList.remove('no-anim')); });
 if (CFG.inspector) showInspector(ENTRIES[0]);
 if (!/[?&]unlocked/.test(location.search)) lockScreen();
-window.SANGRAH = { lockScreen, go, toggleTheme, openPalette, showInspector, get bgCtl() { return bgCtl; }, ENTRIES: () => ENTRIES, LOCS, ic, byId, entryPop, pointOf, dstr };
+window.SANGRAH = API;
 CFG.init && CFG.init(window.SANGRAH);
 })();
 
