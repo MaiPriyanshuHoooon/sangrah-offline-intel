@@ -114,7 +114,7 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
   )
 }
 
-const KEYS: [string[], string][] = [[['1–6'], 'views'], [['J', 'K'], 'move'], [['X'], 'select'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['Ctrl', 'K'], 'commands'], [['Esc'], 'back'], [['?'], 'all shortcuts']]
+const KEYS: [string[], string][] = [[['1–6'], 'views'], [['J', 'K'], 'move'], [['X'], 'select'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['Ctrl', 'K'], 'commands'], [['Esc'], 'back']]
 
 function Shell() {
   const now = useClock()
@@ -126,7 +126,6 @@ function Shell() {
   const [peek, setPeek] = useState(false)
   const [insp, setInsp] = useState(localStorage.insp !== 'off')
   const [q, setQ] = useState('')
-  const [help, setHelp] = useState(false)
   const hist = useRef<View[]>([])
   const reload = () => window.api.lists().then(setLists)
   useEffect(() => { reload() }, [])
@@ -141,7 +140,6 @@ function Shell() {
     const onKey = (e: KeyboardEvent) => {
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)
       if (e.key === 'Escape') {
-        if (help) return setHelp(false)
         if (typing) return (e.target as HTMLElement).blur()
         return back()
       }
@@ -150,7 +148,6 @@ function Shell() {
       if (n >= 1 && n <= 6) { e.preventDefault(); go(NAV[n - 1][0]) }
       else if (e.key === '/') { e.preventDefault(); document.getElementById('topq')?.focus() }
       else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); go('entry') }
-      else if (e.key === '?') { e.preventDefault(); setHelp(true) }
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
@@ -201,7 +198,6 @@ function Shell() {
         <button className="tbtn icon theme-btn" aria-label="Switch theme" onClick={(e) => toggleTheme(e.currentTarget)}>
           <span className="ti"><Ic n="sun" cls="i-sun" /><Ic n="moon" cls="i-moon" /></span>
         </button>
-        <button className="tbtn icon" aria-label="Keyboard shortcuts (?)" onClick={() => setHelp(!help)}>?</button>
         <button className="tbtn icon insp-tg" aria-label={insp ? 'Hide inspector' : 'Show inspector'} aria-pressed={insp} onClick={flipInsp}><Ic n="panel" /></button>
       </header>
       <main className="main"><div id="view" key={view + (editId ?? '')} className="reveal">{page}</div></main>
@@ -209,17 +205,6 @@ function Shell() {
         {KEYS.map(([ks, l]) => <span key={l}>{ks.map((k) => <kbd key={k}>{k}</kbd>)} {l}</span>)}
       </footer>
       <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onOpen={open} />}</aside>
-      {help && (
-        <div className="scrim" onClick={() => setHelp(false)}>
-          <div className="pop" role="dialog" aria-label="Keyboard shortcuts" style={{ position: 'fixed', top: 56, right: 56 }} onClick={(e) => e.stopPropagation()}>
-            <h4>Keyboard shortcuts</h4>
-            <dl className="keys">
-              {[['1–6', 'Switch views'], ['J K', 'Move selection'], ['X', 'Select row'], ['↵', 'Open selected'], ['/', 'Focus search'], ['N', 'New entry'], ['Ctrl K', 'Command palette'], ['Esc', 'Back / close'], ['?', 'This list']]
-                .map(([k, l]) => <div key={k} style={{ display: 'contents' }}><dt>{k.split(' ').map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{l}</dd></div>)}
-            </dl>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

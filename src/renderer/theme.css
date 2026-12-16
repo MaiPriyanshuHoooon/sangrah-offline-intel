@@ -789,3 +789,7 @@ html,body,#root{height:100dvh}
 /* categories in the seed list that the mockup didn't have */
 :root{--cat-elint:oklch(.52 .12 295)}html[data-theme=dark]{--cat-elint:oklch(.74 .11 295)}
 [data-cat=elint]{--c:var(--cat-elint)}[data-cat=obspatrolreport]{--c:var(--cat-obspatrol)}
+/* footer: larger hints spread across the full bar */
+.keybar{justify-content:space-between;font-size:12.5px;color:var(--ink-2);padding:0 var(--s5,24px)}
+.keybar span{gap:6px}
+.keybar kbd{font-size:11.5px;min-width:20px;height:20px;padding:0 6px;display:inline-grid;place-items:center}
