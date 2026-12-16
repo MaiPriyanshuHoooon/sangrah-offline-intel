@@ -10,5 +10,5 @@ Status: ⬜ todo · 🟨 in progress · ✅ done
 | [3 Links](phase-3-links.md) | Related entries | 2 | ✅ | ac9edb5 |
 | [4 Map](phase-4-map.md) | Offline map | 5 | ⬜ | — |
 | [5 Insight](phase-5-insight.md) | Overview pages | 3 | ✅ | 102c9ec |
-| [6 Reports](phase-6-reports.md) | Output | 3 | 🟨 | 2feb569 |
+| [6 Reports](phase-6-reports.md) | Output | 3 | ✅ | b8d6cbe |
 | [7 Ship](phase-7-ship.md) | Deliver | 4 | ⬜ | — |

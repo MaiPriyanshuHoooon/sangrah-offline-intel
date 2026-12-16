@@ -10,3 +10,4 @@
 | P5-03 | Timeline view | `src/main/insight.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P5-03-timeline.md](P5-03-timeline.md) |
 | P6-01 | Report builder + A4 preview (service writing format) | `src/main/reports.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P6-01-report-builder.md](P6-01-report-builder.md) |
 | P6-02 | PDF via printToPDF with classification header/footer | `src/main/reports.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P6-02-pdf.md](P6-02-pdf.md) |
+| P6-03 | Excel export | `src/main/reports.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P6-03-excel-export.md](P6-03-excel-export.md) |
