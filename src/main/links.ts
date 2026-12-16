@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { km } from './entries.ts'
+import { audit } from './db.ts'
 
 type DB = Database.Database
 
@@ -98,4 +99,49 @@ export function linkEntry(db: DB, id: number): Found[] {
   })()
   // Strongest first: the pair matching the most rules.
   return [...hits.values()].sort((x, y) => y.rules.length - x.rules.length || x.o.id - y.o.id).map(({ o, rules, reasons }) => ({ id: o.id, sno: o.sno, rules, reasons, why: [...reasons, apart(days(me.date, o.date))].join(' · ') }))
+}
+
+export const STATUSES = ['possible', 'confirmed', 'rejected', 'later'] as const
+export type Status = (typeof STATUSES)[number]
+
+// Decisions are per pair: every rule row of the pair moves together. 'possible' = undo.
+export function setLinkStatus(db: DB, x: number, y: number, status: Status) {
+  if (!STATUSES.includes(status)) throw new Error('Unknown status.')
+  const [a, b] = x < y ? [x, y] : [y, x]
+  db.transaction(() => {
+    const prev = db.prepare('SELECT status FROM link WHERE a_id = ? AND b_id = ? LIMIT 1').get(a, b) as { status: Status } | undefined
+    if (!prev) throw new Error('No such link.')
+    db.prepare(`UPDATE link SET status = ?, decided_at = CASE WHEN ? = 'possible' THEN NULL ELSE datetime('now') END WHERE a_id = ? AND b_id = ?`).run(status, status, a, b)
+    audit(db, status === 'possible' ? 'link_undo' : `link_${status}`, 'link', a, { a, b, from: prev.status })
+  })()
+}
+
+const SIDE = (s: 'a' | 'b') => `e${s}.sno ${s}_sno, e${s}.date ${s}_date, e${s}.input ${s}_input, l${s}.name ${s}_location`
+type PairRow = Record<`${'a' | 'b'}_${'sno' | 'date' | 'input' | 'location'}`, string> & { a_id: number; b_id: number; status: Status; decided_at: string | null; rules: string; reasons: string }
+export type Pair = ReturnType<typeof toPair>
+
+const toPair = (r: PairRow) => {
+  const rules = JSON.parse(r.rules) as Rule[], reasons = JSON.parse(r.reasons) as string[]
+  const order = rules.map((_, i) => i).sort((i, j) => RULES.indexOf(rules[i]) - RULES.indexOf(rules[j]))
+  const side = (s: 'a' | 'b') => ({ id: r[`${s}_id`], sno: r[`${s}_sno`], date: r[`${s}_date`], location: r[`${s}_location`], input: r[`${s}_input`] })
+  return {
+    a: side('a'), b: side('b'), status: r.status, decided_at: r.decided_at, rules: order.map((i) => rules[i]), reasons: order.map((i) => reasons[i]),
+    why: [...order.map((i) => reasons[i]), apart(days(r.a_date, r.b_date))].join(' · ')
+  }
+}
+
+// One item per pair with all its reasons. decided = history, newest decision first; else the review queue, most rules first.
+export function listLinks(db: DB, o: { decided?: boolean; status?: Status; entry_id?: number; limit?: number } = {}) {
+  const w = o.status ? 'l.status = ?' : o.decided ? `l.status != 'possible'` : `l.status = 'possible'`
+  const args: unknown[] = o.status ? [o.status] : []
+  const forEntry = o.entry_id ? ' AND ? IN (l.a_id, l.b_id)' : ''
+  if (o.entry_id) args.push(o.entry_id)
+  const rows = db.prepare(`SELECT l.a_id, l.b_id, max(l.status) status, max(l.decided_at) decided_at,
+      json_group_array(l.rule) rules, json_group_array(l.reason) reasons, ${SIDE('a')}, ${SIDE('b')}
+    FROM link l JOIN entry ea ON ea.id = l.a_id JOIN entry eb ON eb.id = l.b_id
+    LEFT JOIN location la ON la.id = ea.location_id LEFT JOIN location lb ON lb.id = eb.location_id
+    WHERE ea.deleted_at IS NULL AND eb.deleted_at IS NULL AND ${w}${forEntry}
+    GROUP BY l.a_id, l.b_id
+    ORDER BY ${o.decided || o.status ? 'max(l.decided_at) DESC' : 'count(*) DESC, max(eb.date) DESC'}, l.a_id DESC LIMIT ?`).all(...args, o.limit ?? 200) as PairRow[]
+  return rows.map(toPair)
 }

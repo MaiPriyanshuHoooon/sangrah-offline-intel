@@ -6,7 +6,7 @@ import { openDb, audit } from './db.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
 import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
-import { linkEntry } from './links.ts'
+import { linkEntry, listLinks, setLinkStatus, type Status } from './links.ts'
 
 const dataDir = join(app.getPath('userData'), 'data')
 mkdirSync(dataDir, { recursive: true })
@@ -72,6 +72,8 @@ ipcMain.handle('entries:create', (_e, d: Draft, force?: boolean) => withLinks(cr
 ipcMain.handle('entries:update', (_e, id: number, d: Draft, force?: boolean) => withLinks(updateEntry(need(), id, d, force)))
 ipcMain.handle('entries:search', (_e, f: Filter) => searchEntries(need(), f))
 ipcMain.handle('entries:delete', (_e, id: number) => deleteEntry(need(), id))
+ipcMain.handle('links:list', (_e, o?: Parameters<typeof listLinks>[1]) => listLinks(need(), o))
+ipcMain.handle('links:set', (_e, a: number, b: number, status: Status) => setLinkStatus(need(), a, b, status))
 
 ipcMain.handle('files:attach', async (_e, entryId: number) => {
   const d = need()

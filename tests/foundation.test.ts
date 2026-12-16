@@ -49,9 +49,9 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
   assert.throws(() => decrypt(fileKey('cd'.repeat(32)), encrypt(k, Buffer.from('x'))))
 })
 
-test('links: rules, reasons, window, edit re-runs', async () => {
+test('links: rules, reasons, window, edit re-runs, decide and undo', async () => {
   const { createEntry, updateEntry, addListItem } = await import('../src/main/entries.ts')
-  const { linkEntry } = await import('../src/main/links.ts')
+  const { linkEntry, listLinks, setLinkStatus } = await import('../src/main/links.ts')
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
   const near = addListItem(db, 'location', { name: 'Kargil East', lat: 34.56, lon: 76.15 }) // ~2 km from Kargil (id 2)
   const base = { date: '2026-12-01', location_id: 2, formation_id: 3, arm_id: 1, category_id: 1, input: 'Convoy of trucks crossing bridge', appointment_ids: [5], tags: 'vehicles, night', source: 'SRC-7' }
@@ -67,10 +67,18 @@ test('links: rules, reasons, window, edit re-runs', async () => {
     'within 2.2 km (Kargil – Kargil East) · same formation tree (3 Div › 102 Bde) · 1 day apart'])
   assert.equal(db.prepare('SELECT count(*) n FROM link WHERE a_id = ? AND b_id = ?').get(a, b).n, 7)
 
+  // review queue: one item per pair, most rules first; deciding moves the pair to history
+  assert.deepEqual(listLinks(db).map((p) => [p.a.id, p.b.id, p.rules.length]), [[a, b, 7], [a, c, 2]])
+  setLinkStatus(db, b, a, 'confirmed')
+  assert.deepEqual(listLinks(db, { decided: true }).map((p) => [p.b.id, p.status, !!p.decided_at]), [[b, 'confirmed', true]])
+
   // a decided pair keeps its status; an edit drops undecided rows that no longer match
-  db.prepare(`UPDATE link SET status = 'confirmed' WHERE a_id = ? AND b_id = ?`).run(a, b)
   updateEntry(db, c, { ...base, date: '2026-12-02', location_id: 30, formation_id: 20 }, true)
   linkEntry(db, c)
   assert.deepEqual(db.prepare('SELECT a_id, b_id, rule, status FROM link WHERE ? IN (a_id, b_id) AND rule = ?').all(c, 'location'), [])
   assert.equal(db.prepare(`SELECT count(*) n FROM link WHERE a_id = ? AND b_id = ? AND status = 'confirmed'`).get(a, b).n, 7)
+
+  setLinkStatus(db, a, b, 'possible')
+  assert.equal(listLinks(db, { decided: true }).length, 0)
+  assert.deepEqual(db.prepare(`SELECT action FROM audit WHERE entity = 'link'`).all().map((r: any) => r.action), ['link_confirmed', 'link_undo'])
 })

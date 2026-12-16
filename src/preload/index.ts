@@ -9,6 +9,8 @@ export type SaveResult = { ok: true; id: number; sno?: string; links: Found[] } 
 export type Duplicate = { id: number; sno: string; date: string; location: string; input: string; score: number }
 export type { Filter } from '../main/entries'
 export type Found = import('../main/links').Found
+export type LinkPair = import('../main/links').Pair
+export type LinkStatus = import('../main/links').Status
 export type Entry = Draft & { id: number; sno: string; location: string; formation: string; arm: string; category: string; appointments: string | null; appointment_ids_json: string; attachment_count: number; created_at: string }
 
 const api = {
@@ -27,7 +29,11 @@ const api = {
   attach: (entryId: number) => ipcRenderer.invoke('files:attach', entryId) as Promise<number>,
   files: (entryId: number) => ipcRenderer.invoke('files:list', entryId) as Promise<{ id: number; name: string; mime: string }[]>,
   preview: (id: number) => ipcRenderer.invoke('files:preview', id) as Promise<string | null>,
-  exportFile: (id: number) => ipcRenderer.invoke('files:export', id) as Promise<boolean>
+  exportFile: (id: number) => ipcRenderer.invoke('files:export', id) as Promise<boolean>,
+  // review queue by default; { decided: true } = history; entry_id = links of one entry
+  links: (o?: { decided?: boolean; status?: LinkStatus; entry_id?: number; limit?: number }) => ipcRenderer.invoke('links:list', o) as Promise<LinkPair[]>,
+  setLinkStatus: (a: number, b: number, status: Exclude<LinkStatus, 'possible'>) => ipcRenderer.invoke('links:set', a, b, status) as Promise<void>,
+  undoLink: (a: number, b: number) => ipcRenderer.invoke('links:set', a, b, 'possible') as Promise<void>
 }
 
 contextBridge.exposeInMainWorld('api', api)
