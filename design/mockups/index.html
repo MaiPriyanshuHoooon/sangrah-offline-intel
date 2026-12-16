@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SANGRAH · UI directions</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--bg:oklch(.975 .004 90);--card:#fff;--ink:oklch(.22 .01 90);--ink-2:oklch(.42 .01 90);--line:rgb(0 0 0 / .1);--accent:oklch(.45 .02 250);color-scheme:light dark;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;--mono:"Cascadia Mono",Consolas,"SF Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1c1e;--card:#2c2c2e;--ink:rgb(255 255 255 / .92);--ink-2:rgb(235 235 245 / .64);--line:rgb(255 255 255 / .09);--accent:#d1d1d6}}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);font-variant-numeric:tabular-nums}
+.cls{height:24px;display:grid;place-items:center;font:700 12px var(--mono);letter-spacing:.32em;background:oklch(.48 .17 27);color:#fff}
+main{max-width:1240px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:28px;letter-spacing:-.01em;margin:0}
+.lede{color:var(--ink-2);max-width:760px;margin:8px 0 0}
+.note{margin:16px 0 32px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;color:var(--ink-2);font-size:13px}
+.note code{font-family:var(--mono)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+.card{display:flex;flex-direction:column;gap:12px;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:14px;transition:transform .4s linear(0,.022 1.1%,.088 2.3%,.338 5.2%,.68 9.6%,.863 13.3%,.97 17.6%,1.025 22.3%,1.04 26%,1.037 30.6%,1.011 41.3%,.999 55.5%,1)}
+.card:hover{transform:translateY(-2px)}
+.n{font:700 12px var(--mono);color:var(--ink-2);letter-spacing:.08em}
+h2{margin:0;font-size:19px}
+.idea{margin:0;color:var(--ink-2)}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw span{width:28px;height:28px;border-radius:8px;border:1px solid var(--line)}
+.sw-l{font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:-6px}
+dl{display:grid;grid-template-columns:56px 1fr;gap:4px 8px;margin:0;font-size:13px}
+dt{font-weight:700;color:var(--ink-2)}dd{margin:0}
+a.open{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:9px;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}
+a.open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+footer{margin-top:32px;color:var(--ink-2);font-size:13px}
+footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="cls">SECRET · SAMPLE DATA ONLY</div>
+<main>
+  <h1>SANGRAH: five UI directions</h1>
+  <p class="lede">Interactive mockups for the offline input register. Every option has the same screens (lock, dashboard, new entry, search and link, map, profiles, report builder), the same fictional sample data and the same motion set. They differ in layout and visual language.</p>
+  <p class="note">Each mockup opens on the lock screen. Any password of 4 or more characters unlocks; a shorter one shows the wrong-password state. Try <code>Ctrl K</code>, number keys <code>1</code>–<code>6</code>, <b>Fill sample</b> on New entry (it triggers the duplicate warning), and select 2+ search results for the floating toolbar. Dark themes are graphite in all options.</p>
+  <div class="grid">
+    <article class="card"><span class="n">OPTION 1</span><h2>Case File</h2>
+      <p class="idea">Warm paper light theme with a manila-tab sidebar; each record feels like a file folder on a desk.</p>
+      <p class="sw-l">Light · Dark</p><div class="sw"><span style="background:#f2efe8"></span><span style="background:#fffdf9"></span><span style="background:#2450c8"></span><span style="background:#248a3d"></span><span style="background:#cc4600"></span><span style="background:#d70015"></span><span style="background:#1c1c1e"></span><span style="background:#2c2c2e"></span><span style="background:#d1d1d6"></span></div>
+      <dl><dt>Best</dt><dd>Calm, familiar, readable for long shifts; the easiest for a clerk used to paper files.</dd><dt>Worst</dt><dd>Least dense; power users will scroll more than in the ops console.</dd></dl>
+      <a class="open" href="option-1-case-file/index.html">Open Case File</a></article>
+    <article class="card"><span class="n">OPTION 2</span><h2>Ops Console</h2>
+      <p class="idea">Dense, dark-first, keyboard-driven. Status bar, icon rail, resizable split pane with a live inspector.</p>
+      <p class="sw-l">Dark · Light</p><div class="sw"><span style="background:#1c1c1e"></span><span style="background:#232325"></span><span style="background:#2c2c2e"></span><span style="background:#d1d1d6"></span><span style="background:#30d158"></span><span style="background:#ff9f0a"></span><span style="background:#ff453a"></span><span style="background:oklch(.975 .002 250)"></span><span style="background:oklch(.55 .13 65)"></span></div>
+      <dl><dt>Best</dt><dd>Fastest for a trained operator: J/K, X, Enter, Ctrl K; inspector shows a record without leaving the list.</dd><dt>Worst</dt><dd>Steeper learning curve; small type is tiring for occasional users.</dd></dl>
+      <a class="open" href="option-2-ops-console/index.html">Open Ops Console</a></article>
+    <article class="card"><span class="n">OPTION 3</span><h2>Map First</h2>
+      <p class="idea">The offline map fills the screen; navigation, layers and every screen float over it in restrained panels.</p>
+      <p class="sw-l">Dark · Light</p><div class="sw"><span style="background:#1c1c1e"></span><span style="background:rgb(44 44 46)"></span><span style="background:#d1d1d6"></span><span style="background:#ff9f0a"></span><span style="background:oklch(.95 .02 95)"></span><span style="background:oklch(.5 .09 200)"></span><span style="background:oklch(.62 .08 230)"></span></div>
+      <dl><dt>Best</dt><dd>Spatial patterns are always visible; profiles fly the map to the place; live grid-ref readout.</dd><dt>Worst</dt><dd>Forms and the report builder feel cramped in a side panel; weak on small screens.</dd></dl>
+      <a class="open" href="option-3-map-first/index.html">Open Map First</a></article>
+    <article class="card"><span class="n">OPTION 4</span><h2>Register Ledger</h2>
+      <p class="idea">Editorial masthead, serif headings and a ruled ledger with a red margin line, honouring the paper register.</p>
+      <p class="sw-l">Light · Dark</p><div class="sw"><span style="background:oklch(.965 .018 92)"></span><span style="background:oklch(.985 .012 92)"></span><span style="background:oklch(.46 .075 118)"></span><span style="background:oklch(.55 .12 28)"></span><span style="background:oklch(.23 .02 80)"></span><span style="background:#1c1c1e"></span><span style="background:#2c2c2e"></span></div>
+      <dl><dt>Best</dt><dd>Strongest identity and continuity with the existing register; the latest-entries ledger is the hero.</dd><dt>Worst</dt><dd>Serif headings and ruled rows cost density; may read as old-fashioned to younger staff.</dd></dl>
+      <a class="open" href="option-4-ledger/index.html">Open Register Ledger</a></article>
+    <article class="card"><span class="n">OPTION 5</span><h2>Glass Sidebar</h2>
+      <p class="idea">macOS-style translucent sidebar, large titles, segmented controls; New entry opens as a sheet over the current screen.</p>
+      <p class="sw-l">Light · Dark</p><div class="sw"><span style="background:oklch(.9 .03 230)"></span><span style="background:oklch(.985 .002 250)"></span><span style="background:oklch(.58 .2 255)"></span><span style="background:oklch(.62 .17 150)"></span><span style="background:oklch(.66 .16 65)"></span><span style="background:#1c1c1e"></span><span style="background:#2c2c2e"></span><span style="background:#d1d1d6"></span></div>
+      <dl><dt>Best</dt><dd>Most polished and approachable; the sheet keeps context while entering data.</dd><dt>Worst</dt><dd>Consumer-app feel; translucency costs GPU on old Windows hardware and looks foreign on Windows.</dd></dl>
+      <a class="open" href="option-5-glass/index.html">Open Glass Sidebar</a></article>
+  </div>
+  <footer>References used: <a href="REFERENCES.md">REFERENCES.md</a>. All names, places and units are fictional sample data. Files work offline with no external requests.</footer>
+</main>
+</body>
+</html>
