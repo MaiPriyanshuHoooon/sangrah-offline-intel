@@ -3,6 +3,7 @@ import { SELECT, filterSql, type Filter } from './entries.ts'
 import { formationPaths } from './insight.ts'
 import { listLinks, type Pair } from './links.ts'
 import { today } from '../shared/validate.ts'
+import * as XLSX from 'xlsx'
 
 type DB = Database.Database
 
@@ -161,4 +162,27 @@ export function pdfOptions(classification: string) {
     headerTemplate: mark,
     footerTemplate: `<div style="width:100%">${mark}<div style="text-align:center;font:9pt 'Times New Roman',serif">Page <span class="pageNumber"></span> of <span class="totalPages"></span></div></div>`
   }
+}
+
+// The report's tables as plain rows, one sheet each (same data as the letter).
+export function reportTables(d: ReportData) {
+  const es = d.entries
+  return {
+    Inputs: es.map((e, i) => ({ Ser: i + 1, 'S No': e.sno, Date: longDate(e.date), Location: e.location, Formation: e.formation, Arms: e.arm, Category: e.category,
+      Appointments: e.appointments ?? '', Input: e.input, Strength: str(e), Priority: e.priority ?? '', Source: e.source ?? '' })),
+    'By category': tally(es, (e) => [e.category]).map(([Category, Entries]) => ({ Category, Entries })),
+    'By location': tally(es, (e) => [e.location]).map(([Location, Entries]) => ({ Location, Entries })),
+    'Linked inputs': d.links.map((l) => ({ 'S No (a)': l.a.sno, 'S No (b)': l.b.sno, Reasons: l.why, Decided: l.decided_at ?? '' }))
+  }
+}
+
+// .xlsx bytes; the first row of a sheet holds the classification.
+export function excelBuffer(d: ReportData): Buffer {
+  const wb = XLSX.utils.book_new()
+  for (const [name, rows] of Object.entries(reportTables(d))) {
+    const ws = XLSX.utils.aoa_to_sheet([[d.opts.classification]])
+    XLSX.utils.sheet_add_json(ws, rows as object[], { origin: 'A2' })
+    XLSX.utils.book_append_sheet(wb, ws, name)
+  }
+  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' })
 }

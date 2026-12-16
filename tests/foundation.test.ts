@@ -125,7 +125,7 @@ test('dashboard and profiles', async () => {
 })
 
 test('report: service-writing letter as a pure function', async () => {
-  const { reportHtml, reportData, longDate, pdfOptions } = await import('../src/main/reports.ts')
+  const { reportHtml, reportData, longDate, pdfOptions, excelBuffer } = await import('../src/main/reports.ts')
   const { createEntry } = await import('../src/main/entries.ts')
   const e = (i: number, x: object = {}) => ({ id: i, sno: `SGR000${i}`, date: `2026-12-0${i}`, location: 'Kargil', formation: 'XIV Corps / 3 Div', arm: 'Infantry', category: 'HUMINT', appointments: 'CO', input: `Input <${i}>`, strength: 12, strength_approx: 1, priority: null, source: null, link: 'none', ...x })
   const opts = { template: 'consolidated' as const, classification: 'SECRET', scope: 'Kargil', from: '2026-12-01', to: '2026-12-16', date: '2026-12-16', file_no: '1234/GS(Int)/26',
@@ -140,6 +140,13 @@ test('report: service-writing letter as a pure function', async () => {
     'Input SGR0002 of 02 Dec 2026', '~12', '(A Sharma)<br>Maj<br>GSO 2 (Int)<br>for GOC', 'Encls :</span><span>Nil', 'Copy to :', 'Input &#60;1&#62;'])
     assert.ok(html.includes(s), s)
   assert.deepEqual(html.match(/<span>\d+\.<\/span>/g), ['<span>1.</span>', '<span>2.</span>', '<span>3.</span>', '<span>4.</span>', '<span>5.</span>'])
+  // Excel: one sheet per table, classification in the first row
+  const XLSX = await import('xlsx')
+  const wb = XLSX.read(excelBuffer({ opts, entries: [e(1), e(2)], links: [], pending: 0 }))
+  assert.deepEqual(wb.SheetNames, ['Inputs', 'By category', 'By location', 'Linked inputs'])
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets.Inputs, { header: 1 }) as unknown[][]
+  assert.deepEqual([rows[0], rows[1].slice(0, 3), rows[3].slice(8)], [['SECRET'], ['Ser', 'S No', 'Date'], ['Input <2>', '~12', '', '']])
+
   // INTSUM: fixed paras, every input in Appx A when the table is on
   const intsum = reportHtml({ opts: { ...opts, template: 'intsum' }, entries: [e(1)], links: [], pending: 0 })
   assert.ok(intsum.includes('<b>Linked Inputs.</b> Nil.') && intsum.includes('Appx A : List of inputs') && intsum.includes('Appx A (List of inputs)'))

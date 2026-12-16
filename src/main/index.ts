@@ -6,7 +6,7 @@ import { openDb, audit } from './db.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
 import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
-import { reportData, reportHtml, pdfOptions, type ReportOpts } from './reports.ts'
+import { reportData, reportHtml, pdfOptions, excelBuffer, type ReportOpts } from './reports.ts'
 import { today } from '../shared/validate.ts'
 import { dashboard, profile, timeline, type Kind } from './insight.ts'
 import { linkEntry, listLinks, setLinkStatus, type Status } from './links.ts'
@@ -91,6 +91,14 @@ ipcMain.handle('reports:pdf', async (_e, o: ReportOpts) => {
     writeFileSync(r.filePath, await pdfWin.webContents.printToPDF(pdfOptions(o.classification)))
   } finally { pdfWin.destroy() }
   audit(d, 'report_pdf', undefined, undefined, { to: r.filePath, template: o.template, entries: data.entries.length })
+  return true
+})
+ipcMain.handle('reports:xlsx', async (_e, o: ReportOpts) => {
+  const d = need(), data = reportData(d, o)
+  const r = await dialog.showSaveDialog(win, { defaultPath: `SANGRAH-report-${today()}.xlsx`, filters: [{ name: 'Excel', extensions: ['xlsx'] }] })
+  if (r.canceled || !r.filePath) return false
+  writeFileSync(r.filePath, excelBuffer(data))
+  audit(d, 'report_xlsx', undefined, undefined, { to: r.filePath, template: o.template, entries: data.entries.length })
   return true
 })
 ipcMain.handle('links:list', (_e, o?: Parameters<typeof listLinks>[1]) => listLinks(need(), o))
