@@ -96,3 +96,16 @@ export const catKey = (c: string) => c.replace(/[^a-z]/gi, '').toLowerCase()
 export const CatChip = ({ c }: { c: string }) => <span className="chip" data-cat={catKey(c)}>{c}</span>
 export const LinkBadge = ({ l }: { l: 'linked' | 'pending' | 'none' }) =>
   l === 'linked' ? <span className="badge linked"><Ic n="link" />Linked</span> : l === 'pending' ? <span className="badge pending"><Ic n="clock" />Pending</span> : <span className="badge">Unlinked</span>
+
+// Loading state: real card shells with shimmering lines, so the layout is there before the data.
+export function Skeleton({ rows = 5, stats = false }: { rows?: number; stats?: boolean }) {
+  return (
+    <div className="sk-wrap" aria-busy="true" aria-label="Loading">
+      {stats && <div className="sk-grid">{[0, 1, 2, 3].map((i) => <div key={i} className="card sk-card"><span className="sk sk-l" style={{ width: '50%' }} /><span className="sk sk-v" /><span className="sk sk-l" style={{ width: '70%' }} /></div>)}</div>}
+      <div className="card sk-card">
+        <span className="sk sk-l" style={{ width: 140, height: 14 }} />
+        {Array.from({ length: rows }, (_, i) => <div key={i} className="sk-row"><span className="sk sk-l" style={{ width: 64 }} /><span className="sk sk-l" style={{ width: 48 }} /><span className="sk sk-l" style={{ flex: 1 }} /><span className="sk sk-l" style={{ width: 70 }} /></div>)}
+      </div>
+    </div>
+  )
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AuthState, Lists } from '../preload'
 import { PW_RULES, strongPassword } from '../shared/validate'
-import { Ic, Folios } from './ui'
+import { Ic, Folios, Skeleton } from './ui'
 import EntryForm from './views/EntryForm'
 import Register from './views/Register'
 import Audit from './views/Audit'
@@ -162,7 +162,7 @@ function Shell() {
     </button>
   )
   const open = (id: number) => go('entry', id)
-  const page = !lists ? <div className="sk sk-big" />
+  const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} />
       : view === 'search' ? <Register lists={lists} text={q} onOpen={open} onSelect={setSel} onNew={() => go('entry')} />
         : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={setSel} onProfile={() => go('profile')} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Dashboard as Dash, LinkPair, LinkStatus, ProfileKind } from '../../preload'
-import { CatChip, Count, Empty, Ic, LinkBadge, Seg, fmtDate } from '../ui'
+import { CatChip, Count, Empty, Ic, LinkBadge, Seg, Skeleton, fmtDate } from '../ui'
 
 type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onProfile: (k: ProfileKind, id: number) => void; onNew: () => void; onReport: () => void; onSearch: () => void }
 const LABEL: Record<LinkStatus, string> = { confirmed: 'Confirmed', rejected: 'Rejected', later: 'Later', possible: 'To review' }
@@ -69,7 +69,7 @@ export default function Dashboard(go: Go) {
   const [qn, setQn] = useState<'3' | '5' | '7'>('3')
   const load = () => window.api.dashboard({ quietDays: +qn }).then(setD)
   useEffect(() => { load() }, [qn])
-  if (!d) return <div className="view-inner"><div className="sk sk-big" /></div>
+  if (!d) return <div className="view-inner"><header className="vh"><div><h1>Dashboard</h1></div></header><Skeleton stats rows={6} /></div>
 
   const s = d.stats, most = d.most[mType], mx = most[0]?.total || 1
   const backup = d.last_backup ? `last backup ${fmtDate(d.last_backup.slice(0, 10))}` : 'no backup yet'

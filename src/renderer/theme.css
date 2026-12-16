@@ -755,3 +755,37 @@ html,body,#root{height:100dvh}
 .audit-row:last-child { border-bottom: 0; }
 .link { border: 0; background: none; padding: 0; color: var(--tint); cursor: pointer; text-align: left; }
 .side-end{margin-top:auto;border-top:1px solid var(--line);padding-top:var(--s2)}
+.sk-card{display:flex;flex-direction:column;gap:12px;padding:16px}
+.sk-card .sk{display:block;border-radius:4px}
+.sk-l{height:10px}
+.sk-v{height:26px;width:40%}
+.sk-row{display:flex;gap:12px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
+.sk-grid .sk-card{height:auto}
+.sk-card .sk.sk-l{height:10px}.sk-card .sk.sk-v{height:26px}
+
+/* Settings: tab panes slide in from the side you moved towards */
+.set-pane{display:flex;flex-direction:column;gap:12px;animation:set-in .32s var(--spring) both}
+.set-pane.from-l{--dx:-24px}.set-pane.from-r{--dx:24px}
+@keyframes set-in{from{opacity:0;transform:translateX(var(--dx))}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.set-pane{animation:none}}
+.set-add{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:16px}
+.set-err{font-size:12px;color:var(--crit);font-weight:600}
+.set-row .set-extra{color:var(--ink-3);font-size:12px}
+.set-row{cursor:default}
+.set-rm{margin-left:auto;opacity:0;transition:opacity .15s}
+.set-row:hover .set-rm,.ft-row:hover .set-rm,.set-rm:focus-visible{opacity:1}
+/* Formation tree: one card per Command, guide lines down each level */
+.ft-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;align-items:start}
+.ft-card{padding:8px 12px}
+.ft{list-style:none;margin:0;padding:0}
+.ft .ft{margin-left:14px;padding-left:14px;border-left:1px solid var(--line-2)}
+.ft-row{display:flex;align-items:center;gap:8px;min-height:34px;padding:2px 6px;border-radius:6px}
+.ft-row:hover{background:var(--hover)}
+.ft-root>li>.ft-row .ft-name{font-weight:700;font-size:14px}
+.ft-name{font-weight:600}
+.ft-n{font-size:11px;color:var(--ink-3)}
+.ft-lvl{flex:none;width:62px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.ft-lvl.l0{color:var(--accent-text,var(--accent))}
+/* categories in the seed list that the mockup didn't have */
+:root{--cat-elint:oklch(.52 .12 295)}html[data-theme=dark]{--cat-elint:oklch(.74 .11 295)}
+[data-cat=elint]{--c:var(--cat-elint)}[data-cat=obspatrolreport]{--c:var(--cat-obspatrol)}
