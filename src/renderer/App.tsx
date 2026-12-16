@@ -5,6 +5,10 @@ import { Ic, Folios, Skeleton } from './ui'
 import EntryForm from './views/EntryForm'
 import Register from './views/Register'
 import Audit from './views/Audit'
+import MapView from './views/MapView'
+import Profile from './views/Profile'
+import Report, { type Scope } from './views/Report'
+import type { ProfileKind } from '../preload'
 import Settings from './views/Settings'
 import Inspector from './views/Inspector'
 import Dashboard from './views/Dashboard'
@@ -189,13 +193,18 @@ function Shell() {
   // Jump to an entry in Search and link: clear filters, scroll it to the top, flash it.
   const [focus, setFocus] = useState<{ id: number; n: number }>()
   const show = (id: number) => { select(id); setQ(''); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })); go('search') }
+  const [prof, setProf] = useState<{ kind: ProfileKind; id: number }>()
+  const [scope, setScope] = useState<Scope>()
+  const toProfile = (kind: ProfileKind, id: number) => { setProf({ kind, id }); go('profile') }
   const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} />
       : view === 'search' ? <Register lists={lists} text={q} focus={focus} onOpen={open} onSelect={select} onNew={() => go('entry')} />
-        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={show} onProfile={() => go('profile')} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
+        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={show} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
         : view === 'audit' ? <Audit onShow={show} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
-            : <div className="view-inner"><div className="vh"><div><h1>{TITLE[view]}</h1><p className="sub">Being rebuilt to the final design.</p></div></div></div>
+            : view === 'map' ? <MapView lists={lists} onSelect={select} />
+              : view === 'profile' ? <Profile lists={lists} start={prof} onSelect={select} onOpen={open} onNew={() => go('entry')} onReport={(kind, id, name) => { setScope({ kind, id, name }); go('report') }} />
+                : <Report lists={lists} scope={scope} />
 
   return (
     <div className={`hy ${collapsed ? 'side-collapsed' : ''} ${insp ? '' : 'insp-off'}`}>
