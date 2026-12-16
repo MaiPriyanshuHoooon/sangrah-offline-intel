@@ -28,7 +28,7 @@ test('password, encrypted DB and append-only audit', () => {
 })
 
 test('entries: seed lists, S No, validation, soft delete, encrypted files', async () => {
-  const { createEntry, listEntries, deleteEntry, getLists, searchEntries, similarity } = await import('../src/main/entries.ts')
+  const { createEntry, listEntries, deleteEntry, undeleteEntry, getLists, searchEntries, similarity } = await import('../src/main/entries.ts')
   const { fileKey, encrypt, decrypt } = await import('../src/main/files.ts')
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
   const l = getLists(db)
@@ -47,6 +47,8 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
 
   deleteEntry(db, 1)
   assert.deepEqual(listEntries(db).map((e: any) => [e.sno, e.input, e.appointments]), [['SGR0003', 'Movement seen', l.appointments.slice(0, 2).map((x: any) => x.name).join(', ')], ['SGR0002', 'Movement seen', l.appointments.slice(0, 2).map((x: any) => x.name).join(', ')]])
+
+  undeleteEntry(db, 1); assert.equal(listEntries(db).length, 3); deleteEntry(db, 1)
 
   const k = fileKey('ab'.repeat(32))
   assert.equal(decrypt(k, encrypt(k, Buffer.from('sketch'))).toString(), 'sketch')

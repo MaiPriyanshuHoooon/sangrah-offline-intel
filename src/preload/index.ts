@@ -34,6 +34,7 @@ const api = {
   updateEntry: (id: number, d: Draft, force?: boolean) => ipcRenderer.invoke('entries:update', id, d, force) as Promise<SaveResult>,
   search: (f: import('../main/entries').Filter) => ipcRenderer.invoke('entries:search', f) as Promise<Entry[]>,
   deleteEntry: (id: number) => ipcRenderer.invoke('entries:delete', id),
+  undeleteEntry: (id: number) => ipcRenderer.invoke('entries:undelete', id),
   attach: (entryId: number) => ipcRenderer.invoke('files:attach', entryId) as Promise<number>,
   files: (entryId: number) => ipcRenderer.invoke('files:list', entryId) as Promise<{ id: number; name: string; mime: string }[]>,
   preview: (id: number) => ipcRenderer.invoke('files:preview', id) as Promise<string | null>,

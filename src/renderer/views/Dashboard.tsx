@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Dashboard as Dash, LinkPair, LinkStatus, ProfileKind } from '../../preload'
-import { CatChip, Count, Empty, Ic, LinkBadge, Seg, Skeleton, fmtDate } from '../ui'
+import { CatChip, Count, Empty, Ic, LinkBadge, Seg, Skeleton, fmtDate, toast } from '../ui'
 
 type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onPick: (id: number) => void; onProfile: (k: ProfileKind, id: number, name?: string, el?: HTMLElement) => void; onNew: () => void; onReport: () => void; onSearch: () => void }
 const LABEL: Record<LinkStatus, string> = { confirmed: 'Confirmed', rejected: 'Rejected', later: 'Later', possible: 'To review' }
@@ -25,6 +25,7 @@ function Links({ onSelect, refresh }: { onSelect: (id: number) => void; refresh:
   const set = async (l: LinkPair, st: LinkStatus) => {
     await (st === 'possible' ? window.api.undoLink(l.a.id, l.b.id) : window.api.setLinkStatus(l.a.id, l.b.id, st))
     load(); refresh()
+    if (st !== 'possible') toast(`${l.a.sno} and ${l.b.sno} ${st === 'confirmed' ? 'linked' : st === 'rejected' ? 'marked unrelated' : 'set for later'}.`, ['Undo', () => set(l, 'possible')])
   }
   const why = (l: LinkPair) => l.why.split(' · ').map((w, i) => i === 0 ? <b key={i}>{w}</b> : <span key={i}> · {w}</span>)
   return (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Duplicate, Entry, Lists } from '../../preload'
 import { validate, today, type Draft } from '../../shared/validate'
-import { catKey, fmtDate, formationPaths, HoldButton, Ic, Seg, Select } from '../ui'
+import { catKey, fmtDate, formationPaths, HoldButton, Ic, Seg, Select, toast } from '../ui'
 
 const blank = (): Partial<Draft> => ({ date: today(), input: '', appointment_ids: [], strength_approx: false, priority: null })
 
@@ -45,6 +45,7 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
     setDups([])
     if (r.sno) { setSno(r.sno); setSavedId(r.id) }
     setStatus('saved')
+    toast(`${r.sno ?? sno ?? 'Entry'} ${editId ? 'updated' : 'saved to the register'}.${r.links.length ? ` ${r.links.length} possible link${r.links.length > 1 ? 's' : ''} found.` : ''}`)
   }
 
   function another() { setD(blank()); setSno(undefined); setSavedId(undefined); setTried(false); setStatus('idle'); setFiles([]); setPreviews({}) }
@@ -64,7 +65,7 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
   return (
     <div className="view-inner">
       <header className="vh"><div><h1>{editId ? 'Edit entry' : 'New entry'}</h1><p className="sub">Fields marked * are required.</p></div>
-        {editId && <div className="vh-act"><HoldButton onConfirm={async () => { await window.api.deleteEntry(editId); onDone() }}>Delete entry</HoldButton></div>}
+        {editId && <div className="vh-act"><HoldButton onConfirm={async () => { await window.api.deleteEntry(editId); onDone(); toast(`${sno ?? 'Entry'} deleted.`, ['Undo', () => window.api.undeleteEntry(editId)]) }}>Delete entry</HoldButton></div>}
       </header>
       <div className="entry-grid">
         <form key={shake} onSubmit={save} noValidate className={`card entry-form ${shake ? 'shake' : ''}`}>

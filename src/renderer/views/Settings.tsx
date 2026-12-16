@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lists } from '../../preload'
-import { Empty, HoldButton, Ic, Seg, Select, fmtDate, formationPaths } from '../ui'
+import { Empty, HoldButton, Ic, Seg, Select, fmtDate, formationPaths, toast } from '../ui'
 
 type Kind = 'formation' | 'location' | 'arm' | 'category' | 'appointment'
 const KINDS: [Kind, string, keyof Lists][] = [
@@ -115,7 +115,7 @@ function Backup({ reload }: { reload: () => void }) {
     setBusy(true); setMsg(undefined)
     const to = await window.api.backup().catch((e: Error) => { setMsg({ ok: false, text: e.message }); return null })
     setBusy(false)
-    if (to) { setLast(new Date().toISOString()); setMsg({ ok: true, text: `Backed up to ${to}` }) }
+    if (to) { setLast(new Date().toISOString()); setMsg({ ok: true, text: `Backed up to ${to}` }); toast('Backup made.') }
   }
   const restore = async () => {
     const r = await window.api.restore()

@@ -92,6 +92,12 @@ export function deleteEntry(db: DB, id: number) {
   audit(db, 'entry_delete', 'entry', id)
 }
 
+// Undo a delete (toast Undo); the audit keeps both actions.
+export function undeleteEntry(db: DB, id: number) {
+  db.prepare(`UPDATE entry SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL`).run(id)
+  audit(db, 'entry_restore', 'entry', id)
+}
+
 // Two EXISTS so each side uses its index (a_id is the PK prefix, b_id has link_b).
 export const linkedWith = (status: string) => `(EXISTS (SELECT 1 FROM link k WHERE k.a_id = e.id AND k.status = '${status}') OR EXISTS (SELECT 1 FROM link k WHERE k.b_id = e.id AND k.status = '${status}'))`
 

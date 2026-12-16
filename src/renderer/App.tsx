@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { AuthState, Lists } from '../preload'
 import { PW_RULES, strongPassword } from '../shared/validate'
-import { Ic, Folios, Skeleton } from './ui'
+import { Ic, Folios, Skeleton, Toasts } from './ui'
 import EntryForm from './views/EntryForm'
 import Register from './views/Register'
 import Audit from './views/Audit'
@@ -249,6 +249,7 @@ function Shell() {
       <footer className="keybar" aria-label="Keyboard shortcuts">
         {KEYS.map(([ks, l]) => <span key={l}>{ks.map((k) => <kbd key={k}>{k}</kbd>)} {l}</span>)}
       </footer>
+      <Toasts />
       <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onOpen={open} />}</aside>
     </div>
   )

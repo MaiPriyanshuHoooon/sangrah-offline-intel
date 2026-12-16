@@ -5,7 +5,7 @@ import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, restore } from './backup.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
-import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
+import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, undeleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
 import { reportData, reportHtml, pdfOptions, excelBuffer, type ReportOpts } from './reports.ts'
 import { today, strongPassword } from '../shared/validate.ts'
@@ -82,6 +82,7 @@ ipcMain.handle('entries:create', (_e, d: Draft, force?: boolean) => withLinks(cr
 ipcMain.handle('entries:update', (_e, id: number, d: Draft, force?: boolean) => withLinks(updateEntry(need(), id, d, force)))
 ipcMain.handle('entries:search', (_e, f: Filter) => searchEntries(need(), f))
 ipcMain.handle('entries:delete', (_e, id: number) => deleteEntry(need(), id))
+ipcMain.handle('entries:undelete', (_e, id: number) => undeleteEntry(need(), id))
 ipcMain.handle('insight:dashboard', (_e, o?: { quietDays?: number }) => dashboard(need(), o))
 ipcMain.handle('insight:profile', (_e, kind: Kind, id: number) => profile(need(), kind, id))
 ipcMain.handle('insight:timeline', (_e, f?: Filter) => timeline(need(), f))

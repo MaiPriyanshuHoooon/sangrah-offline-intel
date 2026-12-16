@@ -152,3 +152,28 @@ export function Select({ value, onChange, options, placeholder, label, id, inval
     </div>
   )
 }
+
+// Toasts: call toast() from anywhere; <Toasts /> in the shell shows them.
+type ToastT = { id: number; msg: string; action?: [string, () => void]; out?: boolean }
+let toasts: ToastT[] = [], tid = 0
+const subs = new Set<(t: ToastT[]) => void>()
+const emit = () => subs.forEach((f) => f([...toasts]))
+const drop = (id: number) => {
+  toasts = toasts.map((t) => (t.id === id ? { ...t, out: true } : t)); emit()
+  setTimeout(() => { toasts = toasts.filter((t) => t.id !== id); emit() }, 260)
+}
+export function toast(msg: string, action?: [string, () => void]) {
+  const id = ++tid
+  toasts = [...toasts.slice(-3), { id, msg, action }]; emit()
+  setTimeout(() => drop(id), action ? 6000 : 3200)
+}
+export function Toasts() {
+  const [list, set] = useState<ToastT[]>([])
+  useEffect(() => { subs.add(set); return () => { subs.delete(set) } }, [])
+  return (
+    <div className="toasts" role="status" aria-live="polite">{list.map((t) => (
+      <div key={t.id} className={`toast ${t.out ? 'out' : ''}`}><Ic n="check" /><span>{t.msg}</span>
+        {t.action && <button type="button" onClick={() => { t.action![1](); drop(t.id) }}>{t.action[0]}</button>}</div>
+    ))}</div>
+  )
+}

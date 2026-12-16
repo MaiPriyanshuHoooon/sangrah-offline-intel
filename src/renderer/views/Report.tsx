@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lists, ReportOpts } from '../../preload'
-import { Ic, Seg, Select, formationPaths } from '../ui'
+import { Ic, Seg, Select, formationPaths, toast } from '../ui'
 
 type Parts = 'summary' | 'table' | 'cats' | 'timeline'
 const PARTS: [Parts, string][] = [['summary', 'Summary paras'], ['table', 'Entries table'], ['cats', 'Category split'], ['timeline', 'Timeline']]
@@ -51,7 +51,7 @@ export default function Report({ lists, scope: start }: { lists: Lists; scope?: 
   useEffect(() => { generate() }, [])
   const out = async (kind: 'pdf' | 'xlsx') => {
     const ok = kind === 'pdf' ? await window.api.savePdf(opts()) : await window.api.saveExcel(opts())
-    setMsg(ok ? `Saved as ${kind === 'pdf' ? 'PDF' : 'Excel'}.` : undefined)
+    setMsg(undefined); if (ok) toast(`Report saved as ${kind === 'pdf' ? 'PDF' : 'Excel'}.`)
   }
   const field = (id: string, label: string, el: React.ReactNode) => <div className="field"><label htmlFor={id}>{label}</label>{el}</div>
 
