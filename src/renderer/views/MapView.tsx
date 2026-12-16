@@ -1,0 +1,172 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Entry, Lists } from '../../preload'
+import { Empty, Ic, Seg, Skeleton, catKey, fmtDate } from '../ui'
+
+const W = 1000, H = 600, PAD = 70
+type Loc = Lists['locations'][number]
+
+// Equirectangular fit of all locations into the W×H box; kmU = km per SVG unit.
+export function useProjection(locs: Loc[]) {
+  return useMemo(() => {
+    const pts = locs.filter((l) => l.lat != null && l.lon != null)
+    if (!pts.length) return null
+    const lat0 = pts.reduce((s, l) => s + l.lat, 0) / pts.length, k = Math.cos((lat0 * Math.PI) / 180)
+    const xs = pts.map((l) => l.lon * k), ys = pts.map((l) => l.lat)
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    const s = Math.min((W - 2 * PAD) / Math.max(x1 - x0, 0.01), (H - 2 * PAD) / Math.max(y1 - y0, 0.01))
+    const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2
+    const at = new Map(pts.map((l) => [l.id, [ox + (l.lon * k - x0) * s, H - oy - (l.lat - y0) * s] as [number, number]]))
+    return { at, pts, kmU: 111.32 / s, lonOf: (x: number) => ((x - ox) / s + x0) / k, latOf: (y: number) => (H - oy - y) / s + y0 }
+  }, [locs])
+}
+type Proj = NonNullable<ReturnType<typeof useProjection>>
+
+// Grid every ~10 km, scale bar, north arrow, place names.
+function Base({ p }: { p: Proj }) {
+  const step = Math.max(50, Math.round(10 / p.kmU / 50) * 50), bar = Math.round(5 / p.kmU)
+  const lines = []
+  for (let x = step; x < W; x += step) lines.push(<g key={'x' + x}><line x1={x} y1={0} x2={x} y2={H} /><text x={x + 4} y={14}>{p.lonOf(x).toFixed(2)}°E</text></g>)
+  for (let y = step; y < H; y += step) lines.push(<g key={'y' + y}><line x1={0} y1={y} x2={W} y2={y} /><text x={4} y={y - 4}>{p.latOf(y).toFixed(2)}°N</text></g>)
+  return <>
+    <defs><radialGradient id="heatG"><stop offset="0" style={{ stopColor: 'var(--heat)', stopOpacity: 0.42 }} /><stop offset=".55" style={{ stopColor: 'var(--heat)', stopOpacity: 0.12 }} /><stop offset="1" style={{ stopColor: 'var(--heat)', stopOpacity: 0 }} /></radialGradient></defs>
+    <rect className="bgr" width={W} height={H} />
+    <g className="grid">{lines}</g>
+    <g className="north" transform={`translate(${W - 40} 40)`}><path d="M0 -16 L6 6 L0 2 L-6 6 Z" /><text x={-4} y={22}>N</text></g>
+    <g className="scale" transform={`translate(24 ${H - 32})`}><rect width={bar} height={5} /><rect className="w" x={bar} width={bar} height={5} /><text y={-6}>0</text><text x={bar - 8} y={-6}>5</text><text x={bar * 2 - 20} y={-6}>10 km</text></g>
+    <g className="lbls">{p.pts.map((l) => { const [x, y] = p.at.get(l.id)!; return <text key={l.id} className="lbl" x={x + 12} y={y - 12}>{l.name}</text> })}</g>
+  </>
+}
+
+// Pins spiral out around their location so stacked entries stay clickable.
+function pinXY(p: Proj, es: Entry[]) {
+  const seen = new Map<number, number>()
+  return es.flatMap((e) => {
+    const c = p.at.get(e.location_id!); if (!c) return []
+    const k = (seen.get(e.location_id!) ?? 0) + 1; seen.set(e.location_id!, k)
+    const r = k === 1 ? 0 : 7 + k * 2.2
+    return [{ e, x: c[0] + Math.cos(k * 2.4) * r, y: c[1] + Math.sin(k * 2.4) * r }]
+  })
+}
+const heat = (p: Proj, es: Entry[]) => {
+  const n = new Map<number, number>(); for (const e of es) n.set(e.location_id!, (n.get(e.location_id!) ?? 0) + 1)
+  return [...n].flatMap(([id, c]) => { const at = p.at.get(id); return at ? [<circle key={id} className="heat" cx={at[0]} cy={at[1]} r={40 + c * 14} style={{ opacity: Math.min(1, 0.35 + c * 0.12) }} />] : [] })
+}
+
+// Small read-only map, centred on one location when given.
+export function MiniMap({ locs, entries, focus, onPick }: { locs: Loc[]; entries: Entry[]; focus?: number; onPick?: (id: number) => void }) {
+  const p = useProjection(locs)
+  if (!p) return null
+  const c = focus != null ? p.at.get(focus) : undefined
+  const vb = c ? `${Math.max(0, Math.min(W - 420, c[0] - 210))} ${Math.max(0, Math.min(H - 252, c[1] - 126))} 420 252` : `0 0 ${W} ${H}`
+  return (
+    <svg className="map mini minimap" viewBox={vb} role="img" aria-label="Map extract">
+      <Base p={p} /><g className="heats">{heat(p, entries)}</g>
+      <g className="pins">{pinXY(p, entries).map(({ e, x, y }) => <g key={e.id} className="pin" data-cat={catKey(e.category)} transform={`translate(${x} ${y})`} onClick={() => onPick?.(e.id)}><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>)}</g>
+    </svg>
+  )
+}
+
+const km = (a: [number, number], b: [number, number], p: Proj) => {
+  // haversine on the projected points' lat/lon
+  const r = Math.PI / 180, [la1, lo1, la2, lo2] = [p.latOf(a[1]), p.lonOf(a[0]), p.latOf(b[1]), p.lonOf(b[0])]
+  const h = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2
+  return 12742 * Math.asin(Math.sqrt(h))
+}
+const inside = ([x, y]: [number, number], P: [number, number][]) => {
+  let c = false
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c }
+  return c
+}
+
+export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (id: number) => void }) {
+  const [all, setAll] = useState<Entry[]>()
+  const [mode, setMode] = useState<'both' | 'pins' | 'heat'>('both')
+  const [off, setOff] = useState<Set<string>>(new Set())
+  const [day, setDay] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [tool, setTool] = useState<'measure' | 'draw' | null>(null)
+  const [pts, setPts] = useState<[number, number][]>([])
+  const [closed, setClosed] = useState(false)
+  const svg = useRef<SVGSVGElement>(null)
+  const p = useProjection(lists.locations)
+
+  useEffect(() => { window.api.search({}).then(setAll) }, [])
+  const days = useMemo(() => [...new Set((all ?? []).map((e) => e.date))].sort(), [all])
+  useEffect(() => setDay(days.length - 1), [days])
+  // Play steps the slider one reporting day at a time.
+  useEffect(() => {
+    if (!playing) return
+    const t = setInterval(() => setDay((d) => { if (d >= days.length - 1) { setPlaying(false); return d } return d + 1 }), matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 450)
+    return () => clearInterval(t)
+  }, [playing, days])
+
+  if (!all || !p) return all && !p ? <div className="view-inner"><div className="card"><Empty title="No mapped locations" body="Add latitude and longitude to locations in Settings to see them here." /></div></div> : <Skeleton rows={6} />
+  const upTo = days[day] ?? '9999'
+  const vis = all.filter((e) => e.date <= upTo && !off.has(catKey(e.category)))
+  const pins = pinXY(p, all)
+
+  const pt = (ev: React.MouseEvent): [number, number] => { const s = svg.current!, q = s.createSVGPoint(); q.x = ev.clientX; q.y = ev.clientY; const r = q.matrixTransform(s.getScreenCTM()!.inverse()); return [r.x, r.y] }
+  const click = (ev: React.MouseEvent) => {
+    if (!tool) return
+    const q = pt(ev)
+    if (tool === 'measure') return setPts((x) => (x.length >= 2 ? [q] : [...x, q]))
+    if (closed) { setClosed(false); return setPts([q]) }
+    if (pts.length >= 3 && Math.hypot(q[0] - pts[0][0], q[1] - pts[0][1]) < 12) return setClosed(true)
+    setPts((x) => [...x, q])
+  }
+  const pick = (t: 'measure' | 'draw' | null) => { setTool(tool === t ? null : t); setPts([]); setClosed(false) }
+
+  let hint = 'Click a pin to see the entry.', shape = null
+  if (tool === 'measure') {
+    hint = 'Click two points to measure.'
+    if (pts.length === 2) {
+      const d = km(pts[0], pts[1], p); hint = `Distance ${d.toFixed(2)} km (straight line)`
+      shape = <><line x1={pts[0][0]} y1={pts[0][1]} x2={pts[1][0]} y2={pts[1][1]} /><text x={(pts[0][0] + pts[1][0]) / 2 + 8} y={(pts[0][1] + pts[1][1]) / 2 - 8}>{d.toFixed(2)} km</text></>
+    }
+  } else if (tool === 'draw') {
+    hint = pts.length ? `${pts.length} point${pts.length > 1 ? 's' : ''}. Click the first point to close.` : 'Click to add points; click the first point to close.'
+    if (closed) {
+      let a = 0; for (let i = 0; i < pts.length; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length]; a += x1 * y2 - x2 * y1 }
+      const n = vis.filter((e) => { const c = p.at.get(e.location_id!); return c && inside(c, pts) }).length
+      hint = `Area ${(Math.abs(a / 2) * p.kmU ** 2).toFixed(1)} sq km, ${n} ${n === 1 ? 'entry' : 'entries'} inside`
+      shape = <polygon points={pts.map((q) => q.join(',')).join(' ')} />
+    } else if (pts.length) shape = <polyline points={pts.map((q) => q.join(',')).join(' ')} />
+  }
+
+  return (
+    <div className="view-inner">
+      <header className="vh"><div><div className="eyebrow">Offline map</div><h1>Map</h1><p className="sub">Pins coloured by category. Heat shows where reports cluster.</p></div></header>
+      <section className="card map-wrap">
+        <div className="map-tools">
+          <Seg sm value={mode} onChange={setMode} items={[['both', 'Pins + heat'], ['pins', 'Pins'], ['heat', 'Heat']]} />
+          <button className={`btn sm ${tool === 'measure' ? 'primary' : ''}`} aria-pressed={tool === 'measure'} onClick={() => pick('measure')}><Ic n="ruler" />Measure</button>
+          <button className={`btn sm ${tool === 'draw' ? 'primary' : ''}`} aria-pressed={tool === 'draw'} onClick={() => pick('draw')}><Ic n="poly" />Draw area</button>
+          <button className="btn sm ghost" onClick={() => pick(null)}><Ic n="reset" />Clear</button>
+          <span className="map-hint" aria-live="polite">{hint}</span>
+        </div>
+        <div className="legend" style={{ padding: '0 12px 12px' }}>{lists.categories.map((c) => (
+          <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}><input type="checkbox" checked={!off.has(catKey(c.name))}
+            onChange={() => setOff((s) => { const n = new Set(s); n.has(catKey(c.name)) ? n.delete(catKey(c.name)) : n.add(catKey(c.name)); return n })} /><span>{c.name}</span></label>
+        ))}</div>
+        <div className="map-stage">
+          <svg ref={svg} className={`map mode-${mode} ${tool ? 'tooling' : ''}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Map of entry locations" onClick={click}>
+            <Base p={p} />
+            <g className="heats">{heat(p, vis)}</g>
+            <g className="pins">{pins.map(({ e, x, y }) => {
+              const hide = !vis.includes(e)
+              return <g key={e.id} className={`pin ${hide ? 'off' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} tabIndex={hide ? -1 : 0} role="button"
+                aria-label={`${e.sno}, ${e.category}, ${e.location}`} onClick={(ev) => { if (!tool) { ev.stopPropagation(); onSelect(e.id) } }}
+                onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && onSelect(e.id)}><title>{`${e.sno} · ${e.location}\n${e.input}`}</title><circle className="pin-ring" r={8} /><circle className="pin-dot" r={4.5} /></g>
+            })}</g>
+            <g className="tool">{shape}{pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4} />)}</g>
+          </svg>
+        </div>
+        <div className="map-time">
+          <button className="btn sm icon" aria-label={playing ? 'Pause time slider' : 'Play time slider'} onClick={() => { if (!playing && day >= days.length - 1) setDay(0); setPlaying(!playing) }}><Ic n={playing ? 'pause' : 'play'} /></button>
+          <input type="range" min={0} max={Math.max(0, days.length - 1)} value={day} onChange={(e) => { setPlaying(false); setDay(+e.target.value) }} aria-label="Show entries up to date" />
+          <span className="num">{days.length ? `Up to ${fmtDate(upTo).slice(0, 6)}` : 'No entries'}</span>
+        </div>
+      </section>
+    </div>
+  )
+}
