@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setPassword, verifyPassword } from '../src/main/auth.ts'
-import { openDb, audit } from '../src/main/db.ts'
+import { openDb, audit, listAudit } from '../src/main/db.ts'
 
 test('password, encrypted DB and append-only audit', () => {
   const dir = mkdtempSync(join(tmpdir(), 'sangrah-'))
@@ -15,7 +15,9 @@ test('password, encrypted DB and append-only audit', () => {
   assert.equal(verifyPassword(authFile, 'wrong pass!'), null)
 
   const db = openDb(dbFile, key)
-  audit(db, 'login')
+  audit(db, 'login'); audit(db, 'entry_add', 'entry', 9, { sno: 'x' })
+  assert.deepEqual(listAudit(db, { action: 'entry' }).map((r) => r.action), ['entry_add'])
+  assert.equal(listAudit(db, { before: listAudit(db)[0].id }).length, listAudit(db).length - 1)
   assert.throws(() => db.exec(`UPDATE audit SET action='x'`), /append-only/)
   assert.throws(() => db.exec(`DELETE FROM audit`), /append-only/)
   db.close()

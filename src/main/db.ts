@@ -87,3 +87,17 @@ export function audit(db: Database.Database, action: string, entity?: string, en
   db.prepare('INSERT INTO audit (action, entity, entity_id, detail) VALUES (?,?,?,?)')
     .run(action, entity ?? null, entityId ?? null, detail === undefined ? null : JSON.stringify(detail))
 }
+
+export type AuditQuery = { action?: string; from?: string; to?: string; before?: number; limit?: number }
+
+// Newest first; `before` pages back by id. Entry rows carry their S No so history reads "SGR0004 edited".
+export function listAudit(db: Database.Database, q: AuditQuery = {}) {
+  const w: string[] = [], a: unknown[] = []
+  if (q.action) { w.push('x.action LIKE ?'); a.push(`${q.action}%`) }
+  if (q.from) { w.push('date(x.at) >= ?'); a.push(q.from) }
+  if (q.to) { w.push('date(x.at) <= ?'); a.push(q.to) }
+  if (q.before) { w.push('x.id < ?'); a.push(q.before) }
+  return db.prepare(`SELECT x.*, e.sno FROM audit x LEFT JOIN entry e ON x.entity = 'entry' AND e.id = x.entity_id
+    ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY x.id DESC LIMIT ?`).all(...a, Math.min(q.limit ?? 100, 500)) as
+    { id: number; at: string; action: string; entity: string | null; entity_id: number | null; detail: string | null; sno: string | null }[]
+}

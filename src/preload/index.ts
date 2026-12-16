@@ -6,6 +6,7 @@ type Item = { id: number; name: string }
 export type Lists = { formations: (Item & { parent_id: number | null })[]; arms: Item[]; categories: Item[]; appointments: Item[]; locations: (Item & { lat: number; lon: number })[] }
 export type Draft = import('../shared/validate').Draft
 export type SaveResult = { ok: true; id: number; sno?: string; links: Found[] } | { ok: false; errors: Record<string, string>; duplicates?: Duplicate[] }
+export type AuditRow = { id: number; at: string; action: string; entity: string | null; entity_id: number | null; detail: string | null; sno: string | null }
 export type Duplicate = { id: number; sno: string; date: string; location: string; input: string; score: number }
 export type { Filter } from '../main/entries'
 export type Found = import('../main/links').Found
@@ -48,6 +49,7 @@ const api = {
   backup: () => ipcRenderer.invoke('backup:run') as Promise<string | null>,
   restore: () => ipcRenderer.invoke('backup:restore') as Promise<{ ok: true; entries: number } | { ok: false; error?: string }>,
   // review queue by default; { decided: true } = history; entry_id = links of one entry
+  audit: (q?: import('../main/db').AuditQuery) => ipcRenderer.invoke('audit:list', q) as Promise<AuditRow[]>,
   links: (o?: { decided?: boolean; status?: LinkStatus; entry_id?: number; entry_ids?: number[]; limit?: number }) => ipcRenderer.invoke('links:list', o) as Promise<LinkPair[]>,
   setLinkStatus: (a: number, b: number, status: Exclude<LinkStatus, 'possible'>) => ipcRenderer.invoke('links:set', a, b, status) as Promise<void>,
   undoLink: (a: number, b: number) => ipcRenderer.invoke('links:set', a, b, 'possible') as Promise<void>

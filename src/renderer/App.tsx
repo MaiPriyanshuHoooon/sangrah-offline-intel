@@ -2,10 +2,11 @@ import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import type { AuthState, Lists } from '../preload'
 import EntryForm from './views/EntryForm'
 import Register from './views/Register'
+import Audit from './views/Audit'
 import Settings from './views/Settings'
 
 const NAV = ['Dashboard', 'New entry', 'Search and link', 'Map', 'Profiles', 'Reports'] as const
-type View = (typeof NAV)[number] | 'Settings'
+type View = (typeof NAV)[number] | 'Audit log' | 'Settings'
 
 const fmtDate = (d: Date) => d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
 const fmtTime = (d: Date) => d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false }).replace(':', '') + ' h'
@@ -131,6 +132,7 @@ function Shell() {
         </div>
         {NAV.map(navBtn)}
         <div style={{ flex: 1 }} />
+        {navBtn('Audit log')}
         {navBtn('Settings')}
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <button className="nav" style={{ flex: 1 }} onClick={() => window.api.lock()}>Lock</button>
@@ -143,6 +145,7 @@ function Shell() {
         {!lists ? <div className="card skeleton" style={{ height: 400 }} />
           : view === 'New entry' || editId ? <EntryForm lists={lists} editId={editId} onDone={() => go('Search and link')} />
             : view === 'Search and link' ? <Register lists={lists} onOpen={(id) => go('Search and link', id)} onNew={() => go('New entry')} />
+              : view === 'Audit log' ? <Audit onOpen={(id) => go('Search and link', id)} />
               : view === 'Settings' ? <Settings lists={lists} reload={reload} />
                 : <header className="view-head"><h1>{view}</h1></header>}
       </main>

@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, powerMonitor, session } from 'elec
 import { join } from 'node:path'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
-import { openDb, audit, checkDb } from './db.ts'
+import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, restore } from './backup.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
 import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
@@ -127,6 +127,7 @@ ipcMain.handle('backup:restore', async () => {
     return { ok: true as const, entries: res.entries }
   } finally { db ??= openDb(DB, dkey!) } // reopen whatever is in place if the swap failed
 })
+ipcMain.handle('audit:list', (_e, q?: AuditQuery) => listAudit(need(), q))
 ipcMain.handle('links:list', (_e, o?: Parameters<typeof listLinks>[1]) => listLinks(need(), o))
 ipcMain.handle('links:set', (_e, a: number, b: number, status: Status) => setLinkStatus(need(), a, b, status))
 
