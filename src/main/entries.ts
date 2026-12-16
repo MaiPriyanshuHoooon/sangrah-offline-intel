@@ -79,11 +79,15 @@ export function deleteEntry(db: DB, id: number) {
   audit(db, 'entry_delete', 'entry', id)
 }
 
-const SELECT = `
+// Two EXISTS so each side uses its index (a_id is the PK prefix, b_id has link_b).
+export const linkedWith = (status: string) => `(EXISTS (SELECT 1 FROM link k WHERE k.a_id = e.id AND k.status = '${status}') OR EXISTS (SELECT 1 FROM link k WHERE k.b_id = e.id AND k.status = '${status}'))`
+
+export const SELECT = `
   SELECT e.*, l.name location, f.name formation, a.name arm, c.name category,
     (SELECT group_concat(ap.name, ', ') FROM entry_appointment ea JOIN appointment ap ON ap.id = ea.appointment_id WHERE ea.entry_id = e.id) appointments,
     (SELECT json_group_array(ea.appointment_id) FROM entry_appointment ea WHERE ea.entry_id = e.id) appointment_ids_json,
-    (SELECT count(*) FROM attachment t WHERE t.entry_id = e.id) attachment_count
+    (SELECT count(*) FROM attachment t WHERE t.entry_id = e.id) attachment_count,
+    CASE WHEN ${linkedWith('confirmed')} THEN 'linked' WHEN ${linkedWith('possible')} THEN 'pending' ELSE 'none' END link
   FROM entry e
   LEFT JOIN location l ON l.id = e.location_id LEFT JOIN formation f ON f.id = e.formation_id
   LEFT JOIN arm a ON a.id = e.arm_id LEFT JOIN category c ON c.id = e.category_id
@@ -135,6 +139,11 @@ export const km = (a: { lat: number; lon: number }, b: { lat: number; lon: numbe
   return 12742 * Math.asin(Math.sqrt(h))
 }
 
+type Place = { location_id: number; lat?: number | null; lon?: number | null }
+// Same location, or both have coordinates and are within maxKm.
+export const near = (x: Place, y: Place, maxKm = 1) => x.location_id === y.location_id ||
+  (x.lat != null && x.lon != null && y.lat != null && y.lon != null && km(x as never, y as never) <= maxKm)
+
 type Cand = { id: number; sno: string; date: string; input: string; location_id: number; location: string; lat: number | null; lon: number | null }
 
 // Duplicate = date within 1 day AND same place (or within 1 km) AND input text 80%+ alike.
@@ -143,8 +152,6 @@ export function findDuplicates(db: DB, d: Draft, excludeId = 0) {
   const rows = db.prepare(`SELECT e.id, e.sno, e.date, e.input, e.location_id, l.name location, l.lat, l.lon FROM entry e
     LEFT JOIN location l ON l.id = e.location_id
     WHERE e.deleted_at IS NULL AND e.id != ? AND e.date BETWEEN date(?, '-1 day') AND date(?, '+1 day')`).all(excludeId, d.date, d.date) as Cand[]
-  const near = (r: Cand) => r.location_id === d.location_id ||
-    (here?.lat != null && here.lon != null && r.lat != null && r.lon != null && km(here as never, r as never) <= 1)
-  return rows.filter((r) => near(r) && similarity(r.input, d.input) >= 0.8)
+  return rows.filter((r) => near({ ...here, location_id: d.location_id }, r) && similarity(r.input, d.input) >= 0.8)
     .map((r) => ({ id: r.id, sno: r.sno, date: r.date, location: r.location, input: r.input, score: Math.round(similarity(r.input, d.input) * 100) }))
 }

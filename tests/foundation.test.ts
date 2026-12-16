@@ -82,3 +82,31 @@ test('links: rules, reasons, window, edit re-runs, decide and undo', async () =>
   assert.equal(listLinks(db, { decided: true }).length, 0)
   assert.deepEqual(db.prepare(`SELECT action FROM audit WHERE entity = 'link'`).all().map((r: any) => r.action), ['link_confirmed', 'link_undo'])
 })
+
+test('dashboard: week deltas, most reported, rising, gone quiet, high priority', async () => {
+  const { createEntry } = await import('../src/main/entries.ts')
+  const { dashboard, addDays } = await import('../src/main/insight.ts')
+  const { linkEntry } = await import('../src/main/links.ts')
+  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
+  const now = '2026-12-16'
+  const save = (days: number, d: object = {}) => createEntry(db, { date: addDays(now, -days), location_id: 1, formation_id: 3, arm_id: 1, category_id: 1, input: `Input ${days} ${Math.random()}`, ...d } as never, true)
+  // Kargil (2): one a week for 4 weeks, then 4 this week → rising. Leh (1): 2 a week, nothing in 5 days → gone quiet.
+  for (const w of [1, 2, 3, 4]) { save(w * 7 + 1, { location_id: 2 }); save(w * 7, {}); save(w * 7 + 2, {}) }
+  for (const d of [0, 1, 2, 3]) save(d, { location_id: 2, priority: 'High' })
+  save(0, { location_id: 2, input: 'Two trucks at the bridge' })
+  const last = save(1, { location_id: 2, input: 'Two trucks at the bridge.' })
+  linkEntry(db, last.ok ? last.id : 0) // 7 entries fall within ±7 days of it
+
+  const x = dashboard(db, { now, quietDays: 5 })
+  assert.equal(addDays('2026-03-01', -1), '2026-02-28')
+  assert.deepEqual(x.stats.entries, { total: 18, week: 6, last_week: 3 })
+  assert.deepEqual(x.stats.links, { total: 7, week: 7, last_week: 0 })
+  assert.deepEqual(x.stats.duplicates, { week: 1, last_week: 0 })
+  assert.deepEqual(x.most.location.map((r) => [r.name, r.total, r.week]), [['Kargil', 10, 6], ['Leh', 8, 0]])
+  assert.equal(x.most.formation[0].name, 'Northern Command / XIV Corps / 3 Div')
+  const r = x.rising.find((r) => r.kind === 'location')!
+  assert.deepEqual([r.name, r.week, r.avg, r.pct, r.daily.length, r.daily.at(-1)], ['Kargil', 6, 1, 500, 35, 2])
+  assert.deepEqual(x.quiet.map((q) => [q.name, q.avg, q.days]), [['Leh', 2, 7]])
+  assert.equal(x.high_unlinked.count, 4)
+  assert.equal(x.latest[0].link, 'pending')
+})
