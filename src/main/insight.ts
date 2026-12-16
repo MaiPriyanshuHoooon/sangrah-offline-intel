@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
-import { SELECT, linkedWith, listEntries, near, similarity } from './entries.ts'
+import { SELECT, linkedWith, listEntries, near, similarity, filterSql, searchEntries, type Filter } from './entries.ts'
+import { listLinks } from './links.ts'
 import { today } from '../shared/validate.ts'
 
 type DB = Database.Database
@@ -15,6 +16,7 @@ const DIM: Record<Kind, { from: string; key: string; name: string }> = {
   formation: { from: 'entry e JOIN formation x ON x.id = e.formation_id', key: 'e.formation_id', name: 'x.name' },
   appointment: { from: 'entry e JOIN entry_appointment ea ON ea.entry_id = e.id JOIN appointment x ON x.id = ea.appointment_id', key: 'x.id', name: 'x.name' }
 }
+const CATEGORY = { from: 'entry e JOIN category x ON x.id = e.category_id', key: 'e.category_id', name: 'x.name' }
 
 // "XIV Corps / 3 Div / 102 Bde" for every formation.
 export function formationPaths(db: DB) {
@@ -84,5 +86,27 @@ export function dashboard(db: DB, o: { now?: string; top?: number; quietDays?: n
     rising, quiet,
     high_unlinked: { count: one(`SELECT count(*) n FROM entry e WHERE ${hp}`), entries: db.prepare(`${SELECT} AND ${hp} ORDER BY e.date DESC, e.id DESC LIMIT 6`).all() },
     last_backup: (db.prepare(`SELECT value FROM setting WHERE key = 'last_backup'`).get() as { value: string } | undefined)?.value ?? null
+  }
+}
+
+// A profile is the search filter for one location, formation (with sub-formations) or appointment.
+export const profileFilter = (kind: Kind, id: number): Filter => ({ [`${kind}_id`]: id })
+
+export function profile(db: DB, kind: Kind, id: number) {
+  if (!(kind in DIM)) throw new Error('Unknown profile type.')
+  const f = profileFilter(kind, id), { sql, args } = filterSql(f), live = `e.deleted_at IS NULL${sql}`
+  const paths = formationPaths(db)
+  const name = kind === 'formation' ? paths.get(id) : (db.prepare(`SELECT name FROM ${kind} WHERE id = ?`).get(id) as { name: string } | undefined)?.name
+  if (!name) throw new Error('Not found.')
+  const head = db.prepare(`SELECT count(*) total, min(e.date) first, max(e.date) last, round(avg(e.strength), 1) avg_strength,
+    coalesce(sum(e.priority = 'High'), 0) high, coalesce(sum(${linkedWith('confirmed')}), 0) linked FROM entry e WHERE ${live}`).get(...args) as { total: number; first: string | null; last: string | null; avg_strength: number | null; high: number; linked: number }
+  const by = (d: { from: string; key: string; name: string }, k?: Kind) => (db.prepare(`SELECT ${d.key} id, ${d.name} name, count(*) n FROM ${d.from}
+    WHERE ${live} GROUP BY 1 ORDER BY n DESC, name`).all(...args) as { id: number; name: string; n: number }[]).map((r) => k === 'formation' ? { ...r, name: paths.get(r.id)! } : r)
+  const ids = (db.prepare(`SELECT e.id FROM entry e WHERE ${live}`).all(...args) as { id: number }[]).map((r) => r.id)
+  return {
+    kind, id, name, ...head,
+    by_category: by(CATEGORY), by_location: by(DIM.location), by_formation: by(DIM.formation, 'formation'), by_appointment: by(DIM.appointment),
+    entries: searchEntries(db, f),
+    links: listLinks(db, { status: 'confirmed', entry_ids: ids })
   }
 }

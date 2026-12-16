@@ -131,11 +131,13 @@ const toPair = (r: PairRow) => {
 }
 
 // One item per pair with all its reasons. decided = history, newest decision first; else the review queue, most rules first.
-export function listLinks(db: DB, o: { decided?: boolean; status?: Status; entry_id?: number; limit?: number } = {}) {
+export function listLinks(db: DB, o: { decided?: boolean; status?: Status; entry_id?: number; entry_ids?: number[]; limit?: number } = {}) {
   const w = o.status ? 'l.status = ?' : o.decided ? `l.status != 'possible'` : `l.status = 'possible'`
   const args: unknown[] = o.status ? [o.status] : []
-  const forEntry = o.entry_id ? ' AND ? IN (l.a_id, l.b_id)' : ''
-  if (o.entry_id) args.push(o.entry_id)
+  let forEntry = ''
+  if (o.entry_id) { forEntry = ' AND ? IN (l.a_id, l.b_id)'; args.push(o.entry_id) }
+  // A list of ids goes in as one JSON parameter.
+  if (o.entry_ids) { forEntry += ' AND (l.a_id IN (SELECT value FROM json_each(?)) OR l.b_id IN (SELECT value FROM json_each(?)))'; args.push(JSON.stringify(o.entry_ids), JSON.stringify(o.entry_ids)) }
   const rows = db.prepare(`SELECT l.a_id, l.b_id, max(l.status) status, max(l.decided_at) decided_at,
       json_group_array(l.rule) rules, json_group_array(l.reason) reasons, ${SIDE('a')}, ${SIDE('b')}
     FROM link l JOIN entry ea ON ea.id = l.a_id JOIN entry eb ON eb.id = l.b_id

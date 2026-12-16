@@ -104,7 +104,8 @@ export type Filter = {
 // Each word becomes a quoted prefix term, so typed text can never break FTS5 syntax.
 const ftsQuery = (t: string) => t.match(/[\p{L}\p{N}]+/gu)?.map((w) => `"${w}"*`).join(' ')
 
-export function searchEntries(db: DB, f: Filter = {}) {
+// Filter → extra `AND …` clauses for a query over `entry e`, plus the FTS query (if any) for ranking.
+export function filterSql(f: Filter) {
   const w: string[] = [], a: unknown[] = []
   const add = (sql: string, ...v: unknown[]) => { w.push(sql); a.push(...v) }
   const q = f.text ? ftsQuery(f.text) : undefined
@@ -115,8 +116,13 @@ export function searchEntries(db: DB, f: Filter = {}) {
   // A formation matches itself and everything under it.
   if (f.formation_id) add(`e.formation_id IN (WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT x.id FROM formation x JOIN sub ON x.parent_id = sub.id) SELECT id FROM sub)`, f.formation_id)
   if (f.appointment_id) add('e.id IN (SELECT entry_id FROM entry_appointment WHERE appointment_id = ?)', f.appointment_id)
+  return { sql: w.map((x) => ` AND ${x}`).join(''), args: a, q }
+}
+
+export function searchEntries(db: DB, f: Filter = {}) {
+  const { sql, args, q } = filterSql(f)
   const order = q ? '(SELECT rank FROM entry_fts WHERE entry_fts MATCH ? AND rowid = e.id), e.id DESC' : 'e.date DESC, e.id DESC'
-  return db.prepare(`${SELECT}${w.map((x) => ` AND ${x}`).join('')} ORDER BY ${order} LIMIT 500`).all(...a, ...(q ? [q] : []))
+  return db.prepare(`${SELECT}${sql} ORDER BY ${order} LIMIT 500`).all(...args, ...(q ? [q] : []))
 }
 
 const trigrams = (s: string) => {

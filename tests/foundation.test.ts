@@ -83,10 +83,10 @@ test('links: rules, reasons, window, edit re-runs, decide and undo', async () =>
   assert.deepEqual(db.prepare(`SELECT action FROM audit WHERE entity = 'link'`).all().map((r: any) => r.action), ['link_confirmed', 'link_undo'])
 })
 
-test('dashboard: week deltas, most reported, rising, gone quiet, high priority', async () => {
+test('dashboard and profiles', async () => {
   const { createEntry } = await import('../src/main/entries.ts')
-  const { dashboard, addDays } = await import('../src/main/insight.ts')
-  const { linkEntry } = await import('../src/main/links.ts')
+  const { dashboard, addDays, profile } = await import('../src/main/insight.ts')
+  const { linkEntry, setLinkStatus } = await import('../src/main/links.ts')
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
   const now = '2026-12-16'
   const save = (days: number, d: object = {}) => createEntry(db, { date: addDays(now, -days), location_id: 1, formation_id: 3, arm_id: 1, category_id: 1, input: `Input ${days} ${Math.random()}`, ...d } as never, true)
@@ -109,4 +109,11 @@ test('dashboard: week deltas, most reported, rising, gone quiet, high priority',
   assert.deepEqual(x.quiet.map((q) => [q.name, q.avg, q.days]), [['Leh', 2, 7]])
   assert.equal(x.high_unlinked.count, 4)
   assert.equal(x.latest[0].link, 'pending')
+
+  // profile: counts, first/last, confirmed links touching it; a formation includes its sub-formations
+  setLinkStatus(db, last.ok ? last.id : 0, 1, 'confirmed') // entry 1 is at Kargil
+  const p = profile(db, 'location', 2)
+  assert.deepEqual([p.name, p.total, p.first, p.last, p.high, p.linked, p.entries.length, p.links.length], ['Kargil', 10, '2026-11-17', '2026-12-16', 4, 2, 10, 1])
+  assert.deepEqual([p.by_category[0].n, p.by_location[0].name, p.by_formation[0].name], [10, 'Kargil', 'Northern Command / XIV Corps / 3 Div'])
+  assert.deepEqual([profile(db, 'formation', 2).total, profile(db, 'formation', 4).total], [18, 0])
 })
