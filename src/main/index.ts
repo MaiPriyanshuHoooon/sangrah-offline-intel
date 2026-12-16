@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, dataInfo, restore } from './backup.ts'
+import { registerMapScheme, handleMap, packName } from './mappack.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin, hasRecovery, makeRecovery, recover } from './auth.ts'
 import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, undeleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
@@ -45,6 +46,7 @@ function createWindow() {
     webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
   })
   win.once('ready-to-show', () => win.show())
+  if (!app.isPackaged) win.webContents.on('console-message', (e) => { if (e.level === 'error' || e.level === 'warning') console.log('[renderer]', e.message) })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   if (process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -179,7 +181,11 @@ ipcMain.handle('files:export', async (_e, id: number) => {
   return true
 })
 
+registerMapScheme()
+ipcMain.handle('map:pack', () => packName())
+
 app.whenReady().then(() => {
+  handleMap()
   if (!app.isPackaged) app.setAccessibilitySupportEnabled(true) // dev: lets UI automation see the page
 
   // Offline only: refuse every request that isn't a local file or the dev server.

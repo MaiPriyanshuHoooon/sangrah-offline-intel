@@ -1,23 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Entry, Lists } from '../../preload'
 import { Empty, Ic, Seg, Skeleton, catKey, fmtDate } from '../ui'
+import Basemap from './Basemap'
 
 const W = 1000, H = 600, PAD = 70
 type Loc = Lists['locations'][number]
 
-// Equirectangular fit of all locations into the W×H box; kmU = km per SVG unit.
+// Web Mercator fit of all locations into the W×H box, so the SVG lines up with the tile basemap; kmU = km per SVG unit at mid-latitude.
+const mercY = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI
+const latOfY = (y: number) => (Math.atan(Math.exp((y * Math.PI) / 180)) * 360) / Math.PI - 90
 export function project(locs: Loc[]) {
-  {
-    const pts = locs.filter((l) => l.lat != null && l.lon != null)
-    if (!pts.length) return null
-    const lat0 = pts.reduce((s, l) => s + l.lat, 0) / pts.length, k = Math.cos((lat0 * Math.PI) / 180)
-    const xs = pts.map((l) => l.lon * k), ys = pts.map((l) => l.lat)
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-    const s = Math.min((W - 2 * PAD) / Math.max(x1 - x0, 0.01), (H - 2 * PAD) / Math.max(y1 - y0, 0.01))
-    const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2
-    const at = new Map(pts.map((l) => [l.id, [ox + (l.lon * k - x0) * s, H - oy - (l.lat - y0) * s] as [number, number]]))
-    return { at, pts, kmU: 111.32 / s, lonOf: (x: number) => ((x - ox) / s + x0) / k, latOf: (y: number) => (H - oy - y) / s + y0 }
-  }
+  const pts = locs.filter((l) => l.lat != null && l.lon != null)
+  if (!pts.length) return null
+  const lat0 = pts.reduce((s, l) => s + l.lat, 0) / pts.length, k = Math.cos((lat0 * Math.PI) / 180)
+  const xs = pts.map((l) => l.lon), ys = pts.map((l) => mercY(l.lat))
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const s = Math.min((W - 2 * PAD) / Math.max(x1 - x0, 0.01), (H - 2 * PAD) / Math.max(y1 - y0, 0.01))
+  const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2
+  const at = new Map(pts.map((l) => [l.id, [ox + (l.lon - x0) * s, H - oy - (mercY(l.lat) - y0) * s] as [number, number]]))
+  return { at, pts, kmU: (111.32 * k) / s, lonOf: (x: number) => (x - ox) / s + x0, latOf: (y: number) => latOfY((H - oy - y) / s + y0) }
 }
 export const useProjection = (locs: Loc[]) => useMemo(() => project(locs), [locs])
 type Proj = NonNullable<ReturnType<typeof project>>
@@ -144,6 +145,8 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
   const p = useProjection(lists.locations)
   // Zoom and pan move the view box; z keeps pins and labels the same size on screen.
   const [vb, setVb] = useState<[number, number, number, number]>([0, 0, W, H])
+  const [pack, setPack] = useState<string | null>(null), [tiles, setTiles] = useState(false)
+  useEffect(() => { window.api.mapPack().then(setPack) }, [])
   const z = vb[2] / W
   const fit = ([x, y, w]: number[]): [number, number, number, number] => { w = Math.min(W, Math.max(W / 12, w)); const h = (w * H) / W; return [Math.min(W - w, Math.max(0, x)), Math.min(H - h, Math.max(0, y)), w, h] }
   const zoomAt = (f: number, cx: number, cy: number) => setVb((v) => fit([cx - (cx - v[0]) * f, cy - (cy - v[1]) * f, v[2] * f]))
@@ -230,7 +233,8 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
           <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}><input type="checkbox" checked={!off.has(catKey(c.name))}
             onChange={() => setOff((s) => { const n = new Set(s); n.has(catKey(c.name)) ? n.delete(catKey(c.name)) : n.add(catKey(c.name)); return n })} /><span>{c.name}</span></label>
         ))}</div>
-        <div className="map-stage">
+        <div className={`map-stage ${tiles ? 'tiled' : ''}`}>
+          {pack && <Basemap pack={pack} p={p} vb={vb} onReady={() => setTiles(true)} />}
           <svg ref={svg} className={`map mode-${mode} ${tool ? 'tooling' : ''} ${z < 1 ? 'zoomed' : ''}`} viewBox={vb.join(' ')} style={{ ['--z' as string]: z }} role="img" aria-label="Map of entry locations. Scroll to zoom, drag to pan."
             onClick={click} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <Base p={p} />

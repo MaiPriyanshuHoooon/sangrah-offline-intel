@@ -52,6 +52,7 @@ const api = {
   // folder pickers live in main; backup returns the new folder, or null if cancelled
   backup: () => ipcRenderer.invoke('backup:run') as Promise<string | null>,
   dataInfo: () => ipcRenderer.invoke('data:info') as Promise<ReturnType<typeof import('../main/backup').dataInfo>>,
+  mapPack: () => ipcRenderer.invoke('map:pack') as Promise<string | null>,
   showData: (which: 'data' | 'backup') => ipcRenderer.invoke('data:show', which) as Promise<void>,
   restore: () => ipcRenderer.invoke('backup:restore') as Promise<{ ok: true; entries: number } | { ok: false; error?: string }>,
   // review queue by default; { decided: true } = history; entry_id = links of one entry
