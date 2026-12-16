@@ -110,3 +110,20 @@ export function profile(db: DB, kind: Kind, id: number) {
     links: listLinks(db, { status: 'confirmed', entry_ids: ids })
   }
 }
+
+// Entries for a filter (or a profile's filter), newest day first; each entry with its confirmed and possible links.
+export function timeline(db: DB, f: Filter = {}) {
+  const entries = (searchEntries(db, f) as { id: number; date: string }[]).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+  const ids = entries.map((e) => e.id), byEntry = new Map<number, { id: number; sno: string; status: string; why: string }[]>()
+  for (const status of ['confirmed', 'possible'] as const) {
+    for (const p of listLinks(db, { status, entry_ids: ids, limit: 5000 })) {
+      for (const [me, other] of [[p.a, p.b], [p.b, p.a]]) byEntry.set(me.id, [...(byEntry.get(me.id) ?? []), { id: other.id, sno: other.sno, status: p.status, why: p.why }])
+    }
+  }
+  const days: { date: string; entries: (typeof entries[number] & { links: NonNullable<ReturnType<typeof byEntry.get>> })[] }[] = []
+  for (const e of entries) {
+    if (days.at(-1)?.date !== e.date) days.push({ date: e.date, entries: [] })
+    days.at(-1)!.entries.push({ ...e, links: byEntry.get(e.id) ?? [] })
+  }
+  return days
+}

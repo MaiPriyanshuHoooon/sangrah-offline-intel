@@ -6,7 +6,7 @@ import { openDb, audit } from './db.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
 import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
-import { dashboard, profile, type Kind } from './insight.ts'
+import { dashboard, profile, timeline, type Kind } from './insight.ts'
 import { linkEntry, listLinks, setLinkStatus, type Status } from './links.ts'
 
 const dataDir = join(app.getPath('userData'), 'data')
@@ -75,6 +75,7 @@ ipcMain.handle('entries:search', (_e, f: Filter) => searchEntries(need(), f))
 ipcMain.handle('entries:delete', (_e, id: number) => deleteEntry(need(), id))
 ipcMain.handle('insight:dashboard', (_e, o?: { quietDays?: number }) => dashboard(need(), o))
 ipcMain.handle('insight:profile', (_e, kind: Kind, id: number) => profile(need(), kind, id))
+ipcMain.handle('insight:timeline', (_e, f?: Filter) => timeline(need(), f))
 ipcMain.handle('links:list', (_e, o?: Parameters<typeof listLinks>[1]) => listLinks(need(), o))
 ipcMain.handle('links:set', (_e, a: number, b: number, status: Status) => setLinkStatus(need(), a, b, status))
 

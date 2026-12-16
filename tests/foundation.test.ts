@@ -85,7 +85,7 @@ test('links: rules, reasons, window, edit re-runs, decide and undo', async () =>
 
 test('dashboard and profiles', async () => {
   const { createEntry } = await import('../src/main/entries.ts')
-  const { dashboard, addDays, profile } = await import('../src/main/insight.ts')
+  const { dashboard, addDays, profile, timeline } = await import('../src/main/insight.ts')
   const { linkEntry, setLinkStatus } = await import('../src/main/links.ts')
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
   const now = '2026-12-16'
@@ -116,4 +116,10 @@ test('dashboard and profiles', async () => {
   assert.deepEqual([p.name, p.total, p.first, p.last, p.high, p.linked, p.entries.length, p.links.length], ['Kargil', 10, '2026-11-17', '2026-12-16', 4, 2, 10, 1])
   assert.deepEqual([p.by_category[0].n, p.by_location[0].name, p.by_formation[0].name], [10, 'Kargil', 'Northern Command / XIV Corps / 3 Div'])
   assert.deepEqual([profile(db, 'formation', 2).total, profile(db, 'formation', 4).total], [18, 0])
+
+  // timeline: newest day first, entries of a day together, each with its links (both sides)
+  const t = timeline(db, { location_id: 2 })
+  assert.deepEqual(t.slice(0, 2).map((d) => [d.date, d.entries.length]), [['2026-12-16', 2], ['2026-12-15', 2]])
+  const linked = t.flatMap((d) => d.entries).filter((e) => e.links.some((l) => l.status === 'confirmed')).map((e) => e.id)
+  assert.deepEqual(linked.sort(), [1, last.ok ? last.id : 0].sort())
 })
