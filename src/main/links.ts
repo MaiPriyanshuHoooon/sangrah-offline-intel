@@ -25,7 +25,7 @@ const CAND = `SELECT e.id, e.sno, e.date, e.location_id, l.name loc, l.lat, l.lo
 
 export function linkSettings(db: DB) {
   const s = Object.fromEntries((db.prepare(`SELECT key, value FROM setting WHERE key LIKE 'link_%'`).all() as { key: string; value: string }[]).map((r) => [r.key, r.value]))
-  return { km: Number(s.link_km), days: Number(s.link_days), rules: new Set(s.link_rules.split(',')) }
+  return { km: Number(s.link_km), days: Number(s.link_days), min: Number(s.link_min ?? 1), rules: new Set(s.link_rules.split(',')) }
 }
 
 export type Found = { id: number; sno: string; rules: Rule[]; reasons: string[]; why: string }
@@ -85,6 +85,9 @@ export function linkEntry(db: DB, id: number): Found[] {
     }
     if (on('source') && me.source?.trim() && o.source?.trim().toLowerCase() === me.source.trim().toLowerCase()) hit(o, 'source', `same source (${me.source.trim()})`)
   }
+
+  // One shared fact alone (say, same arms) is too weak: a pair needs link_min rules.
+  for (const [k, h] of hits) if (h.rules.length < cfg.min) hits.delete(k)
 
   // A new rule row takes the pair's earlier decision, if there is one.
   const ins = db.prepare(`INSERT OR IGNORE INTO link (a_id, b_id, rule, reason, status, decided_at)

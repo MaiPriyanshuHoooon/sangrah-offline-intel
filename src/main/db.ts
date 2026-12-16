@@ -45,6 +45,11 @@ const MIGRATIONS = [
   ALTER TABLE link ADD COLUMN reason TEXT;
   CREATE INDEX link_b ON link(b_id);
   INSERT INTO setting VALUES ('link_km','5'), ('link_days','7'), ('link_rules','location,formation,arm,appointment,words,tags,source');
+  `,
+  `
+  INSERT INTO setting VALUES ('link_min','2');
+  CREATE INDEX entry_live_location ON entry(location_id, date) WHERE deleted_at IS NULL;
+  CREATE INDEX entry_live_formation ON entry(formation_id, date) WHERE deleted_at IS NULL;
   `
 ]
 

@@ -60,6 +60,7 @@ test('links: rules, reasons, window, edit re-runs, decide and undo', async () =>
   const b = save({ date: '2026-12-03' })
   const c = save({ date: '2026-12-02', location_id: near, formation_id: 4, arm_id: 2, input: 'Patrol only', appointment_ids: [], tags: '', source: '' })
   save({ date: '2026-12-20' }) // outside the 7-day window
+  save({ date: '2026-12-02', location_id: 29, formation_id: 19, input: 'Quiet day', appointment_ids: [], tags: '', source: '' }) // same arms only: below link_min
 
   // all 7 rules hit for b; c is near Kargil and its formation (4) sits under 3
   assert.deepEqual(linkEntry(db, a).map((f) => f.why), [

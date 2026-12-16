@@ -121,8 +121,10 @@ export function filterSql(f: Filter) {
 
 export function searchEntries(db: DB, f: Filter = {}) {
   const { sql, args, q } = filterSql(f)
-  const order = q ? '(SELECT rank FROM entry_fts WHERE entry_fts MATCH ? AND rowid = e.id), e.id DESC' : 'e.date DESC, e.id DESC'
-  return db.prepare(`${SELECT}${sql} ORDER BY ${order} LIMIT 500`).all(...args, ...(q ? [q] : []))
+  if (!q) return db.prepare(`${SELECT}${sql} ORDER BY e.date DESC, e.id DESC LIMIT 500`).all(...args)
+  // Rank in one FTS pass (joined), not one FTS query per row.
+  const ranked = SELECT.replace('FROM entry e', 'FROM entry e JOIN (SELECT rowid fid, rank frank FROM entry_fts WHERE entry_fts MATCH ?) f ON f.fid = e.id')
+  return db.prepare(`${ranked}${sql} ORDER BY f.frank, e.id DESC LIMIT 500`).all(q, ...args)
 }
 
 const trigrams = (s: string) => {
