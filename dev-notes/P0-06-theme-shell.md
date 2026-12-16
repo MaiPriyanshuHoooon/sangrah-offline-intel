@@ -27,3 +27,4 @@ function toggleTheme(e: MouseEvent) {
 - No reveal animation → `document.startViewTransition` is missing (old Chromium); it falls back to an instant switch.
 - Dark = graphite (neutral greys, silver accent). Theme and lock are icon buttons; sun/moon swap with blur + rotate.
 - Dev only: accessibility on + no background throttling, so UI automation can see and repaint the window.
+- Theme icon is one SVG (core circle + mask cut + rays). CSS on [data-theme] morphs sun ↔ moon: rays spin and scale out, the cut circle slides in to carve the crescent. Lock shackle lifts on hover, snaps on press.
