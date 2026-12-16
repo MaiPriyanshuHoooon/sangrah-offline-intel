@@ -1,14 +1,17 @@
-import { app, BrowserWindow, ipcMain, powerMonitor, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, powerMonitor, session } from 'electron'
 import { join } from 'node:path'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
-import { openDb, audit } from './db'
-import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth'
+import { openDb, audit } from './db.ts'
+import { isFirstRun, setPassword, verifyPassword, lastLogin } from './auth.ts'
+import { getLists, addListItem, createEntry, updateEntry, deleteEntry, listEntries, getEntry, type Draft, type ListKind } from './entries.ts'
+import { fileKey, storeFile, decrypt } from './files.ts'
 
 const dataDir = join(app.getPath('userData'), 'data')
 mkdirSync(dataDir, { recursive: true })
 const AUTH = join(dataDir, 'auth.json')
 const DB = join(dataDir, 'sangrah.db')
+const FILES = join(dataDir, 'files')
 
 // dev: keep painting when the window is behind others, so UI automation sees changes
 if (!app.isPackaged) {
@@ -18,12 +21,14 @@ if (!app.isPackaged) {
 
 let win: BrowserWindow
 let db: Database.Database | null = null
+let fkey: Buffer | null = null
 
 function lock(reason: string) {
   if (!db) return
   audit(db, 'lock', undefined, undefined, { reason })
   db.close()
   db = null
+  fkey = null
   win.webContents.send('locked')
 }
 
@@ -47,11 +52,48 @@ ipcMain.handle('auth:unlock', (_e, pw: string) => {
   const key = first ? setPassword(AUTH, pw) : verifyPassword(AUTH, pw)
   if (!key) return { ok: false, error: 'Wrong password.' }
   db = openDb(DB, key)
+  fkey = fileKey(key)
   audit(db, first ? 'password_set' : 'login')
   return { ok: true }
 })
 
 ipcMain.handle('auth:lock', () => lock('manual'))
+
+// Every data handler needs an unlocked DB.
+const need = () => { if (!db) throw new Error('Locked'); return db }
+ipcMain.handle('lists:get', () => getLists(need()))
+ipcMain.handle('lists:add', (_e, kind: ListKind, item) => addListItem(need(), kind, item))
+ipcMain.handle('entries:list', (_e, limit?: number) => listEntries(need(), limit))
+ipcMain.handle('entries:get', (_e, id: number) => getEntry(need(), id))
+ipcMain.handle('entries:create', (_e, d: Draft) => createEntry(need(), d))
+ipcMain.handle('entries:update', (_e, id: number, d: Draft) => updateEntry(need(), id, d))
+ipcMain.handle('entries:delete', (_e, id: number) => deleteEntry(need(), id))
+
+ipcMain.handle('files:attach', async (_e, entryId: number) => {
+  const d = need()
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Photos, sketches, documents', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'doc', 'docx', 'txt'] }] })
+  for (const src of r.filePaths) {
+    const f = storeFile(FILES, fkey!, src)
+    const id = d.prepare('INSERT INTO attachment (entry_id, name, mime, path) VALUES (?, ?, ?, ?)').run(entryId, f.name, f.mime, f.path).lastInsertRowid
+    audit(d, 'attach', 'attachment', Number(id), { entryId, name: f.name })
+  }
+  return r.filePaths.length
+})
+ipcMain.handle('files:list', (_e, entryId: number) => need().prepare('SELECT id, name, mime FROM attachment WHERE entry_id = ?').all(entryId))
+// Images come back as data URLs for preview; nothing decrypted touches the disk.
+ipcMain.handle('files:preview', (_e, id: number) => {
+  const a = need().prepare('SELECT mime, path FROM attachment WHERE id = ?').get(id) as { mime: string; path: string }
+  return a.mime.startsWith('image/') ? `data:${a.mime};base64,${decrypt(fkey!, readFileSync(a.path)).toString('base64')}` : null
+})
+ipcMain.handle('files:export', async (_e, id: number) => {
+  const d = need()
+  const a = d.prepare('SELECT name, path FROM attachment WHERE id = ?').get(id) as { name: string; path: string }
+  const r = await dialog.showSaveDialog(win, { defaultPath: a.name })
+  if (r.canceled || !r.filePath) return false
+  writeFileSync(r.filePath, decrypt(fkey!, readFileSync(a.path)))
+  audit(d, 'export_file', 'attachment', id, { to: r.filePath })
+  return true
+})
 
 app.whenReady().then(() => {
   if (!app.isPackaged) app.setAccessibilitySupportEnabled(true) // dev: lets UI automation see the page
