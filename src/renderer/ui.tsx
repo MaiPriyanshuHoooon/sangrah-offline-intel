@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Lists } from '../preload'
 import { I } from './icons'
 
@@ -36,16 +36,9 @@ export function HoldButton({ ms = 1200, onConfirm, children }: { ms?: number; on
   )
 }
 
-export function Empty({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="empty">
-      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.2} aria-hidden="true">
-        <rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" />
-      </svg>
-      <div style={{ fontWeight: 600, color: 'var(--label-1)' }}>{title}</div>
-      <div>{body}</div>
-    </div>
-  )
+// Empty state with the bare-blotter figure, as in option 6.
+export function Empty({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
+  return <div className="empty" role="status"><Folios empty /><b>{title}</b><p>{body}</p>{children}</div>
 }
 
 // Hairline "register" figure: a pile of folios (lock screen) or a bare blotter (empty states).
@@ -68,3 +61,38 @@ export function Folios({ empty = false }: { empty?: boolean }) {
   }, [empty])
   return <div ref={ref} className={`hl-slot ${empty ? '' : 'big'}`} aria-hidden="true">{!empty && <span className="hl-read">rest</span>}</div>
 }
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Number that counts up on mount (ease-out expo, 900 ms).
+export function Count({ to }: { to: number }) {
+  const [v, setV] = useState(reduced() ? to : 0)
+  useEffect(() => {
+    if (reduced()) return setV(to)
+    const t0 = performance.now(); let raf = 0
+    const step = (t: number) => { const p = Math.min(1, (t - t0) / 900); setV(p >= 1 ? to : Math.round(to * (1 - 2 ** (-10 * p)))); if (p < 1) raf = requestAnimationFrame(step) }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [to])
+  return <>{v.toLocaleString('en-IN')}</>
+}
+
+// Segmented control with the sliding highlight.
+export function Seg<T extends string>({ items, value, onChange, sm }: { items: [T, ReactNode][]; value: T; onChange: (v: T) => void; sm?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null), hl = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const on = ref.current?.querySelector<HTMLElement>('button.on')
+    if (on && hl.current) Object.assign(hl.current.style, { width: `${on.offsetWidth}px`, transform: `translateX(${on.offsetLeft}px)` })
+  })
+  return (
+    <div ref={ref} className={`seg ${sm ? 'sm' : ''}`} role="tablist">
+      <span ref={hl} className="seg-hl" aria-hidden="true" />
+      {items.map(([v, l]) => <button key={v} type="button" role="tab" aria-selected={v === value} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{l}</button>)}
+    </div>
+  )
+}
+
+export const catKey = (c: string) => c.replace(/[^a-z]/gi, '').toLowerCase()
+export const CatChip = ({ c }: { c: string }) => <span className="chip" data-cat={catKey(c)}>{c}</span>
+export const LinkBadge = ({ l }: { l: 'linked' | 'pending' | 'none' }) =>
+  l === 'linked' ? <span className="badge linked"><Ic n="link" />Linked</span> : l === 'pending' ? <span className="badge pending"><Ic n="clock" />Pending</span> : <span className="badge">Unlinked</span>

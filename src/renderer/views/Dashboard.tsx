@@ -1,0 +1,157 @@
+import { useEffect, useState } from 'react'
+import type { Dashboard as Dash, LinkPair, LinkStatus, ProfileKind } from '../../preload'
+import { CatChip, Count, Empty, Ic, LinkBadge, Seg, fmtDate } from '../ui'
+
+type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onProfile: (k: ProfileKind, id: number) => void; onNew: () => void; onReport: () => void; onSearch: () => void }
+const LABEL: Record<LinkStatus, string> = { confirmed: 'Confirmed', rejected: 'Rejected', later: 'Later', possible: 'To review' }
+const KIND: Record<ProfileKind, string> = { location: 'Location', formation: 'Formation', appointment: 'Appointment' }
+
+// ▲/▼ against last week; for entries a rise is shown neutral-up, for duplicates a fall is good.
+function Delta({ now, last }: { now: number; last: number }) {
+  const d = now - last, dir = d > 0 ? 'up' : d < 0 ? 'down' : 'flat'
+  return <span className={`delta ${dir}`}>{d > 0 ? '▲' : d < 0 ? '▼' : '='} {Math.abs(d)} vs last week ({last})</span>
+}
+
+const spark = (v: number[], avg: number) => {
+  const mx = Math.max(...v, 1), y = (x: number) => (22 - (x / mx) * 20).toFixed(1)
+  return <svg viewBox="0 0 80 24" aria-hidden="true"><path className="base" d={`M0 ${y(avg)}H80`} /><polyline points={v.map((x, i) => `${((i * 80) / (v.length - 1)).toFixed(1)},${y(x)}`).join(' ')} /></svg>
+}
+
+function Links({ onSelect, refresh }: { onSelect: (id: number) => void; refresh: () => void }) {
+  const [tab, setTab] = useState<'review' | 'decided'>('review')
+  const [rev, setRev] = useState<LinkPair[]>([]), [dec, setDec] = useState<LinkPair[]>([])
+  const load = () => { window.api.links({ limit: 8 }).then(setRev); window.api.links({ decided: true, limit: 20 }).then(setDec) }
+  useEffect(load, [])
+  const set = async (l: LinkPair, st: LinkStatus) => {
+    await (st === 'possible' ? window.api.undoLink(l.a.id, l.b.id) : window.api.setLinkStatus(l.a.id, l.b.id, st))
+    load(); refresh()
+  }
+  const why = (l: LinkPair) => l.why.split(' · ').map((w, i) => i === 0 ? <b key={i}>{w}</b> : <span key={i}> · {w}</span>)
+  return (
+    <section className="w w-links6 card">
+      <header className="card-h"><h2>Links to review</h2>
+        <Seg sm value={tab} onChange={setTab} items={[['review', `To review ${rev.length}`], ['decided', `Decided ${dec.length}`]]} />
+      </header>
+      <p className="lk-explain">A link marks two entries that may describe the same activity, unit or person. Confirm to join them in the record; reject if unrelated.</p>
+      {tab === 'review' ? (
+        <div className="lk6-list stagger">{rev.length ? rev.map((l) => (
+          <div key={`${l.a.id}-${l.b.id}`} className="lk6" tabIndex={0} role="button" aria-label={`Link ${l.a.sno} and ${l.b.sno}`} onClick={() => onSelect(l.a.id)}>
+            <div className="lk6-pair"><span className="num">{l.a.sno}</span><span aria-hidden="true">↔</span><span className="num">{l.b.sno}</span></div>
+            <p className="lk6-why">{why(l)}</p>
+            <div className="lk6-t"><span><span className="num">{l.a.sno}</span> {l.a.input}</span><span><span className="num">{l.b.sno}</span> {l.b.input}</span></div>
+            <div className="lk-act" onClick={(e) => e.stopPropagation()}>
+              <button className="btn sm primary" onClick={() => set(l, 'confirmed')}><Ic n="check" />Confirm</button>
+              <button className="btn sm" onClick={() => set(l, 'rejected')}>Reject</button>
+              <button className="btn sm ghost" onClick={() => set(l, 'later')}><Ic n="clock" />Later</button>
+            </div>
+          </div>
+        )) : <Empty title="All links reviewed" body="New possible links appear here as entries are saved." />}</div>
+      ) : (
+        <div className="lk6-list stagger">{dec.length ? dec.map((l) => (
+          <div key={`${l.a.id}-${l.b.id}`} className="dec">
+            <div className="dec-top"><span className="num">{l.a.sno} ↔ {l.b.sno}</span><span className={`dec-st st-${l.status}`}>{LABEL[l.status]}</span>
+              {l.decided_at && <span className="num" style={{ color: 'var(--ink-3)' }}>{fmtDate(l.decided_at.slice(0, 10))}</span>}</div>
+            <p>{why(l)}</p>
+            <div className="dec-act">
+              <Seg sm value={l.status as Exclude<LinkStatus, 'possible'>} onChange={(v) => set(l, v)} items={[['confirmed', 'Confirm'], ['rejected', 'Reject'], ['later', 'Later']]} />
+              <button className="btn sm ghost" onClick={() => set(l, 'possible')}><Ic n="reset" />Undo</button>
+            </div>
+          </div>
+        )) : <Empty title="No decisions yet" body="Confirmed, rejected and deferred links are kept here with an undo." />}</div>
+      )}
+    </section>
+  )
+}
+
+export default function Dashboard(go: Go) {
+  const [d, setD] = useState<Dash>()
+  const [mType, setMType] = useState<ProfileKind>('location'), [mView, setMView] = useState<'bars' | 'tree'>('bars')
+  const [qn, setQn] = useState<'3' | '5' | '7'>('3')
+  const load = () => window.api.dashboard({ quietDays: +qn }).then(setD)
+  useEffect(() => { load() }, [qn])
+  if (!d) return <div className="view-inner"><div className="sk sk-big" /></div>
+
+  const s = d.stats, most = d.most[mType], mx = most[0]?.total || 1
+  const backup = d.last_backup ? `last backup ${fmtDate(d.last_backup.slice(0, 10))}` : 'no backup yet'
+  return (
+    <div className="view-inner">
+      <header className="vh"><div><h1>Dashboard</h1><p className="sub">Input register. Offline, {backup}.</p></div>
+        <div className="vh-act"><button className="btn" onClick={go.onReport}><Ic n="report" />Report</button><button className="btn primary" onClick={go.onNew}><Ic n="entry" />New entry</button></div>
+      </header>
+      <div className="dash">
+        <section className="w w-stats stagger">
+          <button className="card stat" onClick={go.onSearch}><span className="stat-l">Total entries</span><span className="stat-v num"><Count to={s.entries.total} /></span><span className="stat-d">+{s.entries.week} this week</span></button>
+          <button className="card stat" onClick={go.onSearch}><span className="stat-l">Entries this week</span><span className="stat-v num"><Count to={s.entries.week} /></span><span className="stat-d"><Delta now={s.entries.week} last={s.entries.last_week} /></span></button>
+          <button className="card stat warn"><span className="stat-l">Links to review</span><span className="stat-v num"><Count to={s.links.total} /></span><span className="stat-d"><Delta now={s.links.week} last={s.links.last_week} /></span></button>
+          <button className="card stat alert" onClick={go.onSearch}><span className="stat-l">Possible duplicates</span><span className="stat-v num"><Count to={s.duplicates.week} /></span><span className="stat-d"><Delta now={s.duplicates.week} last={s.duplicates.last_week} /></span></button>
+        </section>
+
+        <section className="w w-latest card">
+          <header className="card-h"><h2>Latest entries</h2><span className="card-meta">{d.latest.length} of {s.entries.total}</span><button className="btn sm ghost" onClick={go.onSearch}>View all <Ic n="chevron" /></button></header>
+          <div className="rows compact stagger">{d.latest.length ? d.latest.map((e) => (
+            <div key={e.id} className="row" tabIndex={0} onClick={() => go.onSelect(e.id)} onDoubleClick={() => go.onOpen(e.id)} onKeyDown={(k) => k.key === 'Enter' && go.onOpen(e.id)}>
+              <span className="r-id num">{e.sno}</span><span className="r-date num">{fmtDate(e.date).slice(0, 6)}</span>
+              <span className="r-loc"><span className="ent-name">{e.location}</span></span><span className="r-form">{e.formation}</span>
+              <CatChip c={e.category} /><span className="r-text">{e.input}</span><LinkBadge l={e.link} />
+            </div>
+          )) : <Empty title="No entries yet" body="Inputs you record appear here, newest first."><button className="btn primary" onClick={go.onNew}><Ic n="entry" />New entry</button></Empty>}</div>
+        </section>
+
+        <Links onSelect={go.onSelect} refresh={load} />
+
+        <section className="w w-most6 card">
+          <header className="card-h"><h2>Most reported</h2><span className="card-meta">All time · this week</span></header>
+          <div className="mr-tools">
+            <Seg sm value={mType} onChange={setMType} items={[['location', 'Locations'], ['formation', 'Formations'], ['appointment', 'Appointments']]} />
+            <Seg sm value={mView} onChange={setMView} items={[['bars', 'Ranked'], ['tree', 'Treemap']]} />
+          </div>
+          <div className="card-b">{!most.length ? <Empty title="Nothing reported yet" body="Counts appear once entries are saved." />
+            : mView === 'bars' ? (
+              <ol className="bars">{most.map((r, i) => (
+                <li key={r.id}><button onClick={() => go.onProfile(mType, r.id)}><span className="nm ent-name">{r.name}</span>
+                  <span className="track"><span className="fill" style={{ display: 'block', width: `${(r.total / mx) * 100}%`, ['--i' as string]: i }} /></span>
+                  <span className="num">{r.total}</span><span className="wk">+{r.week} this wk</span></button></li>
+              ))}</ol>
+            ) : (
+              <div className="tree">{most.map((r, i) => {
+                const p = Math.round(12 + (r.total / mx) * 70)
+                return <button key={r.id} onClick={() => go.onProfile(mType, r.id)} title={`${r.name}: ${r.total} entries`}
+                  style={{ flex: `${r.total} 1 ${Math.max(96, (r.total / mx) * 260)}px`, ['--p' as string]: `${p}%`, ['--tx' as string]: p > 46 ? 'var(--accent-ink)' : 'var(--ink)', ['--i' as string]: i }}>
+                  <span className="nm ent-name">{r.name}</span><span className="num">{r.total}</span></button>
+              })}</div>
+            )}</div>
+        </section>
+
+        <section className="w w-rising card">
+          <header className="card-h"><h2>Rising activity</h2><span className="card-meta">This week vs 4-week avg</span></header>
+          {d.rising.length ? <ul className="ins">{d.rising.map((r) => (
+            <li key={r.kind + r.id}><button onClick={() => go.onProfile(r.kind, r.id)}>
+              <span><span className="nm ent-name">{r.name}</span><span className="sub">{KIND[r.kind]} · {r.week} this week, avg {r.avg}</span></span>
+              {spark(Array.from({ length: 5 }, (_, w) => r.daily.slice(w * 7, w * 7 + 7).reduce((a, b) => a + b, 0)), r.avg)}
+              <span className="pct">{r.pct == null ? 'new' : `+${r.pct}%`}</span></button></li>
+          ))}</ul> : <Empty title="Nothing rising" body="Places, formations and appointments reporting above their usual rate show here." />}
+        </section>
+
+        <section className="w w-quiet card">
+          <header className="card-h"><h2>Gone quiet</h2><Seg sm value={qn} onChange={setQn} items={[['3', '3 days'], ['5', '5 days'], ['7', '7 days']]} /></header>
+          <p className="lk-explain">Places that usually report every week but have sent nothing recently.</p>
+          {d.quiet.length ? <ul className="ins quiet">{d.quiet.map((q) => (
+            <li key={q.id}><button onClick={() => go.onProfile('location', q.id)}>
+              <span><span className="nm ent-name">{q.name}</span><span className="sub">Usually {q.avg} inputs / week · last input {fmtDate(q.last)}</span></span>
+              <span className="quiet-ago">{q.days} days</span></button></li>
+          ))}</ul> : <Empty title="Nothing has gone quiet" body={`Every regular source has reported in the last ${qn} days.`} />}
+        </section>
+
+        <section className="w w-hipri card">
+          <header className="card-h"><h2>High priority, not yet linked</h2><span className="card-meta num">{d.high_unlinked.count}</span></header>
+          <div className="rows compact stagger">{d.high_unlinked.entries.length ? d.high_unlinked.entries.map((e) => (
+            <div key={e.id} className="row" tabIndex={0} onClick={() => go.onSelect(e.id)} onDoubleClick={() => go.onOpen(e.id)}>
+              <span className="r-id num">{e.sno}</span><span className="pri Flash">High</span>
+              <span className="r-loc"><span className="ent-name">{e.location}</span></span><span className="r-text">{e.input}</span>
+            </div>
+          )) : <Empty title="Nothing outstanding" body="Every high-priority input is linked." />}</div>
+        </section>
+      </div>
+    </div>
+  )
+}

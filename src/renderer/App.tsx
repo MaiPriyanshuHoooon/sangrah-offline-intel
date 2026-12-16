@@ -7,6 +7,7 @@ import Register from './views/Register'
 import Audit from './views/Audit'
 import Settings from './views/Settings'
 import Inspector from './views/Inspector'
+import Dashboard from './views/Dashboard'
 
 export type View = 'dashboard' | 'entry' | 'search' | 'map' | 'profile' | 'report' | 'audit' | 'settings'
 const NAV: [View, string, string, string][] = [
@@ -164,6 +165,7 @@ function Shell() {
   const page = !lists ? <div className="sk sk-big" />
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} />
       : view === 'search' ? <Register lists={lists} text={q} onOpen={open} onSelect={setSel} onNew={() => go('entry')} />
+        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={setSel} onProfile={() => go('profile')} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
         : view === 'audit' ? <Audit onOpen={open} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
             : <div className="view-inner"><div className="vh"><div><h1>{TITLE[view]}</h1><p className="sub">Being rebuilt to the final design.</p></div></div></div>
