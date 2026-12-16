@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3-multiple-ciphers'
+import { seedSql } from './seed.ts'
 
 // Each item = one schema version; appended, never edited.
 const MIGRATIONS = [
@@ -38,7 +39,8 @@ const MIGRATIONS = [
   CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END;
   CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT);
   INSERT INTO setting VALUES ('idle_minutes','10'), ('classification','SECRET');
-  `
+  `,
+  seedSql()
 ]
 
 export function openDb(file: string, keyHex: string) {
