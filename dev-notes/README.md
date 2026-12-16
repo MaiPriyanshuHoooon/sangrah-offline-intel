@@ -4,3 +4,4 @@
 | P2-03 | Grouped results with counts | `src/renderer/views/Register.tsx` | [P2-03-grouped-results.md](P2-03-grouped-results.md) |
 | P2-04 | Duplicate check on save | `src/main/entries.ts`, `src/renderer/views/EntryForm.tsx` | [P2-04-duplicate-check.md](P2-04-duplicate-check.md) |
 | P3-01 | Link rules engine | `src/main/links.ts`, `src/main/db.ts`, `src/main/entries.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P3-01-link-rules.md](P3-01-link-rules.md) |
+| P3-02 | Confirm / Reject / Later workflow | `src/main/links.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P3-02-link-decisions.md](P3-02-link-decisions.md) |
