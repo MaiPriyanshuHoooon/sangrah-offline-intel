@@ -177,3 +177,17 @@ export function Toasts() {
     ))}</div>
   )
 }
+
+// A ghost of `el` arcs into `target` and fades; then `done` runs. Skipped with reduced motion.
+export function fly(el: HTMLElement | null, target: HTMLElement | null, done: () => void) {
+  if (!el || !target || matchMedia('(prefers-reduced-motion: reduce)').matches) return done()
+  const a = el.getBoundingClientRect(), b = target.getBoundingClientRect(), ghost = el.cloneNode(true) as HTMLElement
+  Object.assign(ghost.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, margin: '0', zIndex: '95', pointerEvents: 'none', boxShadow: 'var(--shadow-pop)' })
+  document.body.append(ghost); el.style.visibility = 'hidden'
+  const dx = b.left + 12 - a.left, dy = b.top + Math.min(b.height, 40) / 2 - a.top - a.height / 2
+  ghost.animate([
+    { transform: 'none', opacity: 1 },
+    { transform: `translate(${dx * 0.45}px,${dy * 0.45 - 24}px) scale(.75)`, opacity: 1, offset: 0.5 },
+    { transform: `translate(${dx}px,${dy}px) scale(.3)`, opacity: 0 }
+  ], { duration: 640, easing: 'cubic-bezier(.45,0,.2,1)' }).onfinish = () => { ghost.remove(); done() }
+}

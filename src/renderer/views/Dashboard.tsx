@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Dashboard as Dash, LinkPair, LinkStatus, ProfileKind } from '../../preload'
-import { CatChip, Count, Empty, Ic, LinkBadge, Seg, Skeleton, fmtDate, toast } from '../ui'
+import { CatChip, Count, Empty, Ic, LinkBadge, Seg, Skeleton, fmtDate, toast, fly } from '../ui'
 
 type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onPick: (id: number) => void; onProfile: (k: ProfileKind, id: number, name?: string, el?: HTMLElement) => void; onNew: () => void; onReport: () => void; onSearch: () => void }
 const LABEL: Record<LinkStatus, string> = { confirmed: 'Confirmed', rejected: 'Rejected', later: 'Later', possible: 'To review' }
@@ -27,6 +27,9 @@ function Links({ onSelect, refresh }: { onSelect: (id: number) => void; refresh:
     load(); refresh()
     if (st !== 'possible') toast(`${l.a.sno} and ${l.b.sno} ${st === 'confirmed' ? 'linked' : st === 'rejected' ? 'marked unrelated' : 'set for later'}.`, ['Undo', () => set(l, 'possible')])
   }
+  // The card flies into the Decided tab, then the lists reload.
+  const decide = (btn: HTMLElement, l: LinkPair, st: LinkStatus) =>
+    fly(btn.closest<HTMLElement>('.lk6'), btn.closest('section')?.querySelector<HTMLElement>('.seg button:nth-of-type(2)') ?? null, () => set(l, st))
   const why = (l: LinkPair) => l.why.split(' · ').map((w, i) => i === 0 ? <b key={i}>{w}</b> : <span key={i}> · {w}</span>)
   return (
     <section className="w w-links6 card">
@@ -41,9 +44,9 @@ function Links({ onSelect, refresh }: { onSelect: (id: number) => void; refresh:
             <p className="lk6-why">{why(l)}</p>
             <div className="lk6-t"><span><span className="num">{l.a.sno}</span> {l.a.input}</span><span><span className="num">{l.b.sno}</span> {l.b.input}</span></div>
             <div className="lk-act" onClick={(e) => e.stopPropagation()}>
-              <button className="btn sm primary" onClick={() => set(l, 'confirmed')}><Ic n="check" />Confirm</button>
-              <button className="btn sm" onClick={() => set(l, 'rejected')}>Reject</button>
-              <button className="btn sm ghost" onClick={() => set(l, 'later')}><Ic n="clock" />Later</button>
+              <button className="btn sm primary" onClick={(e) => decide(e.currentTarget, l, 'confirmed')}><Ic n="check" />Confirm</button>
+              <button className="btn sm" onClick={(e) => decide(e.currentTarget, l, 'rejected')}>Reject</button>
+              <button className="btn sm ghost" onClick={(e) => decide(e.currentTarget, l, 'later')}><Ic n="clock" />Later</button>
             </div>
           </div>
         )) : <Empty title="All links reviewed" body="New possible links appear here as entries are saved." />}</div>
