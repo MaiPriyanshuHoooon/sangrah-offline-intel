@@ -184,11 +184,16 @@ function Shell() {
     </button>
   )
   const open = (id: number) => go('entry', id)
+  // Selecting an entry always brings up the inspector.
+  const select = (id: number) => { setSel(id); if (!insp) { setInsp(true); localStorage.insp = 'on' } }
+  // Jump to an entry in Search and link: clear filters, scroll it to the top, flash it.
+  const [focus, setFocus] = useState<{ id: number; n: number }>()
+  const show = (id: number) => { select(id); setQ(''); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })); go('search') }
   const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} />
-      : view === 'search' ? <Register lists={lists} text={q} onOpen={open} onSelect={setSel} onNew={() => go('entry')} />
-        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={setSel} onProfile={() => go('profile')} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
-        : view === 'audit' ? <Audit onShow={open} />
+      : view === 'search' ? <Register lists={lists} text={q} focus={focus} onOpen={open} onSelect={select} onNew={() => go('entry')} />
+        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={show} onProfile={() => go('profile')} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
+        : view === 'audit' ? <Audit onShow={show} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
             : <div className="view-inner"><div className="vh"><div><h1>{TITLE[view]}</h1><p className="sub">Being rebuilt to the final design.</p></div></div></div>
 

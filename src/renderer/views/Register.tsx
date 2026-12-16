@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Entry, Filter, Lists } from '../../preload'
 import { CatChip, Empty, Ic, LinkBadge, Seg, Select, Skeleton, catKey, fmtDate, formationPaths } from '../ui'
 
 type Group = 'location' | 'formation' | 'appointments' | 'none'
 
-export default function Register({ lists, text: topText = '', onOpen, onSelect, onNew }: { lists: Lists; text?: string; onOpen: (id: number) => void; onSelect?: (id: number) => void; onNew: () => void }) {
+export default function Register({ lists, text: topText = '', focus, onOpen, onSelect, onNew }: { lists: Lists; text?: string; focus?: { id: number; n: number }; onOpen: (id: number) => void; onSelect?: (id: number) => void; onNew: () => void }) {
   const [f, setF] = useState<Filter>({})
   const [text, setText] = useState(topText)
   useEffect(() => setText(topText), [topText])
@@ -12,6 +12,20 @@ export default function Register({ lists, text: topText = '', onOpen, onSelect, 
   const [group, setGroup] = useState<Group>('location')
   const [cur, setCur] = useState<number>()
   const formations = useMemo(() => formationPaths(lists.formations), [lists])
+  const [flash, setFlash] = useState<number>()
+  const done = useRef(0)
+
+  // A jump from elsewhere: once rows are in, scroll that entry to the top of the view and flash it.
+  useEffect(() => {
+    if (!focus || !rows || done.current === focus.n) return
+    const el = document.querySelector<HTMLElement>(`.main .row[data-id="${focus.id}"]`)
+    if (!el) return
+    done.current = focus.n
+    setCur(focus.id); setFlash(focus.id)
+    el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    el.focus({ preventScroll: true })
+    setTimeout(() => setFlash(undefined), 1800)
+  }, [focus?.n, rows])
 
   // Debounce typing so each key press doesn't hit the DB.
   useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, text: text || undefined })), 200); return () => clearTimeout(t) }, [text])
@@ -80,7 +94,7 @@ export default function Register({ lists, text: topText = '', onOpen, onSelect, 
             <section key={k} className="card grp">
               <header className="grp-h"><span className="ent-name">{k}</span><span className="card-meta"><span className="num">{es.length}</span> entries</span></header>
               <div className="rows">{es.map((r) => (
-                <div key={r.id} className={`row ${cur === r.id ? 'cur' : ''}`} tabIndex={0}
+                <div key={r.id} data-id={r.id} className={`row ${cur === r.id ? 'cur' : ''} ${flash === r.id ? 'flash' : ''}`} tabIndex={0}
                   onClick={() => select(r.id)} onFocus={() => select(r.id)} onDoubleClick={() => onOpen(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
                   <span className="r-id num">{r.sno}</span><span className="r-date num">{fmtDate(r.date).slice(0, 6)}</span>
                   <span className="r-loc"><span className="ent-name">{r.location}</span></span><span className="r-form">{r.formation}</span>
