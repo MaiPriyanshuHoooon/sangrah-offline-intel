@@ -118,20 +118,18 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
   )
 }
 
-// Nav group with the sliding highlight card: follows the hovered item, else sits on the active one.
+// Nav group with the sliding highlight card on the active item; hover is a lighter per-item shade (CSS).
 function NavBar({ children, className = '', label = 'Views' }: { children: React.ReactNode; className?: string; label?: string }) {
   const ref = useRef<HTMLElement>(null), hl = useRef<HTMLSpanElement>(null)
-  const place = (b?: HTMLElement | null) => {
-    const h = hl.current; if (!h) return
-    b ??= ref.current?.querySelector<HTMLElement>('button.active')
+  const place = () => {
+    const h = hl.current, b = ref.current?.querySelector<HTMLElement>('button.active'); if (!h) return
     if (!b) { h.style.opacity = '0'; return }
     Object.assign(h.style, { opacity: '1', height: `${b.offsetHeight}px`, transform: `translateY(${b.offsetTop}px)` })
   }
   useLayoutEffect(() => place())
   useEffect(() => { const o = new ResizeObserver(() => place()); if (ref.current) o.observe(ref.current); return () => o.disconnect() }, [])
   return (
-    <nav ref={ref} className={`nav ${className}`} aria-label={label} style={{ position: 'relative' }}
-      onMouseOver={(e) => place((e.target as HTMLElement).closest('button'))} onMouseLeave={() => place()}>
+    <nav ref={ref} className={`nav ${className}`} aria-label={label} style={{ position: 'relative' }}>
       <span ref={hl} className="nav-hl" aria-hidden="true" />{children}
     </nav>
   )
@@ -199,7 +197,7 @@ function Shell() {
   const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} />
       : view === 'search' ? <Register lists={lists} text={q} focus={focus} onOpen={open} onSelect={select} onNew={() => go('entry')} />
-        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={show} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
+        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={select} onPick={(id) => (sel === id && insp ? show(id) : select(id))} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
         : view === 'audit' ? <Audit onShow={show} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
             : view === 'map' ? <MapView lists={lists} onSelect={select} />

@@ -848,3 +848,7 @@ html[data-theme=dark]{--field:transparent;--field-line:rgb(255 255 255 / .2);--f
 .rep-form details.more summary{cursor:pointer;font-weight:600;font-size:12px;color:var(--ink-2)}
 .rep-form details.more[open]{display:grid;gap:10px}
 .tl li:focus-visible{outline:1.5px solid var(--line-2);outline-offset:2px;border-radius:6px}
+/* hover: lighter shade on its own item; the card stays on the active one */
+.nav button{transition:background-color .15s,color .15s}
+.nav button:not(.active):hover{background:var(--hover);color:var(--ink)}
+html[data-theme=dark] .nav button:not(.active):hover{background:rgb(255 255 255 / .05)}
