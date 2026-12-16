@@ -46,3 +46,4 @@ export function Seg<T extends string>({ items, value, onChange, sm }: { items: [
 - Screen looks unstyled: the class names must match `design/mockups/option-6-hybrid/index.html`; grep the class in `theme.css`.
 - Folios missing: `window.HL_FIG` undefined means `hairline.js` didn't load; it hides under 1100 px width by design.
 - Remove refused: check `removeListItem` counts; covered in `tests/foundation.test.ts` (links test).
+- Dropdowns: `Select` in `ui.tsx` replaces native `<select>` (macOS menus cover the button). Fields are outlined via `--field-line`; focus darkens the border, no blue ring.
