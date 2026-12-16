@@ -114,7 +114,7 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
   )
 }
 
-const KEYS: [string[], string][] = [[['1–6'], 'views'], [['J', 'K'], 'move'], [['X'], 'select'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['Ctrl', 'K'], 'commands'], [['Esc'], 'back']]
+const KEYS: [string[], string][] = [[['1–6'], 'views'], [['J'], 'down'], [['K'], 'up'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['Esc'], 'back']]
 
 function Shell() {
   const now = useClock()
@@ -147,6 +147,12 @@ function Shell() {
       const n = Number(e.key)
       if (n >= 1 && n <= 6) { e.preventDefault(); go(NAV[n - 1][0]) }
       else if (e.key === '/') { e.preventDefault(); document.getElementById('topq')?.focus() }
+      else if (e.key === 'j' || e.key === 'k') {
+        // J/K step through the rows on screen; focusing a row also selects it
+        const rows = [...document.querySelectorAll<HTMLElement>('.main .row')], i = rows.indexOf(document.activeElement as HTMLElement)
+        const next = rows[e.key === 'j' ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0)]
+        if (next) { e.preventDefault(); next.focus(); next.scrollIntoView({ block: 'nearest' }) }
+      }
       else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); go('entry') }
     }
     addEventListener('keydown', onKey)
