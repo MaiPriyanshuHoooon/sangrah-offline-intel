@@ -129,7 +129,7 @@ export function similarity(x: string, y: string) {
   return n / (A.size + B.size - n || 1)
 }
 
-const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+export const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
   const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2
   return 12742 * Math.asin(Math.sqrt(h))

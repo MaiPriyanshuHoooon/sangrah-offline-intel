@@ -40,7 +40,12 @@ const MIGRATIONS = [
   CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT);
   INSERT INTO setting VALUES ('idle_minutes','10'), ('classification','SECRET');
   `,
-  seedSql()
+  seedSql(),
+  `
+  ALTER TABLE link ADD COLUMN reason TEXT;
+  CREATE INDEX link_b ON link(b_id);
+  INSERT INTO setting VALUES ('link_km','5'), ('link_days','7'), ('link_rules','location,formation,arm,appointment,words,tags,source');
+  `
 ]
 
 export function openDb(file: string, keyHex: string) {

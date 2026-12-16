@@ -5,9 +5,10 @@ export type AuthState = { firstRun: boolean; unlocked: boolean; lastLogin: strin
 type Item = { id: number; name: string }
 export type Lists = { formations: (Item & { parent_id: number | null })[]; arms: Item[]; categories: Item[]; appointments: Item[]; locations: (Item & { lat: number; lon: number })[] }
 export type Draft = import('../shared/validate').Draft
-export type SaveResult = { ok: true; id: number; sno?: string } | { ok: false; errors: Record<string, string>; duplicates?: Duplicate[] }
+export type SaveResult = { ok: true; id: number; sno?: string; links: Found[] } | { ok: false; errors: Record<string, string>; duplicates?: Duplicate[] }
 export type Duplicate = { id: number; sno: string; date: string; location: string; input: string; score: number }
 export type { Filter } from '../main/entries'
+export type Found = import('../main/links').Found
 export type Entry = Draft & { id: number; sno: string; location: string; formation: string; arm: string; category: string; appointments: string | null; appointment_ids_json: string; attachment_count: number; created_at: string }
 
 const api = {

@@ -48,3 +48,29 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
   assert.equal(decrypt(k, encrypt(k, Buffer.from('sketch'))).toString(), 'sketch')
   assert.throws(() => decrypt(fileKey('cd'.repeat(32)), encrypt(k, Buffer.from('x'))))
 })
+
+test('links: rules, reasons, window, edit re-runs', async () => {
+  const { createEntry, updateEntry, addListItem } = await import('../src/main/entries.ts')
+  const { linkEntry } = await import('../src/main/links.ts')
+  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
+  const near = addListItem(db, 'location', { name: 'Kargil East', lat: 34.56, lon: 76.15 }) // ~2 km from Kargil (id 2)
+  const base = { date: '2026-12-01', location_id: 2, formation_id: 3, arm_id: 1, category_id: 1, input: 'Convoy of trucks crossing bridge', appointment_ids: [5], tags: 'vehicles, night', source: 'SRC-7' }
+  const save = (d: object) => { const r = createEntry(db, { ...base, ...d } as never, true); return r.ok ? r.id : 0 }
+  const a = save({})
+  const b = save({ date: '2026-12-03' })
+  const c = save({ date: '2026-12-02', location_id: near, formation_id: 4, arm_id: 2, input: 'Patrol only', appointment_ids: [], tags: '', source: '' })
+  save({ date: '2026-12-20' }) // outside the 7-day window
+
+  // all 7 rules hit for b; c is near Kargil and its formation (4) sits under 3
+  assert.deepEqual(linkEntry(db, a).map((f) => f.why), [
+    'same location (Kargil) · same formation (3 Div) · same arms (Infantry) · both identify CO · both mention ‘crossing’, ‘convoy’, ‘trucks’ · shared tag ‘vehicles’, ‘night’ · same source (SRC-7) · 2 days apart',
+    'within 2.2 km (Kargil – Kargil East) · same formation tree (3 Div › 102 Bde) · 1 day apart'])
+  assert.equal(db.prepare('SELECT count(*) n FROM link WHERE a_id = ? AND b_id = ?').get(a, b).n, 7)
+
+  // a decided pair keeps its status; an edit drops undecided rows that no longer match
+  db.prepare(`UPDATE link SET status = 'confirmed' WHERE a_id = ? AND b_id = ?`).run(a, b)
+  updateEntry(db, c, { ...base, date: '2026-12-02', location_id: 30, formation_id: 20 }, true)
+  linkEntry(db, c)
+  assert.deepEqual(db.prepare('SELECT a_id, b_id, rule, status FROM link WHERE ? IN (a_id, b_id) AND rule = ?').all(c, 'location'), [])
+  assert.equal(db.prepare(`SELECT count(*) n FROM link WHERE a_id = ? AND b_id = ? AND status = 'confirmed'`).get(a, b).n, 7)
+})
