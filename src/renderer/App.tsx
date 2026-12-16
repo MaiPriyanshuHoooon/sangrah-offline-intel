@@ -169,10 +169,10 @@ function Shell() {
       if (n >= 1 && n <= 6) { e.preventDefault(); go(NAV[n - 1][0]) }
       else if (e.key === '/') { e.preventDefault(); document.getElementById('topq')?.focus() }
       else if (e.key === 'j' || e.key === 'k') {
-        // J/K step through the rows on screen; focusing a row also selects it
+        // J/K step through the rows on screen and inspect the one they land on
         const rows = [...document.querySelectorAll<HTMLElement>('.main .row')], i = rows.indexOf(document.activeElement as HTMLElement)
         const next = rows[e.key === 'j' ? Math.min(i + 1, rows.length - 1) : Math.max(i - 1, 0)]
-        if (next) { e.preventDefault(); next.focus(); next.scrollIntoView({ block: 'nearest' }) }
+        if (next) { e.preventDefault(); next.focus(); next.scrollIntoView({ block: 'nearest' }); if (next.dataset.id) { setSel(Number(next.dataset.id)); setInsp(true); localStorage.insp = 'on' } }
       }
       else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); go('entry') }
     }
