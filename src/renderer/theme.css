@@ -916,3 +916,9 @@ svg.map .pin.pick:hover .pin-dot{transform:scale(1.3)}
 .map-stage.tiled svg.map .grid line{opacity:.35}
 .map-stage svg.map{position:relative}
 .zoom-lvl{align-self:center;font-size:11px;color:var(--ink-3);padding:0 6px}
+/* map page fills the window: the map stretches so the time slider is always on screen */
+#view:has(.map-view){height:100%;padding-bottom:var(--s6)}
+.map-view{height:100%;min-height:520px}
+.map-view .map-wrap{flex:1;min-height:0}
+.map-view .map-stage{flex:1;min-height:240px}
+.map-view .map-stage svg{position:absolute;inset:0;width:100%;height:100%;max-height:none}

@@ -215,7 +215,7 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
   }
 
   return (
-    <div className="view-inner">
+    <div className="view-inner map-view">
       <header className="vh"><div><h1>Map</h1><p className="sub">Pins coloured by category. Heat shows where reports cluster.</p></div></header>
       <section className="card map-wrap">
         <div className="map-tools">
