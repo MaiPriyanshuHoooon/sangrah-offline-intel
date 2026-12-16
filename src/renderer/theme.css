@@ -164,3 +164,15 @@ details.more[open] summary::before { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) {
   *, ::view-transition-new(root) { animation: none !important; transition: none !important; }
 }
+
+/* Phase 2: search filters, grouped counts, duplicate warning */
+.filters { padding: 12px; margin-bottom: 12px; display: grid; gap: 10px; }
+.filters .search { width: 100%; font-size: 14px; }
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filter-row select.field { width: auto; min-width: 150px; }
+.range { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--label-2); }
+.groups { display: flex; flex-wrap: wrap; gap: 6px; }
+.groups .num { opacity: .7; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.dup { margin-top: 12px; padding: 14px 16px; display: grid; gap: 8px; border: 1px solid var(--warn); animation: row-in .3s both cubic-bezier(.2, .8, .2, 1); }
+.dup-row { display: grid; grid-template-columns: 80px 90px 120px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+.dup-actions { display: flex; gap: 8px; justify-content: flex-end; }

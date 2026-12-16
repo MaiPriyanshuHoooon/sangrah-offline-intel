@@ -142,7 +142,7 @@ function Shell() {
       <main key={view + (editId ?? '')} className="view">
         {!lists ? <div className="card skeleton" style={{ height: 400 }} />
           : view === 'New entry' || editId ? <EntryForm lists={lists} editId={editId} onDone={() => go('Search and link')} />
-            : view === 'Search and link' ? <Register onOpen={(id) => go('Search and link', id)} onNew={() => go('New entry')} />
+            : view === 'Search and link' ? <Register lists={lists} onOpen={(id) => go('Search and link', id)} onNew={() => go('New entry')} />
               : view === 'Settings' ? <Settings lists={lists} reload={reload} />
                 : <header className="view-head"><h1>{view}</h1></header>}
       </main>

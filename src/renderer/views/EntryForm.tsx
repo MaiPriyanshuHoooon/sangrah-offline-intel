@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Entry, Lists } from '../../preload'
+import type { Duplicate, Entry, Lists } from '../../preload'
 import { validate, today, type Draft } from '../../shared/validate'
-import { formationPaths, HoldButton, Icon } from '../ui'
+import { fmtDate, formationPaths, HoldButton, Icon } from '../ui'
 
 const blank = (): Partial<Draft> => ({ date: today(), input: '', appointment_ids: [], strength_approx: false, priority: null })
 
@@ -14,6 +14,7 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
   const [tried, setTried] = useState(false)
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [shake, setShake] = useState(0)
+  const [dups, setDups] = useState<Duplicate[]>([])
   const [files, setFiles] = useState<{ id: number; name: string; mime: string }[]>([])
   const [previews, setPreviews] = useState<Record<number, string>>({})
   const formations = useMemo(() => formationPaths(lists.formations), [lists])
@@ -31,16 +32,17 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
   }, [editId])
 
   const errors = tried ? validate(d) : {}
-  const set = <K extends keyof Draft>(k: K, v: Draft[K] | undefined) => { setD((x) => ({ ...x, [k]: v })); setStatus('idle') }
+  const set = <K extends keyof Draft>(k: K, v: Draft[K] | undefined) => { setD((x) => ({ ...x, [k]: v })); setStatus('idle'); setDups([]) }
   const num = (v: string) => (v === '' ? undefined : Number(v))
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault()
+  async function save(e?: React.FormEvent, force = false) {
+    e?.preventDefault()
     setTried(true)
     if (Object.keys(validate(d)).length) { setShake((n) => n + 1); return }
     setStatus('saving')
-    const r = entryId ? await window.api.updateEntry(entryId, d as Draft) : await window.api.createEntry(d as Draft)
-    if (!r.ok) { setStatus('idle'); setShake((n) => n + 1); return }
+    const r = entryId ? await window.api.updateEntry(entryId, d as Draft, force) : await window.api.createEntry(d as Draft, force)
+    if (!r.ok) { setStatus('idle'); if (r.duplicates?.length) setDups(r.duplicates); else setShake((n) => n + 1); return }
+    setDups([])
     if (r.sno) { setSno(r.sno); setSavedId(r.id) }
     setStatus('saved')
   }
@@ -134,6 +136,23 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
           ) : <div className="sub">Save the entry first, then attach photos, sketches or documents. They're stored encrypted.</div>}
         </div>
       </div>
+
+      {dups.length > 0 && (
+        <div className="card dup" role="alert">
+          <strong>This looks like an input already recorded</strong>
+          <div className="sub">Same day ±1, same place or within 1 km, and nearly the same words.</div>
+          {dups.map((x) => (
+            <div key={x.id} className="dup-row">
+              <span className="mono">{x.sno}</span><span className="num">{fmtDate(x.date)}</span><span>{x.location}</span>
+              <span className="clip">{x.input}</span><span className="pill">{x.score}% alike</span>
+            </div>
+          ))}
+          <div className="dup-actions">
+            <button type="button" className="btn" onClick={() => setDups([])}>Go back and edit</button>
+            <button type="button" className="btn primary" onClick={() => save(undefined, true)}>Save anyway</button>
+          </div>
+        </div>
+      )}
 
       <footer className="form-actions">
         {status === 'saved' && !editId && <button type="button" className="btn" onClick={another}>New entry</button>}
