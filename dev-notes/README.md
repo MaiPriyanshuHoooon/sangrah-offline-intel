@@ -14,3 +14,4 @@
 | P7-01 | Backup and restore | `src/main/backup.ts`, `src/main/db.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P7-01-backup-restore.md](P7-01-backup-restore.md) |
 | P7-04 | Performance check with 100k seeded entries | `src/main/entries.ts`, `src/main/links.ts`, `src/main/db.ts` | [P7-04-performance.md](P7-04-performance.md) |
 | P5-04 | Audit log view | `src/main/db.ts`, `src/renderer/views/Audit.tsx` | [P5-04-audit-view.md](P5-04-audit-view.md) |
+| P7-05 | Option 6 UI in the real app | `src/renderer/*`, `src/main/entries.ts`, `src/shared/validate.ts` | [P7-05-option6-ui.md](P7-05-option6-ui.md) |
