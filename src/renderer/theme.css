@@ -204,9 +204,9 @@ details.more[open]::details-content{block-size:auto}
 
 /* generate morph */
 .gen-btn{position:relative;transition:width .45s var(--spring),border-radius .45s var(--spring),padding .3s;overflow:hidden}
-.gen-btn .g-lbl{transition:opacity .15s}
+.gen-btn .g-lbl{display:inline-flex;align-items:center;gap:6px;transition:opacity .15s}
 .gen-btn .sb-spin{position:absolute;inset:0;margin:auto;width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:0;animation:spin .7s linear infinite;transition:opacity .15s}
-.gen-btn.busy{padding:0;border-radius:16px}
+.gen-btn.busy{padding:0;width:32px;border-radius:16px}
 .gen-btn.busy .g-lbl{opacity:0}
 .gen-btn.busy .sb-spin{opacity:1}
 
@@ -888,3 +888,16 @@ svg.map .grid line{vector-effect:non-scaling-stroke}
 svg.map .pin.pick{--c:var(--accent)}
 svg.map .pin.pick.on .pin-ring{stroke-width:3.5}
 svg.map .pin.pick:hover .pin-dot{transform:scale(1.3)}
+
+/* settings: left section nav, content on the right */
+.set-layout{display:grid;grid-template-columns:208px minmax(0,1fr);gap:24px;align-items:start}
+.set-nav{position:sticky;top:0;display:grid;gap:2px}
+.set-nav-g{font-size:11px;font-weight:600;color:var(--ink-3);padding:12px 10px 4px}
+.set-nav>div:first-child .set-nav-g{padding-top:0}
+.set-nav button{display:flex;align-items:center;gap:10px;width:100%;height:34px;padding:0 10px;border:0;border-radius:calc(var(--r) - 4px);background:transparent;color:var(--ink-2);font-weight:550;font-size:13px;text-align:left;transition:background .15s,color .15s}
+.set-nav button:hover{background:var(--hover);color:var(--ink)}
+.set-nav button.active{background:var(--card-solid);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px rgb(0 0 0 / .06)}
+.set-nav .ic{width:16px;height:16px;flex:none}
+.set-h h2{font:650 17px/1.3 var(--font-head)}
+.set-h .sub{color:var(--ink-2);margin-top:2px}
+@media (max-width:900px){.set-layout{grid-template-columns:1fr}.set-nav{position:static;grid-auto-flow:column;overflow-x:auto}.set-nav-g{display:none}}

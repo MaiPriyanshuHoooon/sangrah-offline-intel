@@ -1,17 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lists } from '../../preload'
-import { Empty, HoldButton, Ic, Seg, Select, fmtDate, formationPaths, toast } from '../ui'
+import { Empty, HoldButton, Ic, Select, fmtDate, formationPaths, toast } from '../ui'
 
 type Kind = 'formation' | 'location' | 'arm' | 'category' | 'appointment'
 const KINDS: [Kind, string, keyof Lists][] = [
   ['formation', 'Formations', 'formations'], ['location', 'Locations', 'locations'], ['arm', 'Regt / Arms', 'arms'],
   ['category', 'Categories', 'categories'], ['appointment', 'Appointments', 'appointments']
 ]
+type Sec = 'data' | Kind
+// Left-hand settings nav: [id, label, icon, group]
+const SECS: [Sec, string, string, string][] = [
+  ['data', 'Data and backup', 'backup', 'Register'],
+  ['formation', 'Formations', 'layers', 'Master lists'], ['location', 'Locations', 'pin', 'Master lists'], ['arm', 'Regt / Arms', 'shield', 'Master lists'],
+  ['category', 'Categories', 'tag', 'Master lists'], ['appointment', 'Appointments', 'user', 'Master lists']
+]
 const LEVEL = ['Command', 'Corps', 'Division', 'Brigade', 'Unit']
 type Node = { id: number; name: string; kids: Node[] }
 
 export default function Settings({ lists, reload }: { lists: Lists; reload: () => void }) {
-  const [kind, setKind] = useState<Kind>('formation')
+  const [sec, setSec] = useState<Sec>('data')
+  const kind: Kind = sec === 'data' ? 'formation' : sec
   const [name, setName] = useState(''), [parent, setParent] = useState(''), [lat, setLat] = useState(''), [lon, setLon] = useState('')
   const [msg, setMsg] = useState<{ id?: number; text: string }>()
   const dir = useRef(1)
@@ -27,7 +35,8 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
   }, [lists])
   const count = (n: Node): number => n.kids.reduce((a, k) => a + 1 + count(k), 0)
 
-  const tab = (k: Kind) => { dir.current = KINDS.findIndex(([x]) => x === k) > idx ? 1 : -1; setKind(k); setMsg(undefined); setName('') }
+  const si = SECS.findIndex(([x]) => x === sec)
+  const tab = (k: Sec) => { dir.current = SECS.findIndex(([x]) => x === k) > si ? 1 : -1; setSec(k); setMsg(undefined); setName('') }
 
   async function add(e: React.FormEvent) {
     e.preventDefault()
@@ -66,11 +75,17 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
 
   return (
     <div className="view-inner">
-      <header className="vh"><div><h1>Settings</h1><p className="sub">Master lists used by every entry. Items in use can't be removed, so old entries stay readable.</p></div></header>
-      <Backup reload={reload} />
-      <Seg value={kind} onChange={tab} items={KINDS.map(([k, l]) => [k, l])} />
-
-      <div key={kind} className={`set-pane ${dir.current > 0 ? 'from-r' : 'from-l'}`}>
+      <header className="vh"><div><h1>Settings</h1><p className="sub">Where the register is kept, and the master lists every entry picks from.</p></div></header>
+      <div className="set-layout">
+        <nav className="set-nav" aria-label="Settings sections">
+          {SECS.map(([k, l, ic, g], i) => <div key={k}>
+            {g !== SECS[i - 1]?.[3] && <div className="set-nav-g">{g}</div>}
+            <button className={sec === k ? 'active' : ''} aria-current={sec === k ? 'page' : undefined} onClick={() => tab(k)}><Ic n={ic} /><span>{l}</span></button>
+          </div>)}
+        </nav>
+      <div key={sec} className={`set-pane ${dir.current > 0 ? 'from-r' : 'from-l'}`}>
+        {sec === 'data' ? <Backup reload={reload} /> : <>
+        <div className="set-h"><h2>{label}</h2><p className="sub">Items in use can't be removed, so old entries stay readable.</p></div>
         <form onSubmit={add} className="card set-add">
           <div className="field" style={{ flex: '1 1 220px' }}><label htmlFor="setName">Add to {label.toLowerCase()}</label>
             <input id="setName" placeholder="Name" value={name} onChange={(e) => { setName(e.target.value); setMsg(undefined) }} /></div>
@@ -97,6 +112,8 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
             <div key={it.id} className="row set-row"><span className="r-loc">{it.name}</span>{it.extra && <span className="num set-extra">{it.extra}</span>}{err(it.id)}{rm(it.id, it.name)}</div>
           ))}</div></section>
         ) : <div className="card"><Empty title={`No ${label.toLowerCase()} yet`} body="Add the first one above." /></div>}
+        </>}
+      </div>
       </div>
     </div>
   )
@@ -135,12 +152,12 @@ function Backup({ reload }: { reload: () => void }) {
           <span className="stat-l">Register is stored at</span>
           <code className="sb-path num" title={info?.dir}>{info?.dir ?? '…'}</code>
           <span className="sub">{info ? `Register ${mb(info.db_bytes)} · ${info.files} attachment${info.files === 1 ? '' : 's'} (${mb(info.files_bytes)})` : ' '}</span>
-          <div><button className="btn sm" onClick={() => window.api.showData('data')}><Ic n="layers" />Show folder</button></div>
+          <div><button className="btn sm" onClick={() => window.api.showData('data')}><Ic n="folder" />Show folder</button></div>
         </div>
         <div className="sb-cell">
           <span className="stat-l">Last backup</span>
           {lb ? <><span className="sb-when">{when(lb.at)}</span><code className="sb-path num" title={lb.to}>{lb.to}</code>
-            <div><button className="btn sm" onClick={() => window.api.showData('backup')}><Ic n="layers" />Show backup</button></div></>
+            <div><button className="btn sm" onClick={() => window.api.showData('backup')}><Ic n="folder" />Show backup</button></div></>
             : <span className="sub">No backup yet. Back up to an external drive regularly.</span>}
         </div>
       </div>
@@ -151,7 +168,7 @@ function Backup({ reload }: { reload: () => void }) {
       </ol>
       {msg && <p key={msg.text} className={`hint reveal ${msg.ok ? '' : 'err'}`} role="status" style={{ padding: '0 16px' }}>{msg.text}</p>}
       <div className="sb-act">
-        <button className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy} disabled={busy} onClick={run}><span className="g-lbl"><Ic n="download" />Back up now</span><span className="sb-spin" aria-hidden="true" /></button>
+        <button className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy} disabled={busy} onClick={run}><span className="g-lbl"><Ic n="backup" />Back up now</span><span className="sb-spin" aria-hidden="true" /></button>
         <HoldButton onConfirm={restore}>Hold to restore</HoldButton>
       </div>
     </section>
