@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Duplicate, Entry, Lists } from '../../preload'
 import { validate, today, type Draft } from '../../shared/validate'
 import { catKey, fmtDate, formationPaths, HoldButton, Ic, Seg, Select, toast } from '../ui'
+import { PickMap } from './MapView'
 
 const blank = (): Partial<Draft> => ({ date: today(), input: '', appointment_ids: [], strength_approx: false, priority: null })
 
@@ -56,6 +57,7 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
       {errors[k] && <p className="err" role="alert">{errors[k]}</p>}
     </div>
   )
+  const [mapPick, setMapPick] = useState(false)
   const pick = (k: 'location_id' | 'arm_id' | 'formation_id', items: { id: number; name: string; depth?: number }[]) => (
     <Select id={`f-${k}`} placeholder="Select…" invalid={!!errors[k]} value={d[k] == null ? '' : String(d[k])} onChange={(v) => set(k, num(v))}
       options={items.map((i) => ({ value: String(i.id), label: i.name, depth: i.depth }))} />
@@ -74,7 +76,9 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
             {field('date', 'Date *', <input id="f-date" type="date" max={today()} value={d.date ?? ''} onChange={(e) => set('date', e.target.value)} />)}
           </div>
           <div className="f-row">
-            {field('location_id', 'Location *', pick('location_id', lists.locations))}
+            {field('location_id', 'Location *', <div className="loc-pick">{pick('location_id', lists.locations)}
+              <button type="button" className="btn icon" aria-label="Pick location on map" title="Pick on map" onClick={() => setMapPick(true)}><Ic n="map" /></button></div>)}
+            {mapPick && <PickMap locs={lists.locations} value={d.location_id} onClose={() => setMapPick(false)} onPick={(id) => { set('location_id', id); setMapPick(false) }} />}
             {field('formation_id', 'Corps / Formation *', pick('formation_id', formations))}
           </div>
           <div className="f-row">
