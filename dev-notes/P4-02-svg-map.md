@@ -10,6 +10,9 @@
 5. Time slider walks the distinct entry dates; play steps one date every 450 ms.
 6. Grid and scale bar pick the smallest round km step (1…1000) that spans ≥130 / ≥50 units.
 
+7. Zoom/pan move the view box (wheel zooms about the cursor, drag pans, clamped to the map); `--z` = view width / W keeps pins, labels and strokes the same size on screen.
+8. `PickMap` (entry form) and `mapImage` (report Appx B: standalone paper-coloured SVG → data: URL) reuse the same `project()`.
+
 ## Files changed
 | File | Change |
 |---|---|

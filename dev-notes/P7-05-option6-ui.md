@@ -47,3 +47,8 @@ export function Seg<T extends string>({ items, value, onChange, sm }: { items: [
 - Folios missing: `window.HL_FIG` undefined means `hairline.js` didn't load; it hides under 1100 px width by design.
 - Remove refused: check `removeListItem` counts; covered in `tests/foundation.test.ts` (links test).
 - Dropdowns: `Select` in `ui.tsx` replaces native `<select>` (macOS menus cover the button). Fields are outlined via `--field-line`; focus darkens the border, no blue ring.
+- Multi-select: `picked` set in `Register.tsx`, X toggles the focused row, `.selbar` bulk actions; `linkSelected` (main/links.ts) adds a `manual` link row per pair.
+- Toasts: module store in `ui.tsx` (`toast(msg, [label, fn])`, `<Toasts />` in the shell). Undo for delete uses `undeleteEntry`.
+- Ctrl/Cmd K: `views/Palette.tsx`; entries come from `api.search({ text })` after 2 letters.
+- Motion: `.stagger` children get `--i` from nth-child in CSS; `fly()` in `ui.tsx` for decided links; profile title shares a view-transition name with the clicked place.
+- Backup card at the top of Settings; restore is hold-to-confirm.
