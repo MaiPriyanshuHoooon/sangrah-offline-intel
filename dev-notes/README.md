@@ -9,3 +9,4 @@
 | P5-02 | Profile pages | `src/main/insight.ts`, `src/main/entries.ts`, `src/main/links.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P5-02-profiles.md](P5-02-profiles.md) |
 | P5-03 | Timeline view | `src/main/insight.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P5-03-timeline.md](P5-03-timeline.md) |
 | P6-01 | Report builder + A4 preview (service writing format) | `src/main/reports.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P6-01-report-builder.md](P6-01-report-builder.md) |
+| P6-02 | PDF via printToPDF with classification header/footer | `src/main/reports.ts`, `src/main/index.ts`, `src/preload/index.ts` | [P6-02-pdf.md](P6-02-pdf.md) |
