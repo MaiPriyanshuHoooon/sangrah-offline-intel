@@ -866,3 +866,4 @@ svg.map .pins .pin-ring,svg.map .pins .pin-dot{transform-box:fill-box;transform-
 .set-backup h2{font-size:14px;font-weight:650}
 .set-backup .sb-act{display:flex;gap:8px;flex-wrap:wrap}
 .hint.err{color:var(--danger,#c2410c)}
+.rep-picks{height:auto;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}

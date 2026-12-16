@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { AuthState, Lists } from '../preload'
 import { PW_RULES, strongPassword } from '../shared/validate'
-import { Ic, Folios, Skeleton, Toasts } from './ui'
+import { Ic, Folios, Skeleton, Toasts, toast } from './ui'
 import EntryForm from './views/EntryForm'
 import Register from './views/Register'
 import Audit from './views/Audit'
@@ -194,6 +194,8 @@ function Shell() {
   const show = (id: number) => { select(id); setQ(''); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })); go('search') }
   const [prof, setProf] = useState<{ kind: ProfileKind; id: number; name?: string }>()
   const [scope, setScope] = useState<Scope>()
+  const [picks, setPicks] = useState<number[]>()
+  const toReport = (ids: number[]) => { setPicks(ids); toast(`${ids.length} ${ids.length > 1 ? 'entries' : 'entry'} added to the report.`, ['Open report', () => go('report')]) }
   // The clicked name morphs into the profile title (shared-element view transition).
   const toProfile = (kind: ProfileKind, id: number, name?: string, el?: HTMLElement) => {
     const run = () => flushSync(() => { setProf({ kind, id, name }); go('profile') })
@@ -204,13 +206,13 @@ function Shell() {
   }
   const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} />
-      : view === 'search' ? <Register lists={lists} text={q} focus={focus} onOpen={open} onSelect={select} onNew={() => go('entry')} />
+      : view === 'search' ? <Register lists={lists} text={q} focus={focus} onOpen={open} onSelect={select} onNew={() => go('entry')} onReport={toReport} />
         : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={select} onPick={(id) => (sel === id && insp ? show(id) : select(id))} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
         : view === 'audit' ? <Audit onShow={show} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
             : view === 'map' ? <MapView lists={lists} onSelect={select} />
-              : view === 'profile' ? <Profile lists={lists} start={prof} onSelect={select} onOpen={open} onNew={() => go('entry')} onReport={(kind, id, name) => { setScope({ kind, id, name }); go('report') }} />
-                : <Report lists={lists} scope={scope} />
+              : view === 'profile' ? <Profile lists={lists} start={prof} onSelect={select} onOpen={open} onNew={() => go('entry')} onReport={(kind, id, name) => { setScope({ kind, id, name }); setPicks(undefined); go('report') }} />
+                : <Report lists={lists} scope={scope} ids={picks} onClearIds={() => setPicks(undefined)} />
 
   return (
     <div className={`hy ${collapsed ? 'side-collapsed' : ''} ${insp ? '' : 'insp-off'}`}>

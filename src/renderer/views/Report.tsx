@@ -11,7 +11,7 @@ const DEF = { cls: 'RESTRICTED', template: 'intsum' as ReportOpts['template'], f
   name: '', rank: '', appt: 'GSO 2 (Int)', for: 'for GOC', parts: { summary: true, table: true, cats: true, timeline: false } as Record<Parts, boolean> }
 const saved = () => { try { return { ...DEF, ...JSON.parse(localStorage.rep ?? '{}') } } catch { return DEF } }
 
-export default function Report({ lists, scope: start }: { lists: Lists; scope?: Scope }) {
+export default function Report({ lists, scope: start, ids, onClearIds }: { lists: Lists; scope?: Scope; ids?: number[]; onClearIds?: () => void }) {
   const [r, setR] = useState(saved)
   const [scope, setScope] = useState(start ? `${start.kind}:${start.id}` : '')
   const [from, setFrom] = useState(() => new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10))
@@ -33,7 +33,7 @@ export default function Report({ lists, scope: start }: { lists: Lists; scope?: 
     const [k, id] = scope.split(':')
     return {
       template: r.template, classification: r.cls, scope: scopes.find((s) => s.value === scope)?.label ?? 'All inputs', from, to,
-      filter: k ? { [`${k}_id`]: Number(id) } : undefined, file_no: r.file_no,
+      filter: k ? { [`${k}_id`]: Number(id) } : undefined, ids: ids?.length ? ids : undefined, file_no: r.file_no,
       header: { tele: r.tele || undefined, lines: r.hq.split('\n').filter(Boolean) }, addressees: r.to_addr.split('\n').filter(Boolean),
       parts: r.parts, signatory: { name: r.name, rank: r.rank, appt: r.appt, for: r.for || undefined }, distr: ['Int Sec (Office copy)']
     }
@@ -48,7 +48,7 @@ export default function Report({ lists, scope: start }: { lists: Lists; scope?: 
     setHtml(h); setBusy(false)
     if (b && slow) { b.style.width = `${w}px`; setTimeout(() => { b.style.width = '' }, 460) }
   }
-  useEffect(() => { generate() }, [])
+  useEffect(() => { generate() }, [ids])
   const out = async (kind: 'pdf' | 'xlsx') => {
     const ok = kind === 'pdf' ? await window.api.savePdf(opts()) : await window.api.saveExcel(opts())
     setMsg(undefined); if (ok) toast(`Report saved as ${kind === 'pdf' ? 'PDF' : 'Excel'}.`)
@@ -81,6 +81,7 @@ export default function Report({ lists, scope: start }: { lists: Lists; scope?: 
             {field('rRank', 'Rank', <input id="rRank" value={r.rank} placeholder="Maj" onChange={(e) => set('rank', e.target.value)} />)}
             {field('rAppt', 'Appointment', <input id="rAppt" value={r.appt} onChange={(e) => set('appt', e.target.value)} />)}
           </div>
+          {!!ids?.length && <p className="tag rep-picks">{ids.length} selected {ids.length > 1 ? 'entries' : 'entry'} from search are in this report.<button type="button" className="lnk" onClick={onClearIds}>Use scope instead</button></p>}
           <div className="rep-actions">
             <button ref={gen} type="submit" className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy}><span className="g-lbl">Generate</span><span className="sb-spin" aria-hidden="true" /></button>
             <button type="button" className="btn" onClick={() => out('pdf')}><Ic n="download" />PDF</button>
