@@ -158,7 +158,7 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
     // Native listener: React's onWheel is passive, so it can't stop Chromium's own pinch zoom.
     const w = (e: WheelEvent) => { if (!e.ctrlKey) return; e.preventDefault(); zoomAt(Math.exp(e.deltaY * 0.01), ...toSvg(e.clientX, e.clientY)) }
     s.addEventListener('wheel', w, { passive: false }); return () => s.removeEventListener('wheel', w)
-  }, [all, p])
+  }, [all, p, tiles]) // tiles changes the zoom cap
   const drag = useRef<{ x: number; y: number; vb: number[]; moved: boolean } | null>(null), moved = useRef(false)
   const down = (e: React.PointerEvent) => { if (tool || (e.target as Element).closest('.pin')) return; drag.current = { x: e.clientX, y: e.clientY, vb, moved: false } }
   const move = (e: React.PointerEvent) => {
@@ -251,11 +251,11 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
             <g className="tool">{shape}{pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4 * z} />)}</g>
           </svg>
         </div>
-        <div className="map-time">
+      </section>
+      <section className="card map-time" aria-label="Time slider">
           <button className="btn sm icon" aria-label={playing ? 'Pause time slider' : 'Play time slider'} onClick={() => { if (!playing && day >= days.length - 1) setDay(0); setPlaying(!playing) }}><Ic n={playing ? 'pause' : 'play'} /></button>
           <input type="range" min={0} max={Math.max(0, days.length - 1)} value={day} onChange={(e) => { setPlaying(false); setDay(+e.target.value) }} aria-label="Show entries up to date" />
           <span className="num">{days.length ? `Up to ${fmtDate(upTo).slice(0, 6)}` : 'No entries'}</span>
-        </div>
       </section>
     </div>
   )
