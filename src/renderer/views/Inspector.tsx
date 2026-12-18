@@ -22,8 +22,6 @@ export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, on
   }
 
   const tools = <>
-    <button className="btn sm icon ghost insp-up" aria-label="Previous entry" title="Previous entry" onClick={() => onStep(-1)}><Ic n="chevron" /></button>
-    <button className="btn sm icon ghost insp-down" aria-label="Next entry" title="Next entry" onClick={() => onStep(1)}><Ic n="chevron" /></button>
     <button className={`btn sm icon ghost ${dock ? 'on' : ''}`} aria-pressed={dock} title={dock ? 'Float over the page' : 'Keep open beside the page'} aria-label={dock ? 'Float over the page' : 'Keep open beside the page'} onClick={onDock}><Ic n="dock" /></button>
     <button className="btn sm icon ghost" aria-label="Close details" title="Close" onClick={onClose}><Ic n="x" /></button>
   </>
@@ -31,10 +29,8 @@ export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, on
   const other = (l: LinkPair) => (l.a.id === e.id ? l.b : l.a)
   return (
     <div className="insp-in reveal">
-      <div className="insp-h"><button className="btn sm" onClick={() => onEdit(e.id)}>Edit</button>
-        <button className="btn sm danger" onClick={async () => { await window.api.deleteEntry(e.id); onClose(); dispatchEvent(new Event('links'))
-          toast(`${e.sno} deleted.`, ['Undo', async () => { await window.api.undeleteEntry(e.id); dispatchEvent(new Event('links')) }]) }}>Delete</button>{tools}</div>
-      <h2 className="num insp-id">{e.sno}</h2>
+      {/* S No is the heading; panel controls sit beside it */}
+      <div className="insp-h"><h2 className="num insp-id">{e.sno}</h2>{tools}</div>
       <div className="pop-meta"><span className="badge">{e.category}</span>{e.priority && <span className="badge">{e.priority}</span>}</div>
       <p className="insp-text">{e.input}</p>
       <dl className="insp-dl">
@@ -68,6 +64,14 @@ export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, on
           <p className="insp-none">{l.why}</p>
         </div>
       )) : <p className="insp-none">No confirmed or rejected links for this entry yet.</p>}
+      <div className="insp-foot">
+        <button className="btn sm" onClick={() => onEdit(e.id)}>Edit</button>
+        <button className="btn sm danger" onClick={async () => { await window.api.deleteEntry(e.id); onClose(); dispatchEvent(new Event('links'))
+          toast(`${e.sno} deleted.`, ['Undo', async () => { await window.api.undeleteEntry(e.id); dispatchEvent(new Event('links')) }]) }}>Delete</button>
+        <span className="spacer" />
+        <button className="btn sm icon ghost insp-up" aria-label="Previous entry" title="Previous entry" onClick={() => onStep(-1)}><Ic n="chevron" /></button>
+        <button className="btn sm icon ghost insp-down" aria-label="Next entry" title="Next entry" onClick={() => onStep(1)}><Ic n="chevron" /></button>
+      </div>
     </div>
   )
 }
