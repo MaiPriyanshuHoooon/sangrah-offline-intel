@@ -288,7 +288,7 @@ function Shell() {
         { g: 'Actions', t: 'Back up now', ic: 'download', run: () => go('settings') },
         { g: 'Actions', t: 'Log out', ic: 'lock', run: () => window.api.lock() }
       ]} />}
-      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onShow={show} onEdit={open} dock={docked} onDock={flipDock} onStep={step} onClose={() => setInsp(false)} />}</aside>
+      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onShow={show} onEdit={(id) => { setInsp(false); open(id) }} dock={docked} onDock={flipDock} onStep={step} onClose={() => setInsp(false)} />}</aside>
     </div>
   )
 }
