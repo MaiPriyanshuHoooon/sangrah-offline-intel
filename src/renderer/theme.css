@@ -1012,3 +1012,10 @@ svg.map .clu-n{font:700 8.5px var(--font-mono);fill:var(--ink);text-anchor:middl
 svg.map .clu:hover .clu-bg,svg.map .clu:focus-visible .clu-bg{stroke:var(--accent);stroke-width:2}
 svg.map .clu:focus{outline:none}
 svg.map.mode-heat .clu{opacity:.35}
+/* profile map: while one entry is hovered or picked, the rest fade out */
+svg.map.focusing .pin:not(.hi){opacity:.12}
+svg.map.focusing .heats{opacity:.25}
+.tl li.on{background:color-mix(in oklch,var(--accent) 12%,transparent);box-shadow:inset 3px 0 0 var(--accent)}
+.rows .row.sel{background:color-mix(in oklch,var(--accent) 12%,transparent)}
+/* floating details panel would cover the profile map: the profile makes room instead */
+.hy.insp-float .view-inner:has(.prof-grid){margin-right:340px;transition:margin .28s var(--ease-out)}

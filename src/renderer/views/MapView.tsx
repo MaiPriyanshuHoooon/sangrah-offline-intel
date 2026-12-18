@@ -102,12 +102,14 @@ function Cluster({ x, y, es, z, onClick }: { x: number; y: number; es: Entry[]; 
 }
 
 // Small read-only map on real tiles, centred on one location when given; `hi` lifts one entry's pin.
-export function MiniMap({ locs, entries, focus, hi, onPick }: { locs: Loc[]; entries: Entry[]; focus?: number; hi?: number; onPick?: (id: number) => void }) {
+export function MiniMap({ locs, entries, focus, hi, sel, onPick }: { locs: Loc[]; entries: Entry[]; focus?: number; hi?: number; sel?: number; onPick?: (id: number) => void }) {
   const p = useProjection(locs), ref = useRef<SVGSVGElement>(null)
   const [pack, setPack] = useState<string | null>(null), [tiles, setTiles] = useState(false)
   useEffect(() => { window.api.mapPack().then(setPack) }, [])
-  const c = focus != null ? p?.at.get(focus) : undefined
-  const box = c ? [Math.max(0, Math.min(W - 420, c[0] - 210)), Math.max(0, Math.min(H - 252, c[1] - 126)), 420, 252] : [0, 0, W, H], vb = box.join(' ')
+  // a picked entry wins: zoom close to its place; else the profile's place; else everything
+  const selLoc = sel != null ? entries.find((e) => e.id === sel)?.location_id : undefined
+  const c = selLoc != null ? p?.at.get(selLoc) : focus != null ? p?.at.get(focus) : undefined, bw = selLoc != null ? W / 24 : 420
+  const box = c ? [Math.max(0, Math.min(W - bw, c[0] - bw / 2)), Math.max(0, Math.min(H - (bw * H) / W, c[1] - (bw * H) / W / 2)), bw, (bw * H) / W] : [0, 0, W, H], vb = box.join(' ')
   // viewBox is driven here, not by React, so a re-render can't cut the glide short; with tiles it jumps so both stay aligned
   useEffect(() => {
     const s = ref.current; if (!s) return
@@ -124,7 +126,7 @@ export function MiniMap({ locs, entries, focus, hi, onPick }: { locs: Loc[]; ent
   return (
     <div className={`map-stage mini-stage ${tiles ? 'tiled' : ''}`}>
       {pack && <Basemap pack={pack} p={p} vb={box} onReady={() => setTiles(true)} />}
-      <svg ref={ref} className="map mini minimap" role="img" aria-label="Map extract" style={{ ['--z' as string]: z }}>
+      <svg ref={ref} className={`map mini minimap ${hi != null ? 'focusing' : ''}`} role="img" aria-label="Map extract" style={{ ['--z' as string]: z }}>
         <Base p={p} show={new Set(entries.map((e) => e.location_id!))} /><g className="heats">{heat(p, entries)}</g>
         <g className="pins">{pinXY(p, entries, z).map(({ e, x, y }) => <g key={e.id} className={`pin ${e.id === hi ? 'hi' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x} ${y}) scale(${z})`} onClick={() => onPick?.(e.id)}><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>)}</g>
       </svg>
