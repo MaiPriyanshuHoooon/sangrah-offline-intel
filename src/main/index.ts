@@ -6,7 +6,7 @@ import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, dataInfo, restore } from './backup.ts'
 import { addDemo } from './demo.ts'
 import { registerMapScheme, handleMap, packName, hasContext } from './mappack.ts'
-import { isFirstRun, setPassword, verifyPassword, lastLogin, hasRecovery, makeRecovery, recover } from './auth.ts'
+import { isFirstRun, setPassword, verifyPassword, lastLogin, hasRecovery, makeRecovery, recover, changePassword } from './auth.ts'
 import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, undeleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
 import { reportData, reportHtml, pdfOptions, excelBuffer, type ReportOpts } from './reports.ts'
@@ -81,6 +81,14 @@ ipcMain.handle('auth:recover', (_e, code: string, pw: string) => {
 })
 ipcMain.handle('auth:newRecovery', () => { const d = need(); const code = makeRecovery(AUTH, dkey!); audit(d, 'recovery_key'); return code })
 
+ipcMain.handle('auth:change', (_e, oldPw: string, pw: string) => {
+  const d = need()
+  if (typeof oldPw !== 'string' || typeof pw !== 'string') return { ok: false, error: 'Fill in both passwords.' }
+  if (!strongPassword(pw)) return { ok: false, error: 'The new password does not meet all the rules.' }
+  if (!changePassword(AUTH, oldPw, pw)) return { ok: false, error: 'The current password is wrong.' }
+  audit(d, 'password_change')
+  return { ok: true }
+})
 ipcMain.handle('auth:lock', () => lock('manual'))
 
 // Every data handler needs an unlocked DB.

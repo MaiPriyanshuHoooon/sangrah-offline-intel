@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { setPassword, verifyPassword, makeRecovery, recover, hasRecovery } from '../src/main/auth.ts'
+import { setPassword, verifyPassword, makeRecovery, recover, hasRecovery, changePassword } from '../src/main/auth.ts'
 import { openDb, audit, listAudit } from '../src/main/db.ts'
 import { strongPassword } from '../src/shared/validate.ts'
 
@@ -22,6 +22,8 @@ test('password, encrypted DB and append-only audit', () => {
   assert.equal(recover(authFile, 'ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ', 'New pass 1!'), null)
   assert.equal(recover(authFile, code.toLowerCase().replace(/-/g, ' '), 'New pass 1!'), key)
   assert.deepEqual([verifyPassword(authFile, 'correct horse'), verifyPassword(authFile, 'New pass 1!')], [null, key])
+  // change password: needs the current one, keeps the DB key
+  assert.deepEqual([changePassword(authFile, 'wrong', 'Other pw 2!'), changePassword(authFile, 'New pass 1!', 'Other pw 2!'), verifyPassword(authFile, 'Other pw 2!')], [false, true, key])
 
   const db = openDb(dbFile, key)
   audit(db, 'login'); audit(db, 'entry_add', 'entry', 9, { sno: 'x' })

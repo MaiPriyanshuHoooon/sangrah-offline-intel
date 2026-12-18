@@ -24,6 +24,7 @@ const api = {
   authState: () => ipcRenderer.invoke('auth:state') as Promise<AuthState>,
   unlock: (pw: string) => ipcRenderer.invoke('auth:unlock', pw) as Promise<{ ok: boolean; error?: string; recovery?: string }>,
   recover: (code: string, pw: string) => ipcRenderer.invoke('auth:recover', code, pw) as Promise<{ ok: boolean; error?: string }>,
+  changePassword: (oldPw: string, pw: string) => ipcRenderer.invoke('auth:change', oldPw, pw) as Promise<{ ok: boolean; error?: string }>,
   newRecovery: () => ipcRenderer.invoke('auth:newRecovery') as Promise<string>,
   lock: () => ipcRenderer.invoke('auth:lock'),
   onLocked: (fn: () => void) => { ipcRenderer.on('locked', fn) },

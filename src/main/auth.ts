@@ -63,3 +63,11 @@ export function recover(file: string, code: string, newPw: string): string | nul
   write(file, { ...seal(newPw, key, a).a, lastLogin: new Date().toISOString() })
   return key.toString('hex')
 }
+
+// Change password: the old one must open the DB key, which is then sealed under the new one (recovery key keeps working).
+export function changePassword(file: string, oldPw: string, newPw: string): boolean {
+  const key = verifyPassword(file, oldPw)
+  if (!key) return false
+  write(file, seal(newPw, Buffer.from(key, 'hex'), read(file)).a)
+  return true
+}

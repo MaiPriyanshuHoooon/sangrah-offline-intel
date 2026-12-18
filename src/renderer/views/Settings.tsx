@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lists } from '../../preload'
+import { PW_RULES, strongPassword } from '../../shared/validate'
 import { Empty, HoldButton, Ic, RecoveryKey, fmtDate, toast } from '../ui'
 
 type Kind = 'formation' | 'location' | 'arm' | 'category' | 'appointment'
@@ -10,7 +11,7 @@ const KINDS: [Kind, string, keyof Lists][] = [
 type Sec = 'data' | 'security' | Kind
 // Left-hand settings nav: [id, label, icon, group]
 const SECS: [Sec, string, string, string][] = [
-  ['data', 'Data and backup', 'backup', 'Register'], ['security', 'Password recovery', 'shield', 'Register'],
+  ['data', 'Data and backup', 'backup', 'Register'], ['security', 'Password', 'shield', 'Register'],
   ['formation', 'Formations', 'layers', 'Master lists'], ['location', 'Locations', 'pin', 'Master lists'], ['arm', 'Regt / Arms', 'shield', 'Master lists'],
   ['category', 'Categories', 'tag', 'Master lists'], ['appointment', 'Appointments', 'user', 'Master lists']
 ]
@@ -106,7 +107,7 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
           </div>)}
         </nav>
       <div key={sec} className={`set-pane ${dir.current > 0 ? 'from-r' : 'from-l'}`}>
-        {sec === 'data' ? <Backup reload={reload} /> : sec === 'security' ? <Recovery /> : <>
+        {sec === 'data' ? <Backup reload={reload} /> : sec === 'security' ? <div style={{ display: 'grid', gap: 12 }}><ChangePassword /><Recovery /></div> : <>
         <div className="set-h"><h2>{label}</h2><p className="sub">Items in use can't be removed, so old entries stay readable.</p></div>
         {kind !== 'formation' && <form onSubmit={add} className="card set-add">
           <div className="field" style={{ flex: '1 1 220px' }}><label htmlFor="setName">Add to {label.toLowerCase()}</label>
@@ -215,5 +216,31 @@ function Recovery() {
       </div>
       {!code && <div className="sb-act">{has ? <HoldButton onConfirm={make}>Hold to make a new key</HoldButton> : <button className="btn primary" onClick={make}><Ic n="shield" />Make recovery key</button>}</div>}
     </section>
+  )
+}
+
+// Change password: current one first; the data, backups and recovery key all keep working.
+function ChangePassword() {
+  const [old, setOld] = useState(''), [pw, setPw] = useState(''), [pw2, setPw2] = useState('')
+  const [msg, setMsg] = useState<{ ok: boolean; text: string }>()
+  const ok = strongPassword(pw) && pw === pw2 && !!old
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const r = await window.api.changePassword(old, pw)
+    if (r.ok) { setOld(''); setPw(''); setPw2(''); setMsg(undefined); toast('Password changed.') } else setMsg({ ok: false, text: r.error ?? 'Could not change it.' })
+  }
+  const tick = (k: string, met: boolean, t: string) => <li key={k} className={met ? 'met' : ''}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path pathLength={1} d="M5 8.2l2 2 4-4.4" /></svg><span>{t}</span></li>
+  return (
+    <form className="card set-backup" onSubmit={save}>
+      <header className="card-h"><h2>Change password</h2></header>
+      <div className="chpw">
+        <div className="field"><label htmlFor="pwOld">Current password</label><input id="pwOld" type="password" autoComplete="current-password" value={old} onChange={(e) => { setOld(e.target.value); setMsg(undefined) }} /></div>
+        <div className="field"><label htmlFor="pwNew">New password</label><input id="pwNew" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
+        <div className="field"><label htmlFor="pwNew2">Confirm new password</label><input id="pwNew2" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></div>
+        <ul className="pw-rules" aria-label="Password rules">{PW_RULES.map(([k, t, f]) => tick(k, f(pw), t))}{tick('match', !!pw && pw === pw2, 'Both passwords match')}</ul>
+      </div>
+      {msg && <p className="hint err reveal" role="alert" style={{ padding: '0 16px' }}>{msg.text}</p>}
+      <div className="sb-act"><button className="btn primary" disabled={!ok}><Ic n="shield" />Change password</button></div>
+    </form>
   )
 }

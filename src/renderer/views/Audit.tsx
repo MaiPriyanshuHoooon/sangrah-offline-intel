@@ -3,7 +3,7 @@ import type { AuditRow } from '../../preload'
 import { Empty, Ic, Seg, Skeleton, fmtDate } from '../ui'
 
 const LABEL: Record<string, string> = {
-  password_set: 'Password set', password_reset: 'Password reset with the recovery key', recovery_key: 'New recovery key made', login: 'Signed in', lock: 'Locked',
+  password_set: 'Password set', password_reset: 'Password reset with the recovery key', password_change: 'Password changed', demo: 'Demo entries added', recovery_key: 'New recovery key made', login: 'Signed in', lock: 'Locked',
   entry_add: 'Entry added', entry_edit: 'Entry edited', entry_delete: 'Entry deleted',
   attach: 'File attached', export_file: 'File copy saved', list_add: 'List item added', list_remove: 'List item removed',
   link_confirmed: 'Link confirmed', link_rejected: 'Link rejected', link_later: 'Link set for later', link_undo: 'Link decision undone',
