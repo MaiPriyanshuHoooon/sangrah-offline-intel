@@ -118,6 +118,7 @@ export const getEntry = (db: DB, id: number) => db.prepare(`${SELECT} AND e.id =
 export type Filter = {
   text?: string; from?: string; to?: string; location_id?: number; formation_id?: number
   arm_id?: number; category_id?: number; appointment_id?: number; priority?: string
+  category_ids?: number[] // any of these categories (report scope)
 }
 
 // Each word becomes a quoted prefix term, so typed text can never break FTS5 syntax.
@@ -135,6 +136,7 @@ export function filterSql(f: Filter) {
   // A formation matches itself and everything under it.
   if (f.formation_id) add(`e.formation_id IN (WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT x.id FROM formation x JOIN sub ON x.parent_id = sub.id) SELECT id FROM sub)`, f.formation_id)
   if (f.appointment_id) add('e.id IN (SELECT entry_id FROM entry_appointment WHERE appointment_id = ?)', f.appointment_id)
+  if (f.category_ids?.length) add('e.category_id IN (SELECT value FROM json_each(?))', JSON.stringify(f.category_ids))
   return { sql: w.map((x) => ` AND ${x}`).join(''), args: a, q }
 }
 
