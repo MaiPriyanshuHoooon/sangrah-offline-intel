@@ -227,7 +227,7 @@ function Shell() {
   const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} reload={reload} />
       : view === 'search' ? <Register lists={lists} text={q} focus={focus} onOpen={open} onSelect={select} onNew={() => go('entry')} onReport={toReport} />
-        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={select} onPick={(id) => (sel === id && insp ? show(id) : select(id))} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} q={q} />
+        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={select} onPick={select} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} q={q} />
         : view === 'audit' ? <Audit onShow={show} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
             : view === 'map' ? <MapView lists={lists} onSelect={select} reload={reload} />
@@ -280,7 +280,7 @@ function Shell() {
         { g: 'Actions', t: 'Back up now', ic: 'download', run: () => go('settings') },
         { g: 'Actions', t: 'Log out', ic: 'lock', run: () => window.api.lock() }
       ]} />}
-      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onShow={show} dock={dock} onDock={flipDock} onClose={() => setInsp(false)} />}</aside>
+      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onShow={show} onEdit={open} dock={dock} onDock={flipDock} onClose={() => setInsp(false)} />}</aside>
     </div>
   )
 }

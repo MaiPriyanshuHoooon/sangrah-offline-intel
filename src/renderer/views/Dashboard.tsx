@@ -41,8 +41,9 @@ function Links({ onSelect, refresh, only }: { onSelect: (id: number) => void; re
       <p className="lk-explain">A link marks two entries that may describe the same activity, unit or person. Confirm to join them in the record; reject if unrelated.</p>
       {tab === 'review' ? (
         <div className="lk6-list stagger">{keep(rev).length ? keep(rev).map((l) => (
-          <div key={`${l.a.id}-${l.b.id}`} className="lk6" tabIndex={0} role="button" aria-label={`Link ${l.a.sno} and ${l.b.sno}`} onClick={() => onSelect(l.a.id)}>
-            <div className="lk6-pair"><span className="num">{l.a.sno}</span><span aria-hidden="true">↔</span><span className="num">{l.b.sno}</span></div>
+          <div key={`${l.a.id}-${l.b.id}`} className="lk6">
+            {/* each S No opens that entry's details; the card itself does nothing on click */}
+            <div className="lk6-pair"><button className="lnk num" onClick={() => onSelect(l.a.id)}>{l.a.sno}</button><span aria-hidden="true">↔</span><button className="lnk num" onClick={() => onSelect(l.b.id)}>{l.b.sno}</button></div>
             <p className="lk6-why">{why(l)}</p>
             <div className="lk6-t"><span><span className="num">{l.a.sno}</span> {l.a.input}</span><span><span className="num">{l.b.sno}</span> {l.b.input}</span></div>
             <div className="lk-act" onClick={(e) => e.stopPropagation()}>

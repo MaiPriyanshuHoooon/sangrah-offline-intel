@@ -5,7 +5,7 @@ import { mgrs } from '../../shared/mgrs'
 import { gradingText } from '../../shared/validate'
 
 // Right panel: the selected entry, links waiting for a decision, and decided links.
-export default function Inspector({ id, onShow, dock, onDock, onClose }: { id?: number; onShow: (id: number) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
+export default function Inspector({ id, onShow, onEdit, dock, onDock, onClose }: { id?: number; onShow: (id: number) => void; onEdit: (id: number) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
   const [e, setE] = useState<Entry>()
   const [links, setLinks] = useState<LinkPair[]>([]), [open, setOpen] = useState<LinkPair[]>([])
   const load = () => {
@@ -29,7 +29,7 @@ export default function Inspector({ id, onShow, dock, onDock, onClose }: { id?: 
   const other = (l: LinkPair) => (l.a.id === e.id ? l.b : l.a)
   return (
     <div className="insp-in reveal">
-      <div className="insp-h"><p className="eyebrow">Selected entry</p>{tools}</div>
+      <div className="insp-h"><p className="eyebrow">Selected entry</p><button className="btn sm" onClick={() => onEdit(e.id)}>Edit</button>{tools}</div>
       <h2 className="num insp-id">{e.sno}</h2>
       <div className="pop-meta"><span className="badge">{e.category}</span>{e.priority && <span className="badge">{e.priority}</span>}</div>
       <p className="insp-text">{e.input}</p>
