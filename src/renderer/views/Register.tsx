@@ -88,12 +88,12 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
         ))}
         <span className="fb-grp"><span className="meta">Group by</span>
           <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} /></span>
+        <span className="fb-order"><Seg sm value={order} onChange={setOrder} items={[['new', 'Newest first'], ['most', 'Most entries']]} /></span>
       </div>
 
-      {/* count on the left, order on the right, just above the entries */}
+      {/* count just above the entries */}
       {!!rows?.length && <div className="res-line">
         <span className="meta"><span className="num">{rows.length}</span> {active || text ? 'matching ' : ''}{rows.length === 1 ? 'entry' : 'entries'}{group !== 'none' && <> in <span className="num">{groups.length}</span> {GROUP_NOUN[group]}{groups.length === 1 ? '' : 's'}</>}</span>
-        <Seg sm value={order} onChange={setOrder} items={[['new', 'Newest first'], ['most', 'Most entries']]} />
       </div>}
 
       {!rows ? <Skeleton rows={6} />
