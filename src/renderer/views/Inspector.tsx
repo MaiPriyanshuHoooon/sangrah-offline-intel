@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { Entry, LinkPair } from '../../preload'
-import { fmtDate } from '../ui'
+import { Ic, fmtDate } from '../ui'
 
 // Right panel: the selected entry and its decided links.
-export default function Inspector({ id, onOpen }: { id?: number; onOpen: (id: number) => void }) {
+export default function Inspector({ id, onOpen, dock, onDock, onClose }: { id?: number; onOpen: (id: number) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
   const [e, setE] = useState<Entry>()
   const [links, setLinks] = useState<LinkPair[]>([])
   useEffect(() => {
@@ -12,11 +12,15 @@ export default function Inspector({ id, onOpen }: { id?: number; onOpen: (id: nu
     window.api.links({ entry_id: id, decided: true }).then(setLinks)
   }, [id])
 
-  if (!e) return <div className="insp-in"><div className="insp-h"><p className="eyebrow">Inspector</p></div><p className="insp-none">Select an entry to see its details and links here.</p></div>
+  const tools = <>
+    <button className={`btn sm icon ghost ${dock ? 'on' : ''}`} aria-pressed={dock} title={dock ? 'Float over the page' : 'Keep open beside the page'} aria-label={dock ? 'Float over the page' : 'Keep open beside the page'} onClick={onDock}><Ic n="dock" /></button>
+    <button className="btn sm icon ghost" aria-label="Close details" title="Close" onClick={onClose}><Ic n="x" /></button>
+  </>
+  if (!e) return <div className="insp-in"><div className="insp-h"><p className="eyebrow">Inspector</p>{tools}</div><p className="insp-none">Select an entry to see its details and links here.</p></div>
   const other = (l: LinkPair) => (l.a.id === e.id ? l.b : l.a)
   return (
     <div className="insp-in reveal">
-      <div className="insp-h"><p className="eyebrow">Selected entry</p></div>
+      <div className="insp-h"><p className="eyebrow">Selected entry</p>{tools}</div>
       <h2 className="num insp-id">{e.sno}</h2>
       <div className="pop-meta"><span className="badge">{e.category}</span>{e.priority && <span className="badge">{e.priority}</span>}</div>
       <p className="insp-text">{e.input}</p>

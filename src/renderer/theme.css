@@ -954,3 +954,10 @@ svg.map .pin.hi .pin-ring{stroke-width:3;r:9}
 .tl li.hi{background:var(--hover);border-radius:6px}
 .chpw{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 12px;padding:0 16px}
 .chpw .pw-rules{grid-column:1/-1}
+
+/* Details panel floating over the page (default); docked it keeps its own column */
+.hy.insp-float{--iw:0px}
+.hy.insp-float .insp{position:fixed;top:48px;right:0;bottom:28px;width:340px;z-index:40;box-shadow:var(--shadow-pop);animation:insp-in .28s var(--ease-out) both}
+@keyframes insp-in{from{transform:translateX(24px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.hy.insp-float .insp{animation:none}}
+.insp-h .btn.on{color:var(--accent-text,var(--accent));background:var(--accent-soft)}
