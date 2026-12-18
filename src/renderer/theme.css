@@ -1087,3 +1087,5 @@ div.insp-links+div.insp-links{border-top:1px solid var(--line)}
 .vh-dates{display:flex;align-items:center;gap:8px}.view-inner>.fbar{padding:0;margin:var(--s4) 0 var(--s3)}
 .fbar .fb-order{margin-left:auto} /* order sits at the right end of the filter line */
 .tbtn.insp-tg{border-radius:999px}
+.insp-up .ic{transform:rotate(-90deg)}.insp-down .ic{transform:rotate(90deg)}
+.insp-h .insp-up{margin-left:auto}

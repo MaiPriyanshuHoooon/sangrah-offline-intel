@@ -107,7 +107,7 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
               <header className="grp-h"><GroupCheck ids={es.map((r) => r.id)} picked={picked} flip={flip} label={k} /><span className="ent-name">{k}</span><span className="card-meta"><span className="num">{es.length}</span> entries</span></header>
               <div className="rows">{es.map((r) => (
                 <div key={r.id} data-id={r.id} className={`row ${cur === r.id ? 'cur' : ''} ${flash === r.id ? 'flash' : ''} ${picked.has(r.id) ? 'selected' : ''}`} tabIndex={0}
-                  onClick={(e) => blankClick(e) && select(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
+                  onClick={(e) => blankClick(e) && select(r.id)} onFocus={() => setCur(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
                   <label className="ck" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.sno}`} checked={picked.has(r.id)} onChange={(e) => flip([r.id], e.target.checked)} /></label>
                   <span className="r-id num"><Hl s={r.sno} q={text} /></span><span className="r-date num">{fmtDate(r.date).slice(0, 6)}</span>
                   <span className="r-loc"><span className="ent-name"><Hl s={r.location} q={text} /></span></span><span className="r-form"><Hl s={r.formation} q={text} /></span>

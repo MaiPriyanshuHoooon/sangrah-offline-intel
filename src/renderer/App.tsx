@@ -164,10 +164,15 @@ function Shell() {
   const [insp, setInsp] = useState(false) // details panel starts closed every session
   // By default the details panel floats over the page; docked, it takes its own column and the page makes room.
   const [dock, setDock] = useState(localStorage.insp === 'dock')
-  // Dashboard has its own setting: it always starts floating over the cards; the dock button makes it take space there
-  const [dashDock, setDashDock] = useState(false)
-  const docked = view === 'dashboard' ? dashDock : dock
-  const flipDock = () => { if (view === 'dashboard') return setDashDock(!dashDock); localStorage.insp = dock ? 'float' : 'dock'; setDock(!dock) }
+  // Dashboard starts floating over its cards, Search and link starts docked beside the list; other views keep the saved choice
+  const [vDock, setVDock] = useState<Partial<Record<View, boolean>>>({ dashboard: false, search: true })
+  const docked = vDock[view] ?? dock
+  const flipDock = () => { if (view in vDock) return setVDock({ ...vDock, [view]: !docked }); localStorage.insp = dock ? 'float' : 'dock'; setDock(!dock) }
+  // ↑/↓ in the details panel: move to the previous/next entry row on screen
+  const step = (d: 1 | -1) => {
+    const rows = [...document.querySelectorAll<HTMLElement>('.main .row[data-id]')], next = rows[rows.findIndex((r) => Number(r.dataset.id) === sel) + d]
+    if (next) { next.focus(); next.scrollIntoView({ block: 'nearest' }); setSel(Number(next.dataset.id)) }
+  }
   const [q, setQ] = useState('')
   const hist = useRef<View[]>([])
   const reload = () => window.api.lists().then(setLists)
@@ -283,7 +288,7 @@ function Shell() {
         { g: 'Actions', t: 'Back up now', ic: 'download', run: () => go('settings') },
         { g: 'Actions', t: 'Log out', ic: 'lock', run: () => window.api.lock() }
       ]} />}
-      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onShow={show} onEdit={open} dock={docked} onDock={flipDock} onClose={() => setInsp(false)} />}</aside>
+      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onShow={show} onEdit={open} dock={docked} onDock={flipDock} onStep={step} onClose={() => setInsp(false)} />}</aside>
     </div>
   )
 }

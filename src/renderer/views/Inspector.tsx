@@ -5,7 +5,7 @@ import { mgrs } from '../../shared/mgrs'
 import { gradingText } from '../../shared/validate'
 
 // Right panel: the selected entry, links waiting for a decision, and decided links.
-export default function Inspector({ id, onShow, onEdit, dock, onDock, onClose }: { id?: number; onShow: (id: number) => void; onEdit: (id: number) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
+export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, onClose }: { id?: number; onShow: (id: number) => void; onEdit: (id: number) => void; onStep: (d: 1 | -1) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
   const [e, setE] = useState<Entry>()
   const [links, setLinks] = useState<LinkPair[]>([]), [open, setOpen] = useState<LinkPair[]>([])
   const load = () => {
@@ -22,6 +22,8 @@ export default function Inspector({ id, onShow, onEdit, dock, onDock, onClose }:
   }
 
   const tools = <>
+    <button className="btn sm icon ghost insp-up" aria-label="Previous entry" title="Previous entry" onClick={() => onStep(-1)}><Ic n="chevron" /></button>
+    <button className="btn sm icon ghost insp-down" aria-label="Next entry" title="Next entry" onClick={() => onStep(1)}><Ic n="chevron" /></button>
     <button className={`btn sm icon ghost ${dock ? 'on' : ''}`} aria-pressed={dock} title={dock ? 'Float over the page' : 'Keep open beside the page'} aria-label={dock ? 'Float over the page' : 'Keep open beside the page'} onClick={onDock}><Ic n="dock" /></button>
     <button className="btn sm icon ghost" aria-label="Close details" title="Close" onClick={onClose}><Ic n="x" /></button>
   </>
@@ -29,7 +31,7 @@ export default function Inspector({ id, onShow, onEdit, dock, onDock, onClose }:
   const other = (l: LinkPair) => (l.a.id === e.id ? l.b : l.a)
   return (
     <div className="insp-in reveal">
-      <div className="insp-h"><p className="eyebrow">Selected entry</p><button className="btn sm" onClick={() => onEdit(e.id)}>Edit</button>
+      <div className="insp-h"><button className="btn sm" onClick={() => onEdit(e.id)}>Edit</button>
         <button className="btn sm danger" onClick={async () => { await window.api.deleteEntry(e.id); onClose(); dispatchEvent(new Event('links'))
           toast(`${e.sno} deleted.`, ['Undo', async () => { await window.api.undeleteEntry(e.id); dispatchEvent(new Event('links')) }]) }}>Delete</button>{tools}</div>
       <h2 className="num insp-id">{e.sno}</h2>
