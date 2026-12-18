@@ -102,3 +102,6 @@ export default function Register({ lists, onOpen, onNew }: { lists: Lists; onOpe
 
 ## How to debug
 - Counts are over the shown results (max 500).
+
+## Update: group index
+- Result bar says "N entries in M locations"; a row of chips (name + count) under it jumps to each group (`#grp-<name>`, smooth scroll).

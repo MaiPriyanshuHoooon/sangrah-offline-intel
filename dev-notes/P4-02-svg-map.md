@@ -42,3 +42,8 @@ export function useProjection(locs: Loc[]) {
 - Pins missing: the location has no lat/lon (Settings → Locations), or `e.location_id` is not in `p.at`.
 - Wrong distances: log `p.kmU` and compare with a known pair (Kargil–Leh ≈ 200 km).
 - No unit test yet: pure maths lives in the component; move `useProjection`'s body out if it needs one.
+
+## Update: clusters and heat
+- Zoomed out (`z > CLUSTER_Z = 0.12`): one `Cluster` per place, a ring split by category share (stroke-dasharray segments) with the count inside; click zooms to the place.
+- Zoomed in: single pins (r 6/3.5); the fan-out radius is multiplied by `z` so pins stay at their place on screen.
+- Heat: fixed `HEAT_KM = 25` km halo per place (never under ~10 px), size and opacity scale with count / busiest place. The header says so.

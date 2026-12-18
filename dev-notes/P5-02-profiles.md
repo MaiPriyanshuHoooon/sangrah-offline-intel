@@ -46,3 +46,8 @@ export function profile(db: DB, kind: Kind, id: number) {
 - `await api.profile('location', 2)` in DevTools.
 - Counts differ from search? Both use `filterSql`, so compare `searchEntries(profileFilter(kind, id))`.
 - Check: `tests/foundation.test.ts` › dashboard and profiles.
+
+## Update: pick to zoom
+- Click a timeline/entry row → `sel`; MiniMap zooms to that place (`W/24` box), other pins fade (`.focusing`). Hover does the fade too.
+- Details open from the map card's Details button or a double-click; with the floating panel open the profile page takes a 340 px right margin so the map isn't covered.
+- Picker options are sorted by report count (from `search({})`) and the profile opens on the busiest one, so it never starts on an empty seeded city.

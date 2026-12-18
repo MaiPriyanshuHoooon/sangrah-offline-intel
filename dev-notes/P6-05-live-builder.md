@@ -30,3 +30,9 @@
 ## How to debug
 - Preview blank: log `h.length` in the timer; check `reportHtml` in main for a throw.
 - Page cut off: `measure()` reads `scrollHeight` after `onLoad`; the iframe needs `sandbox="allow-same-origin"` for that.
+
+## Update: strip, real map, page height
+- Scope, dates, categories and letter/message fields moved to one horizontal strip above the page; the outline keeps contents, summary, assessment, recommendations, signature.
+- Map extract: `mapExtract(pack, pins)` in `Basemap.tsx` renders light tiles off-screen (MapLibre, `preserveDrawingBuffer`), draws pins, labels, north arrow and scale bar, returns a JPEG. Cached by pin set, so typing doesn't re-render tiles. Falls back to the SVG extract when no pack.
+- Page height = bottom of the last block in the iframe body (appendices sit after the letter), re-measured by a ResizeObserver; `scrollHeight` could never shrink, which left a blank tail after switching from SPOTREP.
+- Debug: blank tail → log `measure()`; wheel not scrolling → the iframe must stay `pointer-events:none`.
