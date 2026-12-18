@@ -1019,12 +1019,16 @@ svg.map.focusing .heats{opacity:.25}
 .rows .row.sel{background:color-mix(in oklch,var(--accent) 12%,transparent)}
 /* floating details panel would cover the profile map: the profile makes room instead */
 .hy.insp-float .view-inner:has(.prof-grid){margin-right:340px;transition:margin .28s var(--ease-out)}
-/* search: index of result groups */
-.grp-index{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
-.grp-index .gi{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink-2);font:600 12px var(--font);cursor:pointer}
+/* search: filter box of result groups (places, formations, appointments) */
+.grp-index{padding:10px 12px;display:grid;gap:8px;margin-bottom:12px}
+.grp-index header{display:flex;align-items:center;gap:10px;min-height:26px}
+.gi-h{font:700 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.gi-list{display:flex;flex-wrap:wrap;gap:6px;max-height:120px;overflow:auto}
+.grp-index .gi{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font:600 12px var(--font);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
 .grp-index .gi .num{color:var(--ink-3);font-size:11px}
-.grp-index .gi:hover{border-color:var(--line-2);color:var(--ink)}
-.grp{scroll-margin-top:12px}
+.grp-index .gi:hover{color:var(--ink);background:var(--hover)}
+.grp-index .gi[aria-pressed=true]{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
+.grp-index .gi[aria-pressed=true] .num{color:inherit;opacity:.75}
 /* dashboard: cards keep their own height; long lists scroll inside */
 .dash{align-items:start}
 .w-links6 .lk6-list{max-height:440px;overflow:auto;overscroll-behavior:contain}

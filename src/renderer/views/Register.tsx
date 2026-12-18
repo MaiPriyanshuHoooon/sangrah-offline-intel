@@ -11,6 +11,8 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
   useEffect(() => setText(topText), [topText])
   const [rows, setRows] = useState<Entry[] | null>(null)
   const [group, setGroup] = useState<Group>('location')
+  const [only, setOnly] = useState<Set<string>>(new Set()) // picked groups; empty = show all
+  useEffect(() => setOnly(new Set()), [group])
   const [cur, setCur] = useState<number>()
   const formations = useMemo(() => formationPaths(lists.formations), [lists])
   const [flash, setFlash] = useState<number>()
@@ -107,11 +109,16 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
       </div>
 
       {group !== 'none' && groups.length > 1 && (
-        // Index of the groups below: see every place at a glance, click to jump, or filter to it
-        <nav className="grp-index" aria-label={`Jump to ${GROUP_NOUN[group]}`}>{groups.map(([k, es]) => (
-          <button key={k} className="gi" onClick={() => document.getElementById(`grp-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-            <span>{k}</span><span className="num">{es.length}</span></button>
-        ))}</nav>
+        // One chip per group: click to show only it, click again to undo; several can be on at once
+        <section className="card grp-index" aria-label={`Filter by ${GROUP_NOUN[group]}`}>
+          <header><span className="gi-h">{GROUP_NOUN[group]}s <span className="num">{groups.length}</span></span>
+            <span className="meta">{only.size ? `Showing ${only.size} of ${groups.length}` : 'Click to show only those'}</span>
+            {!!only.size && <button className="btn sm ghost" onClick={() => setOnly(new Set())}>Show all</button>}</header>
+          <div className="gi-list">{groups.map(([k, es]) => (
+            <button key={k} className="gi" aria-pressed={only.has(k)} onClick={() => setOnly((o) => { const n = new Set(o); n.has(k) ? n.delete(k) : n.add(k); return n })}>
+              <span>{k}</span><span className="num">{es.length}</span></button>
+          ))}</div>
+        </section>
       )}
 
       {!rows ? <Skeleton rows={6} />
@@ -120,8 +127,8 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
             ? <Empty title="No entries match" body="Try a wider date range or fewer filters."><button className="btn sm" onClick={clear}>Clear filters</button></Empty>
             : <Empty title="Record your first input" body="Entries you save show up here, newest first."><button className="btn primary sm" onClick={onNew}><Ic n="entry" />New entry</button></Empty>}</div>
         ) : (
-          <div className="stagger">{groups.map(([k, es]) => (
-            <section key={k} id={`grp-${k}`} className="card grp">
+          <div className="stagger">{groups.filter(([k]) => !only.size || only.has(k)).map(([k, es]) => (
+            <section key={k} className="card grp">
               <header className="grp-h"><GroupCheck ids={es.map((r) => r.id)} picked={picked} flip={flip} label={k} /><span className="ent-name">{k}</span><span className="card-meta"><span className="num">{es.length}</span> entries</span></header>
               <div className="rows">{es.map((r) => (
                 <div key={r.id} data-id={r.id} className={`row ${cur === r.id ? 'cur' : ''} ${flash === r.id ? 'flash' : ''} ${picked.has(r.id) ? 'selected' : ''}`} tabIndex={0}
