@@ -10,7 +10,7 @@ addProtocol('pmtiles', new Protocol().tile)
 
 type Proj = { lonOf: (x: number) => number; latOf: (y: number) => number }
 let ctx: Promise<boolean> | undefined // asked once per session
-const style = (pack: string, dark: boolean, context: boolean) => {
+export const style = (pack: string, dark: boolean, context: boolean) => {
   const flavor = namedFlavor(dark ? 'dark' : 'light')
   // context pack: shapes only (no labels, so names aren't doubled), drawn first so the main pack sits on top
   const under = context ? layers('c', flavor).filter((l) => l.type !== 'symbol' && l.id !== 'background').map((l) => ({ ...l, id: `c-${l.id}` })) : []

@@ -225,7 +225,7 @@ function Shell() {
     document.startViewTransition(() => { src.style.viewTransitionName = ''; run() })
   }
   const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
-    : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} />
+    : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} reload={reload} />
       : view === 'search' ? <Register lists={lists} text={q} focus={focus} onOpen={open} onSelect={select} onNew={() => go('entry')} onReport={toReport} />
         : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={select} onPick={(id) => (sel === id && insp ? show(id) : select(id))} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
         : view === 'audit' ? <Audit onShow={show} />

@@ -3,13 +3,13 @@ import type { Duplicate, Entry, Lists } from '../../preload'
 import { validate, today, RELIABILITY, CREDIBILITY, type Draft } from '../../shared/validate'
 import { mgrs } from '../../shared/mgrs'
 import { catKey, fmtDate, formationPaths, HoldButton, Ic, Seg, Select, toast } from '../ui'
-import { PickMap } from './MapView'
+import { PickMap, PickPoint, kmBetween, placeNear } from './MapView'
 
 const blank = (): Partial<Draft> => ({ date: today(), input: '', appointment_ids: [], strength_approx: false, priority: null })
 
 const fromEntry = (e: Entry): Partial<Draft> => ({ ...e, strength_approx: !!e.strength_approx, appointment_ids: JSON.parse(e.appointment_ids_json) })
 
-export default function EntryForm({ lists, editId, onDone }: { lists: Lists; editId?: number; onDone: () => void }) {
+export default function EntryForm({ lists, editId, onDone, reload }: { lists: Lists; editId?: number; onDone: () => void; reload: () => Promise<unknown> }) {
   const [d, setD] = useState<Partial<Draft>>(blank)
   const [sno, setSno] = useState<string>()
   const [savedId, setSavedId] = useState<number>()
@@ -60,7 +60,23 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
       {errors[k] && <p className="err" role="alert">{errors[k]}</p>}
     </div>
   )
-  const [mapPick, setMapPick] = useState(false)
+  const [mapPick, setMapPick] = useState(false), [pack, setPack] = useState<string | null>(null), [ll, setLl] = useState('')
+  useEffect(() => { window.api.mapPack().then(setPack) }, [])
+  // A point → a saved location within 2 km, else a new one named after the nearest town (or the coordinates).
+  const pickAt = async (lat: number, lon: number) => {
+    setMapPick(false); setLl('')
+    const near = lists.locations.filter((l) => l.lat != null).map((l) => [l, kmBetween(lat, lon, l.lat, l.lon)] as const).sort((a, b) => a[1] - b[1])[0]
+    if (near && near[1] <= 2) { set('location_id', near[0].id); return toast(`Location set to ${near[0].name} (${near[1].toFixed(1)} km away).`) }
+    const coords = `${lat.toFixed(4)}, ${lon.toFixed(4)}`, place = await placeNear(lat, lon)
+    const name = place && !lists.locations.some((l) => l.name.toLowerCase() === place.toLowerCase()) ? place : place ? `${place} (${coords})` : coords
+    const id = await window.api.addListItem('location', { name, lat, lon }); await reload()
+    set('location_id', id); toast(`New location "${name}" added and selected.`)
+  }
+  const typedLl = () => {
+    const m = /^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(ll)
+    if (!m || Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) return toast('Type latitude, longitude, e.g. 34.1526, 77.5771')
+    pickAt(+m[1], +m[2])
+  }
   const pick = (k: 'location_id' | 'arm_id' | 'formation_id', items: { id: number; name: string; depth?: number }[]) => (
     <Select id={`f-${k}`} placeholder="Select…" invalid={!!errors[k]} value={d[k] == null ? '' : String(d[k])} onChange={(v) => set(k, num(v))}
       options={items.map((i) => ({ value: String(i.id), label: i.name, depth: i.depth }))} />
@@ -80,8 +96,11 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
           </div>
           <div className="f-row">
             {field('location_id', 'Location *', <div className="loc-pick">{pick('location_id', lists.locations)}
+              <input className="num loc-ll" aria-label="Latitude, longitude" placeholder={loc?.lat != null ? `${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}` : 'Lat, long'} value={ll}
+                onChange={(e) => setLl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); typedLl() } }} onBlur={() => ll.trim() && typedLl()} />
               <button type="button" className="btn icon" aria-label="Pick location on map" title="Pick on map" onClick={() => setMapPick(true)}><Ic n="map" /></button></div>)}
-            {mapPick && <PickMap locs={lists.locations} value={d.location_id} onClose={() => setMapPick(false)} onPick={(id) => { set('location_id', id); setMapPick(false) }} />}
+            {mapPick && pack && <PickPoint pack={pack} locs={lists.locations} at={loc?.lat != null ? [loc.lat, loc.lon] : undefined} onClose={() => setMapPick(false)} onPick={pickAt} />}
+            {mapPick && !pack && <PickMap locs={lists.locations} value={d.location_id} onClose={() => setMapPick(false)} onPick={(id) => { set('location_id', id); setMapPick(false) }} />}
             {field('formation_id', 'Corps / Formation *', pick('formation_id', formations))}
           </div>
           <div className="f-row">

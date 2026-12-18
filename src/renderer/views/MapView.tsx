@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Entry, Lists } from '../../preload'
 import { Empty, Ic, Seg, Skeleton, catKey, fmtDate, toast } from '../ui'
 import { mgrs } from '../../shared/mgrs'
-import Basemap from './Basemap'
+import Basemap, { style as mapStyle } from './Basemap'
+import { Map as MlMap, Marker } from 'maplibre-gl'
 import { today } from '../../shared/validate'
 
 const W = 1000, H = 600, PAD = 70
@@ -151,6 +152,54 @@ export function PickMap({ locs, value, onPick, onClose }: { locs: Loc[]; value?:
       </svg> : <Empty title="No mapped locations" body="Add latitude and longitude to locations in Settings first." />}
     </div>
   </>
+}
+
+// Big picker on the real tiles: zoom, pan, search; click drops a pin, "Use this point" returns it.
+export function PickPoint({ pack, locs, at, onPick, onClose }: { pack: string; locs: Loc[]; at?: [number, number]; onPick: (lat: number, lon: number) => void; onClose: () => void }) {
+  const el = useRef<HTMLDivElement>(null), map = useRef<MlMap>(null), pin = useRef<Marker>(null)
+  const [pt, setPt] = useState(at)
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }; addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true) }, [])
+  useEffect(() => {
+    const dark = document.documentElement.dataset.theme === 'dark', css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
+    const m = new MlMap({ container: el.current!, style: mapStyle(pack, dark, false), center: at ? [at[1], at[0]] : [79, 23], zoom: at ? 11 : 4, maxZoom: 16, attributionControl: false, doubleClickZoom: false })
+    map.current = m
+    window.api.mapContext().then((c) => c && m.setStyle(mapStyle(pack, dark, true)))
+    // your saved locations as small dots; re-added whenever the style is swapped
+    const mine = () => {
+      if (m.getSource('mine')) return
+      m.addSource('mine', { type: 'geojson', data: { type: 'FeatureCollection', features: locs.filter((l) => l.lat != null).map((l) => ({ type: 'Feature', properties: { name: l.name }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) } })
+      m.addLayer({ id: 'mine', type: 'circle', source: 'mine', paint: { 'circle-radius': 4, 'circle-color': css('--accent'), 'circle-stroke-width': 1.5, 'circle-stroke-color': css('--card-solid') } })
+    }
+    m.on('style.load', mine)
+    m.on('click', (e) => setPt([e.lngLat.lat, e.lngLat.lng]))
+    return () => m.remove()
+  }, [pack])
+  useEffect(() => {
+    const m = map.current; if (!m || !pt) return
+    ;(pin.current ??= new Marker({ color: getComputedStyle(document.documentElement).getPropertyValue('--alert').trim() })).setLngLat([pt[1], pt[0]]).addTo(m)
+  }, [pt])
+  return <>
+    <div className="scrim" onClick={onClose} />
+    <div className="card pick-map pick-big" role="dialog" aria-label="Pick location on map">
+      <header className="card-h"><h2>Pick location</h2><MapSearch locs={locs} onGo={(h) => { map.current?.flyTo({ center: [h.lon, h.lat], zoom: 12 }); setPt([h.lat, h.lon]) }} />
+        <span className="spacer" /><button className="btn sm icon ghost" aria-label="Close" onClick={onClose}><Ic n="x" /></button></header>
+      <div ref={el} className="pick-gl" />
+      <footer className="pick-foot">{pt ? <><span className="num">{pt[0].toFixed(5)}, {pt[1].toFixed(5)}</span><span className="num tag">{mgrs(pt[0], pt[1])}</span></> : <span className="tag">Scroll to zoom, drag to move, click to drop a pin. Blue dots are your saved locations.</span>}
+        <span className="spacer" /><button className="btn primary" disabled={!pt} onClick={() => pt && onPick(pt[0], pt[1])}><Ic n="check" />Use this point</button></footer>
+    </div>
+  </>
+}
+
+// Great-circle km between two lat/lon points.
+export const kmBetween = (la1: number, lo1: number, la2: number, lo2: number) => {
+  const r = Math.PI / 180, h = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2
+  return 12742 * Math.asin(Math.sqrt(h))
+}
+// Name of the nearest town/village within 5 km, from the offline place index.
+export const placeNear = async (lat: number, lon: number) => {
+  let best: string | undefined, d = 5
+  for (const [n, la, lo] of await loadPlaces()) if (Math.abs(la - lat) < 0.05 && Math.abs(lo - lon) < 0.06) { const k = kmBetween(lat, lon, la, lo); if (k < d) { d = k; best = n } }
+  return best
 }
 
 const km = (a: [number, number], b: [number, number], p: Proj) => {
