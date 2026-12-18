@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import type { Dashboard as Dash, LinkPair, LinkStatus, ProfileKind } from '../../preload'
+import type { Dashboard as Dash, Entry, LinkPair, LinkStatus, ProfileKind } from '../../preload'
 import { CatChip, Count, Empty, Ic, LinkBadge, Seg, Skeleton, fmtDate, toast, fly } from '../ui'
 
-type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onPick: (id: number) => void; onProfile: (k: ProfileKind, id: number, name?: string, el?: HTMLElement) => void; onNew: () => void; onReport: () => void; onSearch: () => void }
+type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onPick: (id: number) => void; onProfile: (k: ProfileKind, id: number, name?: string, el?: HTMLElement) => void; onNew: () => void; onReport: () => void; onSearch: () => void; q?: string }
 const LABEL: Record<LinkStatus, string> = { confirmed: 'Confirmed', rejected: 'Rejected', later: 'Later', possible: 'To review' }
 const KIND: Record<ProfileKind, string> = { location: 'Location', formation: 'Formation', appointment: 'Appointment' }
 
@@ -17,7 +17,7 @@ const spark = (v: number[], avg: number) => {
   return <svg viewBox="0 0 80 24" aria-hidden="true"><path className="base" d={`M0 ${y(avg)}H80`} /><polyline points={v.map((x, i) => `${((i * 80) / (v.length - 1)).toFixed(1)},${y(x)}`).join(' ')} /></svg>
 }
 
-function Links({ onSelect, refresh }: { onSelect: (id: number) => void; refresh: () => void }) {
+function Links({ onSelect, refresh, only }: { onSelect: (id: number) => void; refresh: () => void; only?: Set<number> }) {
   const [tab, setTab] = useState<'review' | 'decided'>('review')
   const [rev, setRev] = useState<LinkPair[]>([]), [dec, setDec] = useState<LinkPair[]>([])
   const load = () => { window.api.links().then(setRev); window.api.links({ decided: true, limit: 20 }).then(setDec) }
@@ -30,15 +30,17 @@ function Links({ onSelect, refresh }: { onSelect: (id: number) => void; refresh:
   // The card flies into the Decided tab, then the lists reload.
   const decide = (btn: HTMLElement, l: LinkPair, st: LinkStatus) =>
     fly(btn.closest<HTMLElement>('.lk6'), btn.closest('section')?.querySelector<HTMLElement>('.seg button:nth-of-type(2)') ?? null, () => set(l, st))
+  // top search on the dashboard: keep only pairs with a matching entry
+  const keep = (ls: LinkPair[]) => (only ? ls.filter((l) => only.has(l.a.id) || only.has(l.b.id)) : ls)
   const why = (l: LinkPair) => l.why.split(' · ').map((w, i) => i === 0 ? <b key={i}>{w}</b> : <span key={i}> · {w}</span>)
   return (
     <section className="w w-links6 card">
       <header className="card-h"><h2>Links to review</h2>
-        <Seg sm value={tab} onChange={setTab} items={[['review', `To review ${rev.length}`], ['decided', `Decided ${dec.length}`]]} />
+        <Seg sm value={tab} onChange={setTab} items={[['review', `To review ${keep(rev).length}`], ['decided', `Decided ${keep(dec).length}`]]} />
       </header>
       <p className="lk-explain">A link marks two entries that may describe the same activity, unit or person. Confirm to join them in the record; reject if unrelated.</p>
       {tab === 'review' ? (
-        <div className="lk6-list stagger">{rev.length ? rev.map((l) => (
+        <div className="lk6-list stagger">{keep(rev).length ? keep(rev).map((l) => (
           <div key={`${l.a.id}-${l.b.id}`} className="lk6" tabIndex={0} role="button" aria-label={`Link ${l.a.sno} and ${l.b.sno}`} onClick={() => onSelect(l.a.id)}>
             <div className="lk6-pair"><span className="num">{l.a.sno}</span><span aria-hidden="true">↔</span><span className="num">{l.b.sno}</span></div>
             <p className="lk6-why">{why(l)}</p>
@@ -49,9 +51,9 @@ function Links({ onSelect, refresh }: { onSelect: (id: number) => void; refresh:
               <button className="btn sm ghost" onClick={(e) => decide(e.currentTarget, l, 'later')}><Ic n="clock" />Later</button>
             </div>
           </div>
-        )) : <Empty title="All links reviewed" body="New possible links appear here as entries are saved." />}</div>
+        )) : only ? <Empty title="No links for this search" body="None of the matching entries has a link waiting." /> : <Empty title="All links reviewed" body="New possible links appear here as entries are saved." />}</div>
       ) : (
-        <div className="lk6-list stagger">{dec.length ? dec.map((l) => (
+        <div className="lk6-list stagger">{keep(dec).length ? keep(dec).map((l) => (
           <div key={`${l.a.id}-${l.b.id}`} className="dec">
             <div className="dec-top"><span className="num">{l.a.sno} ↔ {l.b.sno}</span><span className={`dec-st st-${l.status}`}>{LABEL[l.status]}</span>
               {l.decided_at && <span className="num" style={{ color: 'var(--ink-3)' }}>{fmtDate(l.decided_at.slice(0, 10))}</span>}</div>
@@ -72,6 +74,9 @@ export default function Dashboard(go: Go) {
   const [mType, setMType] = useState<ProfileKind>('location'), [mView, setMView] = useState<'bars' | 'tree'>('bars')
   const [qn, setQn] = useState<'3' | '5' | '7'>('3')
   const load = () => window.api.dashboard({ quietDays: +qn }).then(setD)
+  // The top search filters Latest entries and Links to review in place.
+  const [hits, setHits] = useState<Entry[]>()
+  useEffect(() => { const t = go.q?.trim(); if (!t) return setHits(undefined); const k = setTimeout(() => window.api.search({ text: t }).then(setHits), 200); return () => clearTimeout(k) }, [go.q])
   useEffect(() => { load() }, [qn])
   if (!d) return <div className="view-inner"><header className="vh"><div><h1>Dashboard</h1></div></header><Skeleton stats rows={6} /></div>
 
@@ -91,17 +96,17 @@ export default function Dashboard(go: Go) {
         </section>
 
         <section className="w w-latest card">
-          <header className="card-h"><h2>Latest entries</h2><span className="card-meta">{d.latest.length} of {s.entries.total}</span><button className="btn sm ghost" onClick={go.onSearch}>View all <Ic n="chevron" /></button></header>
-          <div className="rows compact stagger">{d.latest.length ? d.latest.map((e) => (
+          <header className="card-h"><h2>{hits ? `Matches for "${go.q?.trim()}"` : 'Latest entries'}</h2><span className="card-meta">{hits ? `${hits.length} found` : `${d.latest.length} of ${s.entries.total}`}</span><button className="btn sm ghost" onClick={go.onSearch}>View all <Ic n="chevron" /></button></header>
+          <div className="rows compact stagger">{(hits ?? d.latest).length ? (hits ?? d.latest).map((e) => (
             <div key={e.id} data-id={e.id} className="row" tabIndex={0} onClick={() => go.onPick(e.id)} onKeyDown={(k) => k.key === 'Enter' && go.onOpen(e.id)}>
               <span className="r-id num">{e.sno}</span><span className="r-date num">{fmtDate(e.date).slice(0, 6)}</span>
               <span className="r-loc"><span className="ent-name">{e.location}</span></span><span className="r-form">{e.formation}</span>
               <CatChip c={e.category} /><span className="r-text">{e.input}</span><LinkBadge l={e.link} />
             </div>
-          )) : <Empty title="No entries yet" body="Inputs you record appear here, newest first."><button className="btn primary" onClick={go.onNew}><Ic n="entry" />New entry</button></Empty>}</div>
+          )) : hits ? <Empty title="No matching entries" body="Try another S No, place or word." /> : <Empty title="No entries yet" body="Inputs you record appear here, newest first."><button className="btn primary" onClick={go.onNew}><Ic n="entry" />New entry</button></Empty>}</div>
         </section>
 
-        <Links onSelect={go.onSelect} refresh={load} />
+        <Links onSelect={go.onSelect} refresh={load} only={hits && new Set(hits.map((e) => e.id))} />
 
         <section className="w w-most6 card">
           <header className="card-h"><h2>Most reported</h2><span className="card-meta">All time · this week</span></header>

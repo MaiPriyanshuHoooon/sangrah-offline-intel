@@ -227,7 +227,7 @@ function Shell() {
   const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} reload={reload} />
       : view === 'search' ? <Register lists={lists} text={q} focus={focus} onOpen={open} onSelect={select} onNew={() => go('entry')} onReport={toReport} />
-        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={select} onPick={(id) => (sel === id && insp ? show(id) : select(id))} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
+        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={select} onPick={(id) => (sel === id && insp ? show(id) : select(id))} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} q={q} />
         : view === 'audit' ? <Audit onShow={show} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
             : view === 'map' ? <MapView lists={lists} onSelect={select} reload={reload} />
@@ -258,7 +258,7 @@ function Shell() {
       <header className="top">
         <label className="tsearch"><Ic n="search" /><span className="sr">Search entries</span>
           <input id="topq" type="search" placeholder="Search entries, S No, places…" autoComplete="off" value={q}
-            onChange={(e) => { setQ(e.target.value); if (view !== 'search') go('search') }} /><kbd>/</kbd>
+            onChange={(e) => { setQ(e.target.value); if (view !== 'search' && view !== 'dashboard') go('search') }} /><kbd>/</kbd>
         </label>
         <span className="grow" />
         <span className="tclock num" aria-label="Current date and time">{inDate(now)}, {inTime(now)}</span>
@@ -280,7 +280,7 @@ function Shell() {
         { g: 'Actions', t: 'Back up now', ic: 'download', run: () => go('settings') },
         { g: 'Actions', t: 'Log out', ic: 'lock', run: () => window.api.lock() }
       ]} />}
-      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} dock={dock} onDock={flipDock} onClose={() => setInsp(false)} />}</aside>
+      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onShow={show} dock={dock} onDock={flipDock} onClose={() => setInsp(false)} />}</aside>
     </div>
   )
 }

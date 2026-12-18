@@ -5,7 +5,7 @@ import { mgrs } from '../../shared/mgrs'
 import { gradingText } from '../../shared/validate'
 
 // Right panel: the selected entry, links waiting for a decision, and decided links.
-export default function Inspector({ id, dock, onDock, onClose }: { id?: number; dock: boolean; onDock: () => void; onClose: () => void }) {
+export default function Inspector({ id, onShow, dock, onDock, onClose }: { id?: number; onShow: (id: number) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
   const [e, setE] = useState<Entry>()
   const [links, setLinks] = useState<LinkPair[]>([]), [open, setOpen] = useState<LinkPair[]>([])
   const load = () => {
@@ -47,7 +47,7 @@ export default function Inspector({ id, dock, onDock, onClose }: { id?: number; 
       <p className="insp-sec"><span>Links to review</span><span className="num">{open.length}</span></p>
       {open.length ? open.map((l) => (
         <div key={`${l.a.id}-${l.b.id}`} className="insp-links">
-          <b className="num">{other(l).sno}</b> <span className="insp-none">{fmtDate(other(l).date)}</span>
+          <button className="lnk num insp-go" title="Show in Search and link" onClick={() => onShow(other(l).id)}>{other(l).sno}</button> <span className="insp-none">{fmtDate(other(l).date)}</span>
           <p className="insp-other">{other(l).input}</p>
           <p className="insp-none">{l.why}</p>
           <div className="insp-act">
@@ -60,7 +60,7 @@ export default function Inspector({ id, dock, onDock, onClose }: { id?: number; 
       <p className="insp-sec"><span>Decided links</span><span className="num">{links.length}</span></p>
       {links.length ? links.map((l) => (
         <div key={`${l.a.id}-${l.b.id}`} className="insp-links">
-          <span className={`badge st-${l.status}`}>{l.status}</span> <b className="num">{other(l).sno}</b>
+          <span className={`badge st-${l.status}`}>{l.status}</span> <button className="lnk num insp-go" title="Show in Search and link" onClick={() => onShow(other(l).id)}>{other(l).sno}</button>
           <p className="insp-none">{l.why}</p>
         </div>
       )) : <p className="insp-none">No confirmed or rejected links for this entry yet.</p>}
