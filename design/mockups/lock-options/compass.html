@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lock screen: compass ideas</title>
+<style>
+:root{--bg:#161719;--ink:#e8e6e1;--ink3:#8a8780;--acc:#e0a33a;--line:#ffffff1f}
+*{box-sizing:border-box}body{margin:0;background:#0e0f10;color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui}
+header{padding:20px 28px 8px}h1{font-size:18px;margin:0 0 4px}header p{margin:0;color:var(--ink3);max-width:880px}
+.ctl{display:flex;gap:14px;align-items:center;padding:12px 28px;flex-wrap:wrap}
+.ctl input{width:320px}.ctl b{font:700 13px ui-monospace,monospace;color:var(--acc);min-width:110px}
+.ctl label{color:var(--ink3);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr));gap:18px;padding:8px 28px 28px}
+figure{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figcaption{padding:12px 16px;border-top:1px solid var(--line)}figcaption b{display:block;margin-bottom:2px}figcaption span{color:var(--ink3);font-size:12.5px}
+canvas{display:block;width:100%;aspect-ratio:16/10}
+</style></head><body>
+<header><h1>Compass on the lock screen: two ideas</h1>
+<p>Both turn with the laptop's real heading on a device that has a compass sensor (most Windows tablets and 2-in-1s; MacBooks and most laptops have none). The slider below stands in for turning the laptop.</p></header>
+<div class="ctl"><label for="h">Turn the laptop</label><input id="h" type="range" min="0" max="359" value="180"><b id="hv"></b>
+<label><input id="spin" type="checkbox"> slowly turn by itself</label></div>
+<div class="grid">
+<figure><canvas id="a"></canvas><figcaption><b>Idea 1 (yours): a real compass needle</b><span>A lensatic-style compass card. The needle always points to real north, and the window at the top reads the direction the laptop faces. Facing south, it reads S.</span></figcaption></figure>
+<figure><canvas id="b"></canvas><figcaption><b>Idea 2: radar with a compass ring (now in the app)</b><span>Radar sweep in the middle. The ring turns so the direction you face sits under the top mark. On a laptop without a sensor it stays north-up and says so.</span></figcaption></figure>
+</div>
+<script>
+const P=['N','NE','E','SE','S','SW','W','NW'], pt=d=>P[Math.round(d/45)%8]
+const h=document.getElementById('h'), hv=document.getElementById('hv'), spin=document.getElementById('spin')
+let shown=+h.value
+const blips=Array.from({length:14},()=>({a:Math.random()*6.283,r:.15+Math.random()*.75}))
+function setup(c){const d=devicePixelRatio,w=c.clientWidth,ht=c.clientHeight;if(c.width!==w*d){c.width=w*d;c.height=ht*d}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,ht);return[g,w,ht]}
+function ring(g,cx,cy,r,turn,big){
+  g.strokeStyle='#e8e6e1';g.fillStyle='#e8e6e1';g.textAlign='center';g.textBaseline='middle'
+  g.globalAlpha=.55;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke()
+  for(let d=0;d<360;d+=5){const t=turn+(d-90)*Math.PI/180,l=d%45==0?14:d%15==0?8:4
+    g.beginPath();g.moveTo(cx+Math.cos(t)*r,cy+Math.sin(t)*r);g.lineTo(cx+Math.cos(t)*(r-l),cy+Math.sin(t)*(r-l));g.stroke()
+    if(d%45==0){g.font=`700 ${d%90?11:big}px ui-monospace,monospace`;g.fillStyle=d==0?'#e0a33a':'#e8e6e1';g.fillText(P[d/45],cx+Math.cos(t)*(r-30),cy+Math.sin(t)*(r-30))}
+    else if(d%30==0&&big>14){g.font='600 9px ui-monospace,monospace';g.fillStyle='#8a8780';g.fillText(d,cx+Math.cos(t)*(r-26),cy+Math.sin(t)*(r-26))}}
+  g.globalAlpha=1}
+function needle(g,cx,cy,r,turn){g.save();g.translate(cx,cy);g.rotate(turn)
+  g.fillStyle='#c0392b';g.beginPath();g.moveTo(0,-r);g.lineTo(9,0);g.lineTo(-9,0);g.fill()
+  g.fillStyle='#e8e6e1';g.beginPath();g.moveTo(0,r);g.lineTo(9,0);g.lineTo(-9,0);g.fill()
+  g.fillStyle='#161719';g.beginPath();g.arc(0,0,5,0,7);g.fill();g.restore()}
+function lubber(g,cx,y){g.fillStyle='#e0a33a';g.beginPath();g.moveTo(cx,y+2);g.lineTo(cx-8,y-11);g.lineTo(cx+8,y-11);g.fill()}
+function frame(now){
+  if(spin.checked)h.value=(+h.value+.25)%360
+  const hd=+h.value; shown+=((((hd-shown)%360)+540)%360-180)*.12
+  hv.textContent=`HDG ${String(hd).padStart(3,'0')}° ${pt(hd)}`
+  const turn=-shown*Math.PI/180
+  // Idea 1: compass card + needle
+  let[g,w,ht]=setup(document.getElementById('a')),cx=w/2,cy=ht/2+8,r=Math.min(w,ht)*.4
+  g.fillStyle='#1d1e21';g.beginPath();g.arc(cx,cy,r+10,0,7);g.fill()
+  ring(g,cx,cy,r,turn,18);needle(g,cx,cy,r*.62,turn);lubber(g,cx,cy-r-10)
+  g.font='700 22px ui-monospace,monospace';g.fillStyle='#e8e6e1';g.textAlign='center';g.fillText(`${String(Math.round(((shown%360)+360)%360)%360).padStart(3,'0')}° ${pt(((shown%360)+360)%360)}`,cx,28)
+  g.font='600 10px ui-monospace,monospace';g.fillStyle='#8a8780';g.textAlign='left';g.fillText('LAPTOP FACING',14,18)
+  // Idea 2: radar + ring
+  ;[g,w,ht]=setup(document.getElementById('b'));cx=w/2;cy=ht/2;const R=Math.hypot(w,ht)*.42,a=(now/1000*.9)%6.283;r=Math.min(w,ht)*.44
+  g.strokeStyle='#8a8780';g.globalAlpha=.16;for(let i=1;i<=6;i++){g.beginPath();g.arc(cx,cy,R*i/6,0,7);g.stroke()}
+  const s=g.createConicGradient(a-.7,cx,cy);s.addColorStop(0,'transparent');s.addColorStop(.11,'#e0a33a');s.addColorStop(.112,'transparent')
+  g.fillStyle=s;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();g.fillStyle='#e0a33a'
+  for(const b of blips){const k=(((a-b.a)%6.283)+6.283)%6.283;g.globalAlpha=Math.max(0,.8-k/4);g.beginPath();g.arc(cx+Math.cos(b.a)*b.r*R,cy+Math.sin(b.a)*b.r*R,2.5,0,7);g.fill()}
+  ring(g,cx,cy,r,turn,14);lubber(g,cx,cy-r-2)
+  g.font='600 10px ui-monospace,monospace';g.fillStyle='#8a8780';g.textAlign='left';g.fillText('SURV RADAR · SECTOR CLEAR',14,18);g.fillText(`HDG ${String(hd).padStart(3,'0')}° ${pt(hd)}`,14,32)
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script></body></html>
