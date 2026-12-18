@@ -164,7 +164,10 @@ function Shell() {
   const [insp, setInsp] = useState(false) // details panel starts closed every session
   // By default the details panel floats over the page; docked, it takes its own column and the page makes room.
   const [dock, setDock] = useState(localStorage.insp === 'dock')
-  const flipDock = () => { localStorage.insp = dock ? 'float' : 'dock'; setDock(!dock) }
+  // Dashboard has its own setting: it always starts floating over the cards; the dock button makes it take space there
+  const [dashDock, setDashDock] = useState(false)
+  const docked = view === 'dashboard' ? dashDock : dock
+  const flipDock = () => { if (view === 'dashboard') return setDashDock(!dashDock); localStorage.insp = dock ? 'float' : 'dock'; setDock(!dock) }
   const [q, setQ] = useState('')
   const hist = useRef<View[]>([])
   const reload = () => window.api.lists().then(setLists)
@@ -235,7 +238,7 @@ function Shell() {
                 : <Report lists={lists} scope={scope} ids={picks} onClearIds={() => setPicks(undefined)} />
 
   return (
-    <div className={`hy ${collapsed ? 'side-collapsed' : ''} ${insp ? (dock ? '' : 'insp-float') : 'insp-off'}`}>
+    <div className={`hy ${collapsed ? 'side-collapsed' : ''} ${insp ? (docked ? '' : 'insp-float') : 'insp-off'}`}>
       <div className="side-cell">
         <aside className={`side ${peek ? 'peek' : ''}`} aria-label="Primary" onMouseEnter={() => collapsed && setPeek(true)} onMouseLeave={() => setPeek(false)}>
           <div className="brand">
@@ -280,7 +283,7 @@ function Shell() {
         { g: 'Actions', t: 'Back up now', ic: 'download', run: () => go('settings') },
         { g: 'Actions', t: 'Log out', ic: 'lock', run: () => window.api.lock() }
       ]} />}
-      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onShow={show} onEdit={open} dock={dock} onDock={flipDock} onClose={() => setInsp(false)} />}</aside>
+      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onShow={show} onEdit={open} dock={docked} onDock={flipDock} onClose={() => setInsp(false)} />}</aside>
     </div>
   )
 }
