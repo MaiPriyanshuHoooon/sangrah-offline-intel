@@ -5,7 +5,7 @@ import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, dataInfo, restore } from './backup.ts'
 import { addDemo } from './demo.ts'
-import { registerMapScheme, handleMap, packName } from './mappack.ts'
+import { registerMapScheme, handleMap, packName, hasContext } from './mappack.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin, hasRecovery, makeRecovery, recover } from './auth.ts'
 import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, undeleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
@@ -186,6 +186,7 @@ ipcMain.handle('files:export', async (_e, id: number) => {
 
 registerMapScheme()
 ipcMain.handle('map:pack', () => packName())
+ipcMain.handle('map:context', () => hasContext())
 
 app.whenReady().then(() => {
   handleMap()

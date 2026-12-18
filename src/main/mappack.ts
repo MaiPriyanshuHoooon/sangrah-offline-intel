@@ -7,7 +7,10 @@ import { pathToFileURL } from 'node:url'
 export const mapsDir = () => (app.isPackaged ? join(process.env.PROGRAMDATA ?? app.getPath('userData'), 'SANGRAH', 'maps') : join(app.getAppPath(), 'maps'))
 const assetsDir = () => (app.isPackaged ? join(process.resourcesPath, 'map') : join(app.getAppPath(), 'resources', 'map'))
 
-export const packName = () => (existsSync(mapsDir()) ? readdirSync(mapsDir()).find((f) => f.endsWith('.pmtiles')) ?? null : null)
+// context.pmtiles is a small low-zoom pack of the wider region, drawn under the main pack so the overview has no blank edges.
+export const CONTEXT = 'context.pmtiles'
+export const packName = () => (existsSync(mapsDir()) ? readdirSync(mapsDir()).find((f) => f.endsWith('.pmtiles') && f !== CONTEXT) ?? null : null)
+export const hasContext = () => existsSync(join(mapsDir(), CONTEXT))
 
 // The dev renderer runs on localhost, so map:// answers need CORS (Range makes fetch send a preflight).
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Range, If-Match', 'Access-Control-Expose-Headers': 'Content-Range, Content-Length, ETag' }

@@ -54,6 +54,7 @@ const api = {
   dataInfo: () => ipcRenderer.invoke('data:info') as Promise<ReturnType<typeof import('../main/backup').dataInfo> & { dev: boolean }>,
   addDemo: () => ipcRenderer.invoke('dev:demo') as Promise<number>,
   mapPack: () => ipcRenderer.invoke('map:pack') as Promise<string | null>,
+  mapContext: () => ipcRenderer.invoke('map:context') as Promise<boolean>,
   showData: (which: 'data' | 'backup') => ipcRenderer.invoke('data:show', which) as Promise<void>,
   restore: () => ipcRenderer.invoke('backup:restore') as Promise<{ ok: true; entries: number } | { ok: false; error?: string }>,
   // review queue by default; { decided: true } = history; entry_id = links of one entry
