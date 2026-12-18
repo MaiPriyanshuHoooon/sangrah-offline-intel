@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Dashboard as Dash, Entry, LinkPair, LinkStatus, ProfileKind } from '../../preload'
-import { CatChip, Count, Empty, Hl, RowMenu, Ic, LinkBadge, Seg, Skeleton, fmtDate, toast, fly } from '../ui'
+import { CatChip, Count, Empty, Hl, RowMenu, blankClick, Ic, LinkBadge, Seg, Skeleton, fmtDate, toast, fly } from '../ui'
 
 type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onPick: (id: number) => void; onProfile: (k: ProfileKind, id: number, name?: string, el?: HTMLElement) => void; onNew: () => void; onReport: () => void; onSearch: () => void; q?: string }
 const LABEL: Record<LinkStatus, string> = { confirmed: 'Confirmed', rejected: 'Rejected', later: 'Later', possible: 'To review' }
@@ -99,7 +99,7 @@ export default function Dashboard(go: Go) {
         <section className="w w-latest card">
           <header className="card-h"><h2>{hits ? `Matches for "${go.q?.trim()}"` : 'Latest entries'}</h2><span className="card-meta">{hits ? `${hits.length} found` : `${d.latest.length} of ${s.entries.total}`}</span><button className="btn sm ghost" onClick={go.onSearch}>View all <Ic n="chevron" /></button></header>
           <div className="rows compact stagger">{(hits ?? d.latest).length ? (hits ?? d.latest).map((e) => (
-            <div key={e.id} data-id={e.id} className="row" tabIndex={0} onClick={() => go.onPick(e.id)} onKeyDown={(k) => k.key === 'Enter' && go.onOpen(e.id)}>
+            <div key={e.id} data-id={e.id} className="row" tabIndex={0} onClick={(k) => blankClick(k) && go.onPick(e.id)} onKeyDown={(k) => k.key === 'Enter' && go.onOpen(e.id)}>
               <span className="r-id num"><Hl s={e.sno} q={go.q} /></span><span className="r-date num">{fmtDate(e.date).slice(0, 6)}</span>
               <span className="r-loc"><span className="ent-name"><Hl s={e.location} q={go.q} /></span></span><span className="r-form"><Hl s={e.formation} q={go.q} /></span>
               <span className="r-cat"><CatChip c={e.category} /></span><span className="r-text"><Hl s={e.input} q={go.q} /></span><span className="r-st"><LinkBadge l={e.link} /></span>
@@ -156,7 +156,7 @@ export default function Dashboard(go: Go) {
         <section className="w w-hipri card">
           <header className="card-h"><h2>High priority, not yet linked</h2><span className="card-meta num">{d.high_unlinked.count}</span></header>
           <div className="rows compact stagger">{d.high_unlinked.entries.length ? d.high_unlinked.entries.map((e) => (
-            <div key={e.id} data-id={e.id} className="row" tabIndex={0} onClick={() => go.onPick(e.id)}>
+            <div key={e.id} data-id={e.id} className="row" tabIndex={0} onClick={(k) => blankClick(k) && go.onPick(e.id)}>
               <span className="r-id num">{e.sno}</span><span className="pri Flash">High</span>
               <span className="r-loc"><span className="ent-name">{e.location}</span></span><span className="r-text">{e.input}</span>
             </div>

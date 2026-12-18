@@ -29,7 +29,9 @@ export default function Inspector({ id, onShow, onEdit, dock, onDock, onClose }:
   const other = (l: LinkPair) => (l.a.id === e.id ? l.b : l.a)
   return (
     <div className="insp-in reveal">
-      <div className="insp-h"><p className="eyebrow">Selected entry</p><button className="btn sm" onClick={() => onEdit(e.id)}>Edit</button>{tools}</div>
+      <div className="insp-h"><p className="eyebrow">Selected entry</p><button className="btn sm" onClick={() => onEdit(e.id)}>Edit</button>
+        <button className="btn sm danger" onClick={async () => { await window.api.deleteEntry(e.id); onClose(); dispatchEvent(new Event('links'))
+          toast(`${e.sno} deleted.`, ['Undo', async () => { await window.api.undeleteEntry(e.id); dispatchEvent(new Event('links')) }]) }}>Delete</button>{tools}</div>
       <h2 className="num insp-id">{e.sno}</h2>
       <div className="pop-meta"><span className="badge">{e.category}</span>{e.priority && <span className="badge">{e.priority}</span>}</div>
       <p className="insp-text">{e.input}</p>

@@ -250,7 +250,19 @@ export function RowMenu({ sno, onEdit, onDelete }: { sno: string; onEdit: () => 
   const item = (label: string, run: () => void, cls = '') => <button className={`rm-i ${cls}`} role="menuitem" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setAt(undefined); run() }}>{label}</button>
   return <>
     <button className="btn sm icon ghost rm-btn" aria-label={`Actions for ${sno}`} aria-haspopup="menu" aria-expanded={!!at}
-      onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setAt(at ? undefined : { x: r.right - 160, y: r.bottom + 4 }) }}>⋯</button>
+      onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setAt(at ? undefined : { x: r.right - 160, y: r.bottom + 4 }) }}>⋮</button>
     {at && createPortal(<div className="rm-menu" role="menu" style={{ left: at.x, top: at.y }}>{item('Edit entry', onEdit)}{item('Delete entry', onDelete, 'danger')}</div>, document.body)}
   </>
+}
+
+// true only when a click hit a row's empty space: not a control, chip, badge or any text
+export function blankClick(e: { target: EventTarget; clientX: number; clientY: number }) {
+  const t = e.target as HTMLElement
+  if (t.closest('button,input,label,a,select,textarea,.chip,.badge,mark,.rm-menu')) return false
+  for (const n of t.childNodes) {
+    if (n.nodeType !== 3 || !n.textContent!.trim()) continue
+    const r = document.createRange(); r.selectNodeContents(n)
+    for (const b of r.getClientRects()) if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) return false
+  }
+  return true
 }
