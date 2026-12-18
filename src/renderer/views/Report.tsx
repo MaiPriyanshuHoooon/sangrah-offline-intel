@@ -22,7 +22,7 @@ export default function Report({ lists, scope: start, ids, onClearIds }: { lists
   const [from, setFrom] = useState(() => new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10))
   const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10))
   const [html, setHtml] = useState<string>()
-  const [open, setOpen] = useState('contents'), [pack, setPack] = useState<string | null>()
+  const [open, setOpen] = useState(''), [pack, setPack] = useState<string | null>()
   useEffect(() => { window.api.mapPack().then(setPack) }, [])
   useEffect(() => { if (start) setScope(`${start.kind}:${start.id}`) }, [start])
   useEffect(() => { localStorage.rep = JSON.stringify(r) }, [r])
@@ -74,15 +74,49 @@ export default function Report({ lists, scope: start, ids, onClearIds }: { lists
   // Page height = bottom of the last block (appendices sit after the letter); scrollHeight can't shrink below the frame.
   const measure = () => { const d = frame.current?.contentDocument; if (d) setPh(Math.max(1123, Math.ceil(Math.max(0, ...[...d.body.children].map((c) => c.getBoundingClientRect().bottom)) + 24))) }
 
-  const field = (id: string, label: string, el: React.ReactNode) => <div className="field"><label htmlFor={id}>{label}</label>{el}</div>
-  const sec = (id: string, title: string, body: React.ReactNode, meta?: React.ReactNode) => (
-    <section className={`rep-sec ${open === id ? 'open' : ''}`}>
-      <button className="rep-sec-h" aria-expanded={open === id} onClick={() => setOpen(open === id ? '' : id)}><Ic n="chevron" /><span>{title}</span>{meta && <span className="card-meta">{meta}</span>}</button>
-      {open === id && <div className="rep-sec-b reveal">{body}</div>}
-    </section>
-  )
-  const text = (key: 'comments' | 'assessment' | 'recommendations', hint: string) => <textarea id={`r-${key}`} rows={5} value={r[key]} placeholder={hint} onChange={(e) => set(key, e.target.value)} />
+  const text = (key: 'comments' | 'assessment' | 'recommendations', hint: string) => <textarea className="rb-text" aria-label={hint} rows={4} value={r[key]} placeholder={hint} onChange={(e) => set(key, e.target.value)} autoFocus />
   const sig = SIGNAL(r.template)
+  const scopeName = scopes.find((s) => s.value === scope)?.label ?? 'All entries'
+  const tabs: [string, string, string][] = [
+    ['scope', 'Scope', `${scopeName}${r.cats.length ? ` · ${r.cats.length} cat` : ''}`],
+    ['letter', sig ? 'Message' : 'Letter', sig ? r.precedence : r.file_no],
+    ['contents', sig ? 'Map extract' : 'Contents', sig ? (r.parts.map ? 'on' : 'off') : `${PARTS.filter(([key]) => r.parts[key]).length}/${PARTS.length}`],
+    ...(r.template !== 'spotrep' ? [['summary', 'Summary', r.comments ? '✓' : ''] as [string, string, string]] : []),
+    ['assess', 'Assessment', r.assessment ? '✓' : ''],
+    ...(r.template !== 'spotrep' ? [['recom', 'Recommendations', r.recommendations ? '✓' : ''] as [string, string, string]] : []),
+    ['sign', sig ? 'Logged by' : 'Signature', r.name]
+  ]
+  const panel = () => {
+    if (!tabs.some(([t]) => t === open)) return null // tab hidden by the chosen format
+    if (open === 'scope') return <div className="rb-row">
+      <div className="rs-scope"><Select id="rScope" placeholder="All entries" value={scope} onChange={setScope} options={scopes} /></div>
+      <input aria-label="From" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /><span className="rs-to">to</span>
+      <input aria-label="To" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+      <div className="chips rs-cats" role="group" aria-label="Categories">{lists.categories.map((c) => {
+        const on = r.cats.includes(c.id)
+        return <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}><input type="checkbox" checked={on} onChange={() => set('cats', on ? r.cats.filter((x) => x !== c.id) : [...r.cats, c.id])} /><span>{c.name}</span></label>
+      })}</div></div>
+    if (open === 'letter') return sig ? <div className="rb-row">
+      <Seg sm value={r.precedence} onChange={(v) => set('precedence', v)} items={[['FLASH', 'Flash'], ['IMMEDIATE', 'Immediate'], ['PRIORITY', 'Priority'], ['ROUTINE', 'Routine']]} />
+      <input aria-label="From" placeholder="From" value={r.msg_from} onChange={(e) => set('msg_from', e.target.value)} />
+      <input aria-label="To" placeholder="To" value={r.to_addr} onChange={(e) => set('to_addr', e.target.value)} />
+      <input aria-label="Info" placeholder="Info (optional)" value={r.info} onChange={(e) => set('info', e.target.value)} /></div>
+      : <div className="rb-row">
+      <input aria-label="File no" className="num" placeholder="File no" value={r.file_no} onChange={(e) => set('file_no', e.target.value)} />
+      <input aria-label="Addressed to" placeholder="Addressed to" value={r.to_addr} onChange={(e) => set('to_addr', e.target.value)} />
+      <input aria-label="Tele" className="num rs-tele" placeholder="Tele" value={r.tele} onChange={(e) => set('tele', e.target.value)} />
+      <textarea className="rb-hq" aria-label="Headquarters, one line each" rows={3} value={r.hq} onChange={(e) => set('hq', e.target.value)} /></div>
+    if (open === 'contents') return <div className="rb-row checks">{(sig ? PARTS.filter(([key]) => key === 'map') : PARTS).map(([key, l]) => (
+      <label key={key}><input type="checkbox" checked={!!r.parts[key]} onChange={(e) => set('parts', { ...r.parts, [key]: e.target.checked })} />{l}</label>))}</div>
+    if (open === 'summary') return text('comments', 'Summary in your words, added after the automatic summary line…')
+    if (open === 'assess') return text('assessment', 'Assessment: what do the inputs mean? Likely intent, threat, timing…')
+    if (open === 'recom') return text('recommendations', 'Recommendations: action recommended…')
+    if (open === 'sign') return <div className="rb-row">
+      <input aria-label="Name" value={r.name} placeholder="Name" onChange={(e) => set('name', e.target.value)} />
+      <input aria-label="Rank" className="rs-tele" value={r.rank} placeholder="Rank" onChange={(e) => set('rank', e.target.value)} />
+      <input aria-label="Appointment" value={r.appt} placeholder="Appointment" onChange={(e) => set('appt', e.target.value)} /></div>
+    return null
+  }
 
   return (
     <div className="view-inner rep-view">
@@ -94,49 +128,16 @@ export default function Report({ lists, scope: start, ids, onClearIds }: { lists
         <button className="btn" onClick={() => out('xlsx')}><Ic n="sheet" />Excel</button>
         <button className="btn primary" onClick={() => out('pdf')}><Ic n="download" />PDF</button>
       </header>
-      <div className="card rep-strip">
-        <div className="rs-grp"><span className="rs-h">Scope</span>
-          <div className="rs-scope"><Select id="rScope" placeholder="All entries" value={scope} onChange={setScope} options={scopes} /></div>
-          <input aria-label="From" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-          <span className="rs-to">to</span>
-          <input aria-label="To" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-          <div className="chips rs-cats" role="group" aria-label="Categories">{lists.categories.map((c) => {
-            const on = r.cats.includes(c.id)
-            return <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}><input type="checkbox" checked={on} onChange={() => set('cats', on ? r.cats.filter((x) => x !== c.id) : [...r.cats, c.id])} /><span>{c.name}</span></label>
-          })}</div>
-        </div>
-        <div className="rs-grp">{sig ? <>
-          <span className="rs-h">Message</span>
-          <Seg sm value={r.precedence} onChange={(v) => set('precedence', v)} items={[['FLASH', 'Flash'], ['IMMEDIATE', 'Immediate'], ['PRIORITY', 'Priority'], ['ROUTINE', 'Routine']]} />
-          <input aria-label="From" placeholder="From" value={r.msg_from} onChange={(e) => set('msg_from', e.target.value)} />
-          <input aria-label="To" placeholder="To" value={r.to_addr} onChange={(e) => set('to_addr', e.target.value)} />
-          <input aria-label="Info" placeholder="Info (optional)" value={r.info} onChange={(e) => set('info', e.target.value)} />
-        </> : <>
-          <span className="rs-h">Letter</span>
-          <input aria-label="File no" className="num" placeholder="File no" value={r.file_no} onChange={(e) => set('file_no', e.target.value)} />
-          <input aria-label="Addressed to" placeholder="Addressed to" value={r.to_addr} onChange={(e) => set('to_addr', e.target.value)} />
-          <input aria-label="Tele" className="num rs-tele" placeholder="Tele" value={r.tele} onChange={(e) => set('tele', e.target.value)} />
-          <details className="rs-pop"><summary className="btn sm">Headquarters lines</summary><div className="rs-pop-b"><textarea aria-label="Headquarters, one line each" rows={5} value={r.hq} onChange={(e) => set('hq', e.target.value)} /></div></details>
-        </>}</div>
+      {/* Every setting is one tab in a single bar; its panel opens under the bar (pushing the page down, never over it). Click again to close. */}
+      <div className="card rep-bar">
+        <div className="rb-tabs" role="tablist" aria-label="Report settings">{tabs.map(([id, label, meta]) => (
+          <button key={id} role="tab" aria-selected={open === id} className="rb-tab" onClick={() => setOpen(open === id ? '' : id)}>
+            <span>{label}</span>{meta && <span className="rb-meta">{meta}</span>}<Ic n="chevron" /></button>
+        ))}</div>
+        {!!ids?.length && <p className="tag rep-picks">{ids.length} selected {ids.length > 1 ? 'entries' : 'entry'} from search are in this report.<button type="button" className="lnk" onClick={onClearIds}>Use scope instead</button></p>}
+        {open && <div className="rb-panel reveal" role="tabpanel">{panel()}</div>}
       </div>
       <div className="rep-body">
-        <div className="rep-outline">
-          {!!ids?.length && <p className="tag rep-picks">{ids.length} selected {ids.length > 1 ? 'entries' : 'entry'} from search are in this report.<button type="button" className="lnk" onClick={onClearIds}>Use scope instead</button></p>}
-          {sig ? sec('contents', 'Map extract', <div className="checks"><label><input type="checkbox" checked={r.parts.map} onChange={(e) => set('parts', { ...r.parts, map: e.target.checked })} />Attach the map extract</label></div>, r.parts.map ? 'on' : 'off')
-            : sec('contents', 'Contents', <div className="checks">{PARTS.map(([key, l]) => (
-              <label key={key}><input type="checkbox" checked={!!r.parts[key]} onChange={(e) => set('parts', { ...r.parts, [key]: e.target.checked })} />{l}</label>
-            ))}</div>, `${PARTS.filter(([key]) => r.parts[key]).length} of ${PARTS.length}`)}
-          {r.template !== 'spotrep' && sec('summary', 'Summary (your words)', text('comments', 'Added after the automatic summary line…'), r.comments ? 'written' : '')}
-          {sec('assess', 'Assessment', text('assessment', 'What do the inputs mean? Likely intent, threat, timing…'), r.assessment ? 'written' : '')}
-          {r.template !== 'spotrep' && sec('recom', 'Recommendations', text('recommendations', 'Action recommended…'), r.recommendations ? 'written' : '')}
-          {sec('sign', sig ? 'Logged by' : 'Signature', <>
-            {field('rName', 'Name', <input id="rName" value={r.name} placeholder="Name" onChange={(e) => set('name', e.target.value)} />)}
-            <div className="f-row" style={{ gridTemplateColumns: '1fr 1.6fr', gap: 8 }}>
-              {field('rRank', 'Rank', <input id="rRank" value={r.rank} placeholder="Maj" onChange={(e) => set('rank', e.target.value)} />)}
-              {field('rAppt', 'Appointment', <input id="rAppt" value={r.appt} onChange={(e) => set('appt', e.target.value)} />)}
-            </div>
-          </>, r.name)}
-        </div>
         <div className="rep-page" ref={pane}>
           {/* Report HTML comes from main; no scripts may run in it */}
           {html ? <div style={{ width: 794 * k, height: ph * k }}>

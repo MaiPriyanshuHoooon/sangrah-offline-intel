@@ -957,17 +957,7 @@ svg.map .pin.hi .pin-ring{stroke-width:3;r:9}
 .rep-view{height:100%;display:flex;flex-direction:column;gap:12px;min-height:520px}
 .rep-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;flex:none}
 .rep-top h1{font:650 16px/1.2 var(--font-head);margin:0 6px 0 0}
-.rep-body{flex:1;min-height:0;display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;grid-template-rows:minmax(0,1fr)}
-.rep-outline{overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
-.rep-sec{border:1px solid var(--line);border-radius:var(--r);background:var(--card);flex:none}
-.rep-sec-h{display:flex;align-items:center;gap:8px;width:100%;height:42px;padding:0 12px;border:0;background:none;color:var(--ink);font:650 13px var(--font);cursor:pointer;text-align:left}
-.rep-sec-h>span:first-of-type{flex:1}
-.rep-sec-h svg{width:14px;height:14px;color:var(--ink-3);transition:transform .2s var(--ease-out)}
-.rep-sec.open .rep-sec-h svg{transform:rotate(90deg)}
-.rep-sec-b{display:grid;gap:10px;padding:0 12px 12px}
-.rep-sec-b textarea{resize:vertical}
-.rep-sec-b .checks{display:grid;gap:6px}
-.rep-sec-b .checks label{display:flex;gap:8px;align-items:center;font-weight:600;font-size:12px;color:var(--ink-2);cursor:pointer}
+.rep-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;grid-template-rows:minmax(0,1fr)}
 .rep-page{overflow:auto;background:var(--preview-bg,var(--bg-2));border:1px solid var(--line);border-radius:var(--r);padding:24px;display:flex;justify-content:center;align-items:flex-start}
 .rep-page .a4-frame{aspect-ratio:auto;min-height:0;max-width:none}
 @media (max-width:1000px){.rep-body{grid-template-columns:minmax(0,1fr)}.rep-page{min-height:600px}}
@@ -989,20 +979,11 @@ svg.map .found text{fill:var(--ink);font:700 12px var(--font);paint-order:stroke
 .lock-hud{position:absolute;left:20px;top:16px;font:600 11px var(--font-mono);letter-spacing:.06em;color:var(--ink-3)}
 /* heat is a regional cue: it fades out as you zoom to street level so the tiles stay readable */
 svg.map .heats{opacity:min(1,calc(var(--z,1) * 6));transition:opacity .3s}
-/* report: scope and letter fields in one horizontal strip so the page gets the height */
-.rep-strip{display:flex;flex-wrap:wrap;gap:8px 20px;padding:10px 14px;flex:none}
-.rs-grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
-.rs-grp input:not([type=checkbox]){height:30px;padding:0 8px;width:auto;min-width:0}
-.rs-grp input[placeholder="Addressed to"],.rs-grp input[placeholder="From"],.rs-grp input[placeholder="To"]{width:170px}
 .rs-tele{width:110px!important}
-.rs-h{font:700 10.5px var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.rb-row input[placeholder="Addressed to"],.rb-row input[placeholder="From"],.rb-row input[placeholder="To"],.rb-row input[placeholder="Appointment"]{width:180px}
 .rs-to{color:var(--ink-3);font-size:12px}
 .rs-scope{width:220px}
 .rs-cats{gap:4px}
-.rs-pop{position:relative}
-.rs-pop summary{list-style:none;cursor:pointer}.rs-pop summary::-webkit-details-marker{display:none}
-.rs-pop-b{position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:280px;padding:10px;background:var(--card-solid);border:1px solid var(--line);border-radius:var(--r-in);box-shadow:var(--shadow-pop)}
-.rs-pop-b textarea{width:100%}
 .rep-page .a4-frame{pointer-events:none} /* wheel scrolls the pane, not the page doc */
 /* map overview: one ring per place */
 svg.map .clu{cursor:pointer}
@@ -1032,3 +1013,20 @@ svg.map.focusing .heats{opacity:.25}
 /* dashboard: cards keep their own height; long lists scroll inside */
 .dash{align-items:start}
 .w-links6 .lk6-list{max-height:440px;overflow:auto;overscroll-behavior:contain}
+
+/* report settings bar: tabs in one row, the open one's fields below */
+.rep-bar{flex:none;padding:6px}
+.rb-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.rb-tab{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:0;border-radius:var(--r-in);background:transparent;color:var(--ink-2);font:600 12.5px var(--font);cursor:pointer;max-width:260px}
+.rb-tab:hover{background:var(--hover);color:var(--ink)}
+.rb-tab[aria-selected=true]{background:var(--hover);color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+.rb-tab svg{width:12px;height:12px;color:var(--ink-3);transform:rotate(90deg);transition:transform .2s var(--ease-out)}
+.rb-tab[aria-selected=true] svg{transform:rotate(-90deg)}
+.rb-meta{font:500 11.5px var(--font);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.rb-panel{border-top:1px solid var(--line);margin-top:6px;padding:10px 6px 4px}
+.rb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rb-row input:not([type=checkbox]){height:30px;padding:0 8px;min-width:0}
+.rb-row.checks{gap:16px}.rb-row.checks label{display:flex;gap:6px;align-items:center;font-weight:600;font-size:12.5px;color:var(--ink-2);cursor:pointer}
+.rb-hq{width:260px;resize:vertical}
+.rb-text{width:100%;resize:vertical;min-height:80px}
+.rep-bar .rep-picks{margin:6px 6px 0}
