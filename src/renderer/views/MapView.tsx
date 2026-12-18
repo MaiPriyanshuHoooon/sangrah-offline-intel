@@ -381,7 +381,7 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
         </div>
         <div className="legend" style={{ padding: '0 12px 12px' }}>{lists.categories.map((c) => (
           <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}><input type="checkbox" checked={!off.has(catKey(c.name))}
-            onChange={() => setOff((s) => { const n = new Set(s); n.has(catKey(c.name)) ? n.delete(catKey(c.name)) : n.add(catKey(c.name)); return n })} /><span>{c.name} <span className="num" style={{ opacity: .6 }}>{all.filter((e) => e.category === c.name).length}</span></span></label>
+            onChange={() => setOff((s) => { const n = new Set(s); n.has(catKey(c.name)) ? n.delete(catKey(c.name)) : n.add(catKey(c.name)); return n })} /><span>{c.name} <span className="num">{all.filter((e) => e.category === c.name).length}</span></span></label>
         ))}</div>
         <div className={`map-stage ${tiles ? 'tiled' : ''}`}>
           {pack && <Basemap pack={pack} p={p} vb={vb} onReady={() => setTiles(true)} onZoom={setMz} />}
