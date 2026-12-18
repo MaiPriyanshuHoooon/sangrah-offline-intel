@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SANGRAH · Report builder layouts</title>
+<style>
+:root{--bg:#f3f1ec;--card:#fffdf8;--ink:#1d1f1c;--ink2:#55594f;--ink3:#8a8d84;--line:rgb(0 0 0/.12);--acc:oklch(.42 .09 250);--soft:oklch(.94 .02 250);--r:12px;--font:"Segoe UI",system-ui,-apple-system,sans-serif;--mono:"Cascadia Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 var(--font);display:flex;flex-direction:column}
+.tabs{display:flex;gap:6px;padding:12px 20px;border-bottom:1px solid var(--line);align-items:center}
+.tabs b{margin-right:12px}
+.tabs button,.btn{font:inherit;font-weight:600;height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.btn.pri{background:var(--acc);color:#fff;border-color:transparent}
+.app{flex:1;min-height:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+.top h1{font-size:16px;margin:0 12px 0 0}.top .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{border:0;background:none;font:inherit;font-weight:600;padding:0 10px;height:28px;cursor:pointer;color:var(--ink2)}.seg button[aria-pressed=true]{background:var(--soft);color:var(--acc)}
+select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);padding:5px 8px;width:100%}
+textarea{resize:vertical}
+label{font-size:11px;font-weight:600;color:var(--ink2);display:grid;gap:3px}
+.body{flex:1;min-height:0;display:grid}
+.pane{overflow:auto;padding:16px}
+.stack{display:grid;gap:10px}
+.sec{border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.sec>summary{list-style:none;cursor:pointer;padding:10px 12px;font-weight:650;display:flex;align-items:center;gap:8px}
+.sec>summary::-webkit-details-marker{display:none}.sec>summary::before{content:'▸';color:var(--ink3)}.sec[open]>summary::before{content:'▾'}
+.sec>summary input[type=checkbox]{width:auto;margin-left:auto}
+.sec .in{padding:0 12px 12px;display:grid;gap:8px}
+.pagewrap{background:color-mix(in oklch,var(--bg) 70%,#999);display:flex;justify-content:center;padding:24px;overflow:auto}
+/* A4 page */
+.a4{width:794px;min-height:1123px;background:#fff;color:#111;font:14px/1.5 "Times New Roman",Times,serif;padding:56px 72px;box-shadow:0 6px 30px rgb(0 0 0/.18);transform-origin:top center;flex:none;position:relative}
+.a4 .cls{text-align:center;font-weight:700;letter-spacing:.12em;text-decoration:underline;transition:color .3s}
+.a4 .cls.SECRET{color:#b00}.a4 .cls.CONFIDENTIAL{color:#b05a00}.a4 .cls.RESTRICTED{color:#111}
+.a4 .hdr{display:flex;justify-content:space-between;margin:18px 0}.a4 .hdr .hq{white-space:pre-line}
+.a4 h3{font-size:14px;text-decoration:underline;text-align:center;margin:14px 0}
+.a4 p{margin:8px 0;text-align:justify}.a4 table{border-collapse:collapse;width:100%;font-size:12px}.a4 td,.a4 th{border:1px solid #444;padding:3px 5px;text-align:left}
+.a4 .sig{margin-top:30px;margin-left:auto;width:240px;white-space:pre-line}
+.a4 .mapx{height:160px;border:1px solid #444;background:repeating-linear-gradient(45deg,#eee 0 6px,#f8f8f8 6px 12px);display:grid;place-items:center;color:#666;font-size:12px}
+.a4 [data-sec]{border-radius:4px;transition:background .3s,outline-color .3s;outline:2px solid transparent;outline-offset:3px}
+.a4 [data-sec].hot{background:oklch(.96 .05 250);outline-color:oklch(.7 .1 250)}
+.a4 .ed{outline:1px dashed transparent;border-radius:3px;cursor:text}.a4 .ed:hover{outline-color:#88a}.a4 .ed:focus{outline:2px solid var(--acc);background:#f5f8ff}
+.a4 .ph{color:#999;font-style:italic}
+/* layout specific */
+.L1 .body{grid-template-columns:340px 1fr}
+.L2 .body{grid-template-columns:1fr}
+.L3 .body{grid-template-columns:200px 1fr 300px}
+.L4 .body{grid-template-columns:380px 1fr}
+.outline button{display:flex;width:100%;text-align:left;border:0;background:none;font:inherit;padding:7px 10px;border-radius:7px;cursor:pointer;color:var(--ink2);font-weight:600;gap:8px;align-items:center}
+.outline button[aria-pressed=true]{background:var(--soft);color:var(--acc)}
+.outline input{width:auto;margin-left:auto}
+.steps{display:flex;gap:6px;margin-bottom:14px}.steps span{flex:1;text-align:center;padding:6px;border-radius:7px;font-weight:600;font-size:12px;color:var(--ink3);border:1px solid var(--line)}.steps span.on{background:var(--acc);color:#fff;border-color:transparent}.steps span.done{color:var(--acc)}
+.note{font-size:11px;color:var(--ink3)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{display:flex;align-items:center;gap:4px;border:1px solid var(--line);padding:3px 8px;border-radius:99px;font-size:12px;color:var(--ink)}.chips input{width:auto}
+</style>
+</head>
+<body>
+<div class="tabs"><b>Report builder — 4 layouts</b>
+  <button data-l="1" aria-pressed="true">A · Outline + page</button><button data-l="2">B · Edit on the page</button><button data-l="3">C · Three panes</button><button data-l="4">D · Wizard steps</button>
+  <span class="note" style="margin-left:auto">All four share the same data. Change anything: the page updates instantly.</span>
+</div>
+<div class="app" id="app"></div>
+<script>
+const S = {
+  template: 'INTSUM', cls: 'RESTRICTED', loc: 'All locations', cat: ['HUMINT', 'SIGINT', 'IMINT', 'OBS / Patrol'], from: '2026-12-01', to: '2026-12-18',
+  file: '____/GS(Int)/26', hq: 'Headquarters\n3 Infantry Division\n(GS Branch – Int)\nPIN : 912321\nC/o 56 APO', to_addr: 'HQ XIV Corps (GS Int)',
+  summary: '', assess: '', recom: '', name: 'A Sharma', rank: 'Maj', appt: 'GSO 2 (Int)',
+  parts: { summary: true, table: true, assess: true, map: true, recom: false }
+}
+const CATS = ['HUMINT', 'SIGINT', 'IMINT', 'OSINT', 'OBS / Patrol', 'TECHINT']
+const ENTRIES = [
+  ['NC/26/0412', '02 Dec', 'Kargil', 'HUMINT', 'Convoy of 6 trucks crossing bridge at night'],
+  ['NC/26/0418', '04 Dec', 'Drass', 'OBS / Patrol', 'Fresh tracks on the ridge NE of post'],
+  ['NC/26/0425', '07 Dec', 'Leh', 'SIGINT', 'Increase in radio traffic, two new call signs'],
+  ['NC/26/0431', '11 Dec', 'Chushul', 'IMINT', 'New shelters seen on UAV imagery'],
+  ['NC/26/0440', '15 Dec', 'Kargil', 'HUMINT', 'Source reports movement of porters']
+]
+const SECS = [['letter', 'Letterhead & file no'], ['scope', 'Scope & period'], ['summary', 'Summary'], ['table', 'Entries table'], ['assess', 'Assessment'], ['map', 'Map extract'], ['recom', 'Recommendations'], ['sig', 'Signature']]
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+const fmt = (d) => { const x = new Date(d); return x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) }
+let L = 1, hot = 'scope', step = 0
+
+function page(editable) {
+  const es = ENTRIES.filter((e) => S.cat.includes(e[3]) && (S.loc === 'All locations' || e[2] === S.loc))
+  const ed = (k, ph, multi) => editable ? `<span class="ed ${S[k] ? '' : 'ph'}" contenteditable="true" data-k="${k}">${esc(S[k] || ph)}</span>` : (S[k] ? esc(S[k]) : `<span class="ph">${ph}</span>`)
+  let n = 0; const para = (sec, title, body) => S.parts[sec] === false ? '' : `<div data-sec="${sec}" class="${hot === sec ? 'hot' : ''}"><p><b>${++n}.&nbsp;&nbsp;${title}.</b> ${body}</p></div>`
+  return `<div class="a4">
+    <div class="cls ${S.cls}">${S.cls}</div>
+    <div class="hdr" data-sec="letter"><div class="hq">${editable ? `<span class="ed" contenteditable data-k="hq">${esc(S.hq)}</span>` : esc(S.hq)}</div><div style="text-align:right">No. ${ed('file', 'file no')}<br>${fmt(S.to)}</div></div>
+    <div>${esc(S.to_addr)}</div>
+    <h3 data-sec="scope" class="${hot === 'scope' ? 'hot' : ''}">${S.template === 'INTSUM' ? 'INTELLIGENCE SUMMARY' : S.template === 'SPOTREP' ? 'SPOT REPORT' : S.template === 'INTREP' ? 'INTELLIGENCE REPORT' : 'CONSOLIDATED INPUT REPORT'} : ${esc(S.loc.toUpperCase())} : ${fmt(S.from)} – ${fmt(S.to)}</h3>
+    ${para('summary', 'Summary', `${es.length} inputs (${S.cat.join(', ')}) were received during the period. ${ed('summary', 'Add your own summary words…')}`)}
+    ${S.parts.table ? `<div data-sec="table" class="${hot === 'table' ? 'hot' : ''}"><p><b>${++n}.&nbsp;&nbsp;Inputs.</b></p><table><tr><th>S No</th><th>Date</th><th>Location</th><th>Category</th><th>Input</th></tr>${es.map((e) => `<tr>${e.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || '<tr><td colspan=5>Nil</td></tr>'}</table></div>` : ''}
+    ${para('assess', 'Assessment', ed('assess', 'Write your assessment here…'))}
+    ${S.parts.map ? `<div data-sec="map" class="${hot === 'map' ? 'hot' : ''}"><p><b>${++n}.&nbsp;&nbsp;Map extract.</b> Att as Appx A.</p><div class="mapx">${es.length} pins · ${esc(S.loc)}</div></div>` : ''}
+    ${para('recom', 'Recommendations', ed('recom', 'Write recommendations…'))}
+    <div class="sig" data-sec="sig">(${esc(S.name || 'Name')})\n${esc(S.rank)}\n${esc(S.appt)}\nfor GOC</div>
+    <div class="cls ${S.cls}" style="position:absolute;bottom:40px;left:0;right:0">${S.cls}</div>
+  </div>`
+}
+const seg = (k, items) => `<div class="seg" data-seg="${k}">${items.map((v) => `<button type="button" data-v="${v}" aria-pressed="${S[k] === v}">${v[0] + v.slice(1).toLowerCase()}</button>`).join('')}</div>`
+const topbar = (extra = '') => `<div class="top"><h1>Report builder</h1>${seg('template', ['INTSUM', 'CONSOLIDATED', 'SPOTREP', 'INTREP'])}${seg('cls', ['RESTRICTED', 'CONFIDENTIAL', 'SECRET'])}${extra}<span class="sp"></span><button class="btn">⇩ Excel</button><button class="btn pri">⇩ PDF</button></div>`
+const fields = {
+  letter: () => `<label>File no<input data-k="file" value="${esc(S.file)}"></label><label>Headquarters<textarea data-k="hq" rows="4">${esc(S.hq)}</textarea></label><label>Addressed to<input data-k="to_addr" value="${esc(S.to_addr)}"></label>`,
+  scope: () => `<label>Location<select data-k="loc">${['All locations', 'Kargil', 'Drass', 'Leh', 'Chushul'].map((l) => `<option ${S.loc === l ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <div><label>Categories</label><div class="chips">${CATS.map((c) => `<label><input type="checkbox" data-cat="${c}" ${S.cat.includes(c) ? 'checked' : ''}>${c}</label>`).join('')}</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>From<input type="date" data-k="from" value="${S.from}"></label><label>To<input type="date" data-k="to" value="${S.to}"></label></div>`,
+  summary: () => `<label>Your words (added after the auto line)<textarea data-k="summary" rows="3">${esc(S.summary)}</textarea></label>`,
+  table: () => `<p class="note">Built from the entries in scope. Nothing to type.</p>`,
+  assess: () => `<label>Assessment<textarea data-k="assess" rows="5">${esc(S.assess)}</textarea></label>`,
+  map: () => `<p class="note">Pins of the entries in scope, attached as an appendix.</p>`,
+  recom: () => `<label>Recommendations<textarea data-k="recom" rows="4">${esc(S.recom)}</textarea></label>`,
+  sig: () => `<label>Name<input data-k="name" value="${esc(S.name)}"></label><div style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><label>Rank<input data-k="rank" value="${esc(S.rank)}"></label><label>Appointment<input data-k="appt" value="${esc(S.appt)}"></label></div>`
+}
+const toggle = (k) => k in S.parts ? `<input type="checkbox" data-part="${k}" ${S.parts[k] ? 'checked' : ''} title="Include">` : ''
+
+function render() {
+  const app = document.getElementById('app'); app.className = 'app L' + L
+  if (L === 1) app.innerHTML = topbar() + `<div class="body"><div class="pane stack">${SECS.map(([k, t]) => `<details class="sec" data-open="${k}" ${hot === k ? 'open' : ''}><summary>${t}${toggle(k)}</summary><div class="in">${fields[k]()}</div></details>`).join('')}</div><div class="pagewrap" id="pw">${page(false)}</div></div>`
+  if (L === 2) app.innerHTML = topbar(`<select data-k="loc" style="width:auto">${['All locations', 'Kargil', 'Drass', 'Leh', 'Chushul'].map((l) => `<option ${S.loc === l ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="date" data-k="from" value="${S.from}" style="width:auto"><input type="date" data-k="to" value="${S.to}" style="width:auto">`) + `<div class="body"><div class="pagewrap" id="pw">${page(true)}</div></div>`
+  if (L === 3) app.innerHTML = topbar() + `<div class="body"><div class="pane outline">${SECS.map(([k, t]) => `<button data-hot="${k}" aria-pressed="${hot === k}">${t}${toggle(k)}</button>`).join('')}</div><div class="pagewrap" id="pw">${page(false)}</div><div class="pane stack" style="border-left:1px solid var(--line);background:var(--card)"><b>${SECS.find((s) => s[0] === hot)[1]}</b>${fields[hot]()}</div></div>`
+  if (L === 4) {
+    const ST = [['Scope', ['scope']], ['Contents', ['summary', 'table', 'assess', 'map', 'recom']], ['Write', ['summary', 'assess', 'recom']], ['Letter & sign', ['letter', 'sig']]]
+    const [name, keys] = ST[step]
+    app.innerHTML = topbar() + `<div class="body"><div class="pane"><div class="steps">${ST.map(([n], i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${i + 1}. ${n}</span>`).join('')}</div>
+      <div class="stack">${step === 1 ? keys.map((k) => `<label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink)">${toggle(k)} ${SECS.find((s) => s[0] === k)[1]}</label>`).join('') : keys.filter((k) => step !== 2 || S.parts[k]).map((k) => `<div class="sec" style="padding:12px"><b>${SECS.find((s) => s[0] === k)[1]}</b><div class="stack" style="margin-top:8px">${fields[k]()}</div></div>`).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" data-step="-1" ${step ? '' : 'disabled'}>Back</button><span style="flex:1"></span><button class="btn pri" data-step="1" ${step < 3 ? '' : 'disabled'}>Next</button></div></div><div class="pagewrap" id="pw">${page(false)}</div></div>`
+  }
+  fit()
+}
+function repaint() { const pw = document.getElementById('pw'); if (!pw) return; const sc = pw.scrollTop; pw.innerHTML = page(L === 2); pw.scrollTop = sc; fit(); const h = pw.querySelector('.hot'); if (h) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }
+function fit() { const pw = document.getElementById('pw'), a = pw?.querySelector('.a4'); if (!a) return; const k = Math.min(1, (pw.clientWidth - 48) / 794); a.style.transform = `scale(${k})`; a.style.marginBottom = `${(k - 1) * 1123}px` }
+addEventListener('resize', fit)
+document.addEventListener('input', (e) => {
+  const t = e.target
+  if (t.dataset.k) { S[t.dataset.k] = t.isContentEditable ? t.innerText : t.value; if (!t.isContentEditable) repaint() }
+  if (t.dataset.cat) { S.cat = CATS.filter((c) => document.querySelector(`[data-cat="${c}"]`)?.checked); repaint() }
+  if (t.dataset.part) { S.parts[t.dataset.part] = t.checked; repaint() }
+})
+document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') { S[e.target.dataset.k] = e.target.value; repaint() } })
+document.addEventListener('focusin', (e) => { const d = e.target.closest('[data-open]'); if (d && hot !== d.dataset.open) { hot = d.dataset.open; repaint() } })
+document.addEventListener('toggle', (e) => { if (e.target.open && e.target.dataset.open) { hot = e.target.dataset.open; repaint() } }, true)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  if (b.dataset.l) { L = +b.dataset.l; document.querySelectorAll('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b)); render() }
+  const sg = b.closest('[data-seg]'); if (sg) { S[sg.dataset.seg] = b.dataset.v; sg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); repaint() }
+  if (b.dataset.hot && e.target.tagName !== 'INPUT') { hot = b.dataset.hot; render() }
+  if (b.dataset.step) { step += +b.dataset.step; render() }
+})
+render()
+</script>
+</body>
+</html>
