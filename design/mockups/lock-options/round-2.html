@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SANGRAH · Lock screen options · round 2</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1d1f1c;--ink2:#55594f;--ink3:#8a8d84;--line:rgb(0 0 0/.12);--acc:oklch(.45 .08 140);--olive:oklch(.5 .07 125);--sand:oklch(.85 .04 85);--r:12px;--font:"Segoe UI",system-ui,-apple-system,sans-serif;--mono:"Cascadia Mono",ui-monospace,Menlo,monospace}
+html[data-theme=dark]{--bg:#0e110e;--card:#171b17;--ink:#e6e9e1;--ink2:#a7ada0;--ink3:#737a6c;--line:rgb(255 255 255/.1);--acc:oklch(.78 .12 140);--olive:oklch(.7 .09 125);--sand:oklch(.35 .03 85)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 var(--font)}
+header{display:flex;align-items:center;gap:12px;padding:20px 28px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{font-size:18px;margin:0;flex:1}h1 small{display:block;font-size:12px;font-weight:500;color:var(--ink2)}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;height:32px;padding:0 12px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(520px,100%),1fr));gap:20px;padding:24px 28px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:calc(var(--r) + 4px);overflow:hidden}
+.opt h2{font-size:14px;margin:0}.opt .meta{padding:12px 16px;display:grid;gap:2px;border-top:1px solid var(--line)}
+.opt p{margin:0;color:var(--ink2);font-size:12px}.opt .how{color:var(--ink3);font-size:11px;font-weight:600}
+.stage{position:relative;height:330px;overflow:hidden;background:var(--bg);isolation:isolate}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.mini{position:absolute;left:50%;top:50%;translate:-50% -50%;width:220px;padding:16px;border-radius:12px;background:color-mix(in oklch,var(--card) 88%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);box-shadow:0 8px 30px rgb(0 0 0/.12);display:grid;gap:8px}
+.mini b{font-size:13px;letter-spacing:.08em}.mini span{font-size:10px;color:var(--ink3);font-weight:600}
+.mini input{height:30px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font:inherit}
+.mini .go{height:30px;border:0;background:var(--acc);color:var(--card);border-radius:7px;font-weight:700}
+.hud{position:absolute;font:600 10px var(--mono);color:var(--ink3);letter-spacing:.06em;pointer-events:none}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--acc);color:var(--card);font-size:11px;margin-right:6px}
+@media (prefers-reduced-motion:reduce){.stage canvas{opacity:.6}}
+</style>
+</head>
+<body>
+<header><h1>Lock screen ideas · round 2<small>Instruments and signal codes, like the radar, compass and Morse you picked. Move the mouse, type in the box, press Unlock. Pick by letter.</small></h1><button id="theme">Dark / light</button></header>
+<div class="grid" id="grid"></div>
+<script>
+const OPTS = [
+  ['Radar in a compass bezel', 'Your two picks in one: a radar sweep inside a compass ring. The ring turns to face the mouse; each key sends a ping; Unlock locks onto a contact.', 'Mouse = bezel bearing · typing = ping · Unlock = target lock'],
+  ['DF triangulation (SIGINT)', 'Three direction-finding stations throw bearing lines at an unknown transmitter. Where they cross is the fix. Typing tightens the error ellipse.', 'Mouse = transmitter · typing = fix improves · Unlock = FIX'],
+  ['Ops room plot', 'Tracked contacts drift across range rings with heading vectors and track numbers, like an air-defence plot. Hover one to read its track data.', 'Mouse = read a track · typing = new track · Unlock = all tracks hold'],
+  ['Lensatic compass, liquid-damped', 'A field compass card that floats and wobbles with spring physics before settling. The sighting wire follows the mouse.', 'Mouse = card swings · typing = nudge · Unlock = settles on North'],
+  ['Morse key on a scope', 'A radio carrier on an oscilloscope. How long you hold each key makes a dot or a dash, and the letters decode live below.', 'Hold keys = dots and dashes · Unlock = “OK” sent'],
+  ['Cipher wheels', 'Three alphabet rings like a field cipher machine. Every keystroke turns the wheels and lights the enciphered letter.', 'Typing = wheels step · Unlock = wheels align'],
+  ['Heading tape and horizon', 'An aviation-style heading tape and artificial horizon. The mouse banks and pitches the horizon; the tape scrolls with it.', 'Mouse = bank / pitch · Unlock = wings level'],
+  ['Fire-control arc', 'A mortar/artillery plot: an arc from the gun line to the mouse with range, bearing in mils and time of flight.', 'Mouse = target · typing = adjust fire · Unlock = splash'],
+  ['Tactical clock and DTG', 'A 24-hour dial with the sun’s position and a live date-time group (DTG) like 181230Z DEC 26.', 'Mouse = scrub time · Unlock = DTG stamped'],
+  ['SIGINT waterfall', 'A radio spectrum waterfall scrolling down. Typing drops bright carrier lines; the mouse tunes a frequency marker.', 'Mouse = tune · typing = signals · Unlock = signal locked'],
+]
+const grid = document.getElementById('grid')
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+const now = () => performance.now()
+const fresh = (s, ms, k) => s.events.filter((e) => now() - e.t < ms && (!k || e.k === k))
+const unl = (s) => s.unlockAt && now() - s.unlockAt < 2600 ? (now() - s.unlockAt) / 2600 : 0
+function loop(c, f) {
+  const g = c.getContext('2d')
+  const tick = (t) => { const w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio; if (c.width !== w * d) { c.width = w * d; c.height = h * d } g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.globalAlpha = 1; f(g, w, h, reduce ? 0 : t / 1000); requestAnimationFrame(tick) }
+  requestAnimationFrame(tick)
+}
+const ring = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke() }
+const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
+const line = (g, a, b, c, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke() }
+const ang = (a) => ((a % 360) + 360) % 360
+
+const DRAW = [
+  // A radar in compass bezel
+  (c, s, hud) => { const blips = Array.from({ length: 12 }, () => ({ a: Math.random() * 6.28, r: .25 + Math.random() * .6 })); let bez = 0
+    loop(c, (g, w, h, t) => {
+      const cx = w / 2, cy = h / 2, R = Math.min(w, h) * .46, a = (t * 1.1) % 6.283
+      const tgt = s.mx >= 0 ? Math.atan2(s.mx - cx, cy - s.my) : 0; bez += (((tgt - bez + 9.42) % 6.283) - 3.14) * .06
+      g.strokeStyle = css('--olive'); g.globalAlpha = .3; for (let i = 1; i <= 4; i++) ring(g, cx, cy, R * i / 4.6)
+      const cg = g.createConicGradient(a - .7, cx, cy); cg.addColorStop(0, 'transparent'); cg.addColorStop(.11, css('--acc')); cg.addColorStop(.112, 'transparent')
+      g.globalAlpha = .3; g.fillStyle = cg; dot(g, cx, cy, R * .87)
+      g.fillStyle = css('--acc'); for (const b of blips) { const since = ((a - b.a) % 6.283 + 6.283) % 6.283; g.globalAlpha = Math.max(0, 1 - since / 3); dot(g, cx + Math.cos(b.a) * b.r * R, cy + Math.sin(b.a) * b.r * R, 2.5) }
+      for (const e of fresh(s, 1400)) { const k = (now() - e.t) / 1400; g.globalAlpha = 1 - k; g.strokeStyle = css('--acc'); ring(g, cx, cy, k * R * .87) }
+      g.save(); g.translate(cx, cy); g.rotate(-bez); g.globalAlpha = .7; g.strokeStyle = g.fillStyle = css('--ink3'); g.font = '600 10px ' + css('--mono'); g.textAlign = 'center'
+      for (let i = 0; i < 72; i++) { const q = i / 72 * 6.283, l = i % 6 ? 5 : 11; line(g, Math.sin(q) * R, -Math.cos(q) * R, Math.sin(q) * (R - l), -Math.cos(q) * (R - l)) }
+      for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * 6.283); g.fillText(i ? String(i * 30) : 'N', 0, -R - 6); g.restore() }
+      g.restore()
+      const u = unl(s); if (u) { const b = blips[0], x = cx + Math.cos(b.a) * b.r * R, y = cy + Math.sin(b.a) * b.r * R, k = Math.max(0, 1 - u * 3); g.globalAlpha = 1; g.strokeStyle = css('--acc'); g.lineWidth = 2; g.strokeRect(x - 10 - k * 40, y - 10 - k * 40, 20 + k * 80, 20 + k * 80); g.lineWidth = 1 }
+      hud.textContent = u ? 'TGT LOCKED · ACCESS GRANTED' : `BRG ${String(Math.round(ang(bez * 57.3)) % 360).padStart(3, '0')}° · ${Math.round(ang(bez * 57.3) * 17.78)} mils`
+    }) },
+  // B DF triangulation
+  (c, s, hud) => loop(c, (g, w, h, t) => {
+    const st = [[w * .08, h * .9], [w * .92, h * .85], [w * .5, h * .06]]
+    const tx = s.mx >= 0 ? s.mx : w * .5 + Math.sin(t * .4) * w * .25, ty = s.my >= 0 ? s.my : h * .45 + Math.cos(t * .3) * h * .15
+    const err = Math.max(.01, .12 - s.keys * .01) * (unl(s) ? 0 : 1)
+    g.strokeStyle = css('--ink3'); g.globalAlpha = .12; for (let x = 0; x < w; x += 40) line(g, x, 0, x, h); for (let y = 0; y < h; y += 40) line(g, 0, y, w, y)
+    st.forEach(([x, y], i) => {
+      const a = Math.atan2(ty - y, tx - x) + Math.sin(t * 2 + i) * err
+      g.globalAlpha = .18; g.fillStyle = css('--acc'); g.beginPath(); g.moveTo(x, y); g.arc(x, y, 900, a - err, a + err); g.fill()
+      g.globalAlpha = .8; g.strokeStyle = css('--acc'); line(g, x, y, x + Math.cos(a) * 900, y + Math.sin(a) * 900)
+      g.fillStyle = css('--ink'); g.globalAlpha = 1; g.fillRect(x - 5, y - 5, 10, 10); g.font = '600 10px ' + css('--mono'); g.fillText('DF' + (i + 1), x + 8, y - 6)
+    })
+    g.globalAlpha = .9; g.strokeStyle = css('--ink'); g.beginPath(); g.ellipse(tx, ty, 4 + err * 300, 3 + err * 180, .4, 0, 7); g.stroke()
+    hud.textContent = unl(s) ? 'FIX CONFIRMED · CEP 50 m' : `FIX · CEP ${Math.round(err * 8000)} m · 146.${String(Math.round(tx)).padStart(3, '0')} MHz`
+  }),
+  // C ops plot
+  (c, s, hud) => { const T = Array.from({ length: 7 }, (_, i) => ({ id: 'T' + String(101 + i), x: Math.random(), y: Math.random(), hd: Math.random() * 6.28, sp: .004 + Math.random() * .006, alt: 200 + Math.floor(Math.random() * 40) * 100 })); let lk = 0
+    loop(c, (g, w, h, t) => {
+      if (s.keys !== lk) { lk = s.keys; T.push({ id: 'T' + (101 + T.length), x: Math.random(), y: Math.random(), hd: Math.random() * 6.28, sp: .006, alt: 1200, born: now() }); if (T.length > 14) T.shift() }
+      const hold = !!unl(s), cx = w / 2, cy = h / 2
+      g.strokeStyle = css('--olive'); g.globalAlpha = .25; for (let i = 1; i <= 4; i++) ring(g, cx, cy, i * 70); line(g, 0, cy, w, cy); line(g, cx, 0, cx, h)
+      let near = null, nd = 30
+      for (const k of T) {
+        if (!hold) { k.x = (k.x + Math.cos(k.hd) * k.sp * .05 + 1) % 1; k.y = (k.y + Math.sin(k.hd) * k.sp * .05 + 1) % 1 }
+        const x = k.x * w, y = k.y * h; g.globalAlpha = hold ? 1 : .85; g.strokeStyle = g.fillStyle = hold ? css('--acc') : css('--ink2')
+        g.strokeRect(x - 4, y - 4, 8, 8); line(g, x, y, x + Math.cos(k.hd) * 22, y + Math.sin(k.hd) * 22)
+        g.font = '600 9px ' + css('--mono'); g.fillText(k.id, x + 7, y - 6); const d = Math.hypot(x - s.mx, y - s.my); if (d < nd) { nd = d; near = k }
+      }
+      hud.textContent = hold ? 'ALL TRACKS HOLD FIRE · SIGNED IN' : near ? `${near.id} · HDG ${String(Math.round(ang(near.hd * 57.3 + 90))).padStart(3, '0')} · ALT ${near.alt} m · ${Math.round(near.sp * 30000)} km/h` : `${T.length} TRACKS · PLOT LIVE`
+    }) },
+  // D liquid compass
+  (c, s, hud) => { let a = 0, v = 0, lk = 0
+    loop(c, (g, w, h, t) => {
+      const cx = w / 2, cy = h / 2, R = Math.min(w, h) * .44
+      let tgt = s.mx >= 0 ? (s.mx / w - .5) * 3 : Math.sin(t * .5) * .4; if (unl(s)) tgt = 0
+      if (s.keys !== lk) { lk = s.keys; v += (Math.random() - .5) * .25 }
+      v += (tgt - a) * .02; v *= .94; a += v
+      g.fillStyle = css('--sand'); g.globalAlpha = .5; dot(g, cx, cy, R + 8)
+      g.save(); g.translate(cx, cy); g.rotate(-a); g.globalAlpha = 1; g.strokeStyle = g.fillStyle = css('--ink2'); g.font = '600 10px ' + css('--mono'); g.textAlign = 'center'
+      for (let i = 0; i < 64; i++) { const q = i / 64 * 6.283, l = i % 8 ? 5 : 12; line(g, Math.sin(q) * R, -Math.cos(q) * R, Math.sin(q) * (R - l), -Math.cos(q) * (R - l)) }
+      ;['N', 'E', 'S', 'W'].forEach((d, i) => { g.save(); g.rotate(i * 1.5708); g.fillStyle = d === 'N' ? css('--acc') : css('--ink2'); g.font = '700 14px ' + css('--font'); g.fillText(d, 0, -R + 28); g.restore() })
+      g.fillStyle = css('--acc'); g.beginPath(); g.moveTo(0, -R + 40); g.lineTo(8, 0); g.lineTo(-8, 0); g.fill(); g.restore()
+      g.strokeStyle = css('--ink'); g.globalAlpha = .8; line(g, cx, cy - R - 10, cx, cy - R + 20)
+      const b = ang(a * 57.3)
+      hud.textContent = unl(s) && Math.abs(v) < .002 ? 'SETTLED ON NORTH · 000°' : `MAG ${String(Math.round(b)).padStart(3, '0')}° · ${Math.round(b * 17.78)} mils · damped`
+    }) },
+  // E morse key scope
+  (c, s, hud, inp) => { const MO = { '.-': 'A', '-...': 'B', '-.-.': 'C', '-..': 'D', '.': 'E', '..-.': 'F', '--.': 'G', '....': 'H', '..': 'I', '.---': 'J', '-.-': 'K', '.-..': 'L', '--': 'M', '-.': 'N', '---': 'O', '.--.': 'P', '--.-': 'Q', '.-.': 'R', '...': 'S', '-': 'T', '..-': 'U', '...-': 'V', '.--': 'W', '-..-': 'X', '-.--': 'Y', '--..': 'Z' }
+    let down = 0, sym = '', out = '', lastUp = 0; const trace = []
+    inp.addEventListener('keydown', (e) => { if (!e.repeat && !down) down = now() })
+    inp.addEventListener('keyup', () => { if (!down) return; sym += now() - down > 180 ? '-' : '.'; down = 0; lastUp = now() })
+    loop(c, (g, w, h, t) => {
+      if (sym && now() - lastUp > 500) { out = (out + (MO[sym] ?? '?')).slice(-14); sym = '' }
+      const u = unl(s), on = !!down || (u && Math.floor(u * 20) % 3 !== 2)
+      trace.push(on ? 1 : 0); if (trace.length > w / 2) trace.shift()
+      g.strokeStyle = css('--olive'); g.globalAlpha = .2; for (let x = 0; x < w; x += 30) line(g, x, 0, x, h); for (let y = 0; y < h; y += 30) line(g, 0, y, w, y)
+      g.globalAlpha = 1; g.strokeStyle = css('--acc'); g.lineWidth = 1.5; g.beginPath()
+      trace.forEach((v, i) => { const x = w - (trace.length - i) * 2, y = h * .35 + (v ? Math.sin(i * 1.9 + t * 40) * 34 : Math.sin(i * .3) * 1.5); i ? g.lineTo(x, y) : g.moveTo(x, y) }); g.stroke(); g.lineWidth = 1
+      g.font = '700 22px ' + css('--mono'); g.fillStyle = css('--ink'); g.textAlign = 'center'; g.fillText(u ? 'OK' : out + (sym ? ' ' + sym.replace(/\./g, '·').replace(/-/g, '–') : ''), w / 2, h - 34); g.textAlign = 'left'
+      hud.textContent = u ? '–·– ·–· OK · RECEIVED' : 'HOLD A KEY: SHORT = ·   LONG = –'
+    }) },
+  // F cipher wheels
+  (c, s, hud) => { const AB = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; const rot = [3, 11, 19], shown = [3, 11, 19]; let lk = 0, lamp = ''
+    loop(c, (g, w, h, t) => {
+      if (s.keys !== lk) { lk = s.keys; rot[2]++; if (rot[2] % 26 === 0) rot[1]++; if (rot[1] % 26 === 0 && rot[2] % 26 === 0) rot[0]++; lamp = AB[(rot[0] * 7 + rot[1] * 3 + rot[2] * 11) % 26] }
+      const u = unl(s); const R = Math.min(w, h) * .2
+      rot.forEach((r, i) => {
+        const goal = u ? 0 : r; shown[i] += (goal - shown[i]) * .15
+        const cx = w * (.2 + i * .3), cy = h * .5
+        g.globalAlpha = .6; g.strokeStyle = css('--ink3'); ring(g, cx, cy, R); ring(g, cx, cy, R * .62)
+        g.save(); g.translate(cx, cy); g.rotate(-shown[i] / 26 * 6.283); g.font = '600 10px ' + css('--mono'); g.textAlign = 'center'; g.textBaseline = 'middle'
+        for (let k = 0; k < 26; k++) { g.save(); g.rotate(k / 26 * 6.283); g.globalAlpha = k === ((Math.round(shown[i]) % 26) + 26) % 26 ? 1 : .45; g.fillStyle = css('--ink'); g.fillText(AB[k], 0, -R * .81); g.restore() }
+        g.restore(); g.globalAlpha = 1; g.fillStyle = css('--acc'); g.beginPath(); g.moveTo(cx, cy - R - 2); g.lineTo(cx - 5, cy - R - 10); g.lineTo(cx + 5, cy - R - 10); g.fill()
+      })
+      const lit = fresh(s, 400).length > 0
+      if (lit && !u) { g.globalAlpha = 1; g.fillStyle = '#ffd27a'; dot(g, w - 40, 40, 16); g.fillStyle = '#3a2a00'; g.font = '700 16px ' + css('--mono'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lamp, w - 40, 41) }
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic'
+      hud.textContent = u ? 'WHEELS ALIGNED · AAA' : `KEY ${rot.map((r) => AB[((r % 26) + 26) % 26]).join('')}`
+    }) },
+  // G heading tape + horizon
+  (c, s, hud) => { let bank = 0, pitch = 0
+    loop(c, (g, w, h, t) => {
+      const u = !!unl(s), tb = u ? 0 : s.mx >= 0 ? (s.mx / w - .5) * .7 : Math.sin(t * .4) * .2, tp = u ? 0 : s.my >= 0 ? (s.my / h - .5) * 80 : Math.sin(t * .3) * 10
+      bank += (tb - bank) * .08; pitch += (tp - pitch) * .08
+      const cx = w / 2, cy = h / 2
+      g.save(); g.translate(cx, cy); g.rotate(bank); g.translate(0, pitch)
+      g.fillStyle = css('--sand'); g.globalAlpha = .55; g.fillRect(-w, 0, w * 2, h)
+      g.globalAlpha = .7; g.strokeStyle = css('--ink2'); line(g, -w, 0, w, 0)
+      g.font = '600 9px ' + css('--mono'); g.fillStyle = css('--ink2'); for (let p = -30; p <= 30; p += 10) if (p) { line(g, -30, -p * 3, 30, -p * 3); g.fillText(String(p), 34, -p * 3 + 3) }
+      g.restore()
+      g.strokeStyle = css('--acc'); g.lineWidth = 3; g.globalAlpha = 1; line(g, cx - 60, cy, cx - 20, cy); line(g, cx + 20, cy, cx + 60, cy); dot(g, cx, cy, 1); g.lineWidth = 1
+      const hd = ang(bank * 200 + t * 2)
+      g.fillStyle = css('--card'); g.globalAlpha = .9; g.fillRect(0, 0, w, 28); g.globalAlpha = 1; g.fillStyle = g.strokeStyle = css('--ink2'); g.font = '600 10px ' + css('--mono'); g.textAlign = 'center'
+      for (let d = Math.floor(hd / 5) * 5 - 60; d <= hd + 60; d += 5) { const x = cx + (d - hd) * 4; line(g, x, 28, x, d % 10 ? 23 : 18); if (d % 30 === 0) g.fillText(String(ang(d)).padStart(3, '0'), x, 14) }
+      g.fillStyle = css('--acc'); g.beginPath(); g.moveTo(cx, 30); g.lineTo(cx - 5, 38); g.lineTo(cx + 5, 38); g.fill(); g.textAlign = 'left'
+      hud.style.top = '40px'; hud.textContent = u ? 'WINGS LEVEL · CLEARED' : `HDG ${String(Math.round(hd)).padStart(3, '0')} · BANK ${Math.round(bank * 57.3)}° · PITCH ${Math.round(-pitch / 3)}°`
+    }) },
+  // H fire control arc
+  (c, s, hud) => { let adj = 0, lk = 0
+    loop(c, (g, w, h, t) => {
+      if (s.keys !== lk) { lk = s.keys; adj = (adj + 1) % 5 }
+      const gx = 40, gy = h - 40, tx = s.mx >= 0 ? s.mx : w * .7 + Math.sin(t * .4) * 60, ty = s.my >= 0 ? s.my : h * .5
+      const rng = Math.hypot(tx - gx, ty - gy), apex = Math.min(ty, gy) - rng * .45
+      g.strokeStyle = css('--ink3'); g.globalAlpha = .2; for (let r = 80; r < w * 1.2; r += 80) { g.beginPath(); g.arc(gx, gy, r, -1.6, 0); g.stroke() }
+      g.globalAlpha = .9; g.strokeStyle = css('--acc'); g.setLineDash([5, 5]); g.beginPath(); g.moveTo(gx, gy); g.quadraticCurveTo((gx + tx) / 2, apex, tx, ty); g.stroke(); g.setLineDash([])
+      const k = (t * .5) % 1, bx = (1 - k) ** 2 * gx + 2 * (1 - k) * k * (gx + tx) / 2 + k * k * tx, by = (1 - k) ** 2 * gy + 2 * (1 - k) * k * apex + k * k * ty
+      g.fillStyle = css('--ink'); dot(g, bx, by, 2.5); g.fillRect(gx - 8, gy - 4, 16, 8)
+      g.strokeStyle = css('--ink'); ring(g, tx, ty, 10 + adj * 3); line(g, tx - 16, ty, tx + 16, ty); line(g, tx, ty - 16, tx, ty + 16)
+      const u = unl(s); if (u) { g.globalAlpha = 1 - u; g.fillStyle = css('--acc'); dot(g, tx, ty, u * 70) }
+      const m = Math.round(ang(Math.atan2(tx - gx, gy - ty) * 57.3) * 17.78)
+      hud.textContent = u ? 'SPLASH · ON TARGET' : `RG ${(rng * 12).toFixed(0)} m · BRG ${m} mils · ToF ${(rng / 60).toFixed(1)} s · ADJ ${['', 'ADD 50', 'DROP 50', 'LEFT 20', 'RIGHT 20'][adj]}`
+    }) },
+  // I tactical clock DTG
+  (c, s, hud) => loop(c, (g, w, h, t) => {
+    const M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+    const d = new Date(Date.now() + (s.mx >= 0 ? (s.mx / w - .5) * 864e5 : 0)), hr = d.getUTCHours() + d.getUTCMinutes() / 60
+    const cx = w / 2, cy = h / 2, R = Math.min(w, h) * .42
+    g.strokeStyle = g.fillStyle = css('--ink3'); g.globalAlpha = .6; g.font = '600 10px ' + css('--mono'); g.textAlign = 'center'; g.textBaseline = 'middle'
+    for (let i = 0; i < 96; i++) { const q = i / 96 * 6.283, l = i % 4 ? 4 : 10; line(g, cx + Math.sin(q) * R, cy - Math.cos(q) * R, cx + Math.sin(q) * (R - l), cy - Math.cos(q) * (R - l)) }
+    for (let i = 0; i < 24; i += 3) g.fillText(String(i).padStart(2, '0'), cx + Math.sin(i / 24 * 6.283) * (R + 12), cy - Math.cos(i / 24 * 6.283) * (R + 12))
+    const ist = (hr + 5.5) % 24, sun = ist / 24 * 6.283
+    g.globalAlpha = .25; g.fillStyle = css('--olive'); g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R - 12, -1.5708 + 18 / 24 * 6.283, -1.5708 + 30 / 24 * 6.283); g.fill()
+    g.globalAlpha = 1; g.fillStyle = '#f0a030'; dot(g, cx + Math.sin(sun) * (R - 24), cy - Math.cos(sun) * (R - 24), 7)
+    g.strokeStyle = css('--acc'); g.lineWidth = 2; line(g, cx, cy, cx + Math.sin(hr / 24 * 6.283) * (R - 30), cy - Math.cos(hr / 24 * 6.283) * (R - 30)); g.lineWidth = 1
+    const dtg = `${String(d.getUTCDate()).padStart(2, '0')}${String(d.getUTCHours()).padStart(2, '0')}${String(d.getUTCMinutes()).padStart(2, '0')}Z ${M[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left'
+    const u = unl(s); hud.textContent = u ? `SIGNED IN AT ${dtg}` : `DTG ${dtg} · IST ${String(Math.floor(ist)).padStart(2, '0')}${String(Math.floor((ist % 1) * 60)).padStart(2, '0')} h`
+  }),
+  // J SIGINT waterfall
+  (c, s, hud) => { const rows = []; const sig = [{ f: .3, p: .7 }, { f: .62, p: .5 }]; let lk = 0
+    loop(c, (g, w, h, t) => {
+      if (s.keys !== lk) { lk = s.keys; sig.push({ f: Math.random(), p: 1, born: now() }); if (sig.length > 8) sig.splice(2, 1) }
+      const u = unl(s), tune = s.mx >= 0 ? s.mx / w : .3
+      const row = new Float32Array(Math.ceil(w / 3)); for (let i = 0; i < row.length; i++) { const f = i / row.length; let v = Math.random() * .25; for (const q of sig) v += q.p * Math.exp(-((f - q.f) ** 2) / .00004) * (.6 + .4 * Math.sin(t * 6 + q.f * 40)); if (u) v += Math.exp(-((f - tune) ** 2) / .00002) * 2; row[i] = v }
+      rows.unshift(row); if (rows.length > h / 3) rows.pop()
+      const base = css('--acc')
+      rows.forEach((r, y) => { for (let i = 0; i < r.length; i++) { const v = Math.min(1, r[i]); if (v < .2) continue; g.globalAlpha = v; g.fillStyle = base; g.fillRect(i * 3, y * 3, 3, 3) } })
+      g.globalAlpha = .9; g.strokeStyle = css('--ink'); g.setLineDash([3, 3]); line(g, tune * w, 0, tune * w, h); g.setLineDash([])
+      hud.textContent = u ? `LOCKED ${(140 + tune * 30).toFixed(3)} MHz` : `TUNED ${(140 + tune * 30).toFixed(3)} MHz · ${sig.length} CARRIERS`
+    }) },
+]
+queueMicrotask(() => OPTS.forEach(([t, d, h], i) => {
+  const el = document.createElement('section'); el.className = 'opt'
+  el.innerHTML = `<div class="stage"><canvas></canvas><div class="hud" style="left:12px;top:10px"></div><div class="mini"><b>SANGRAH</b><span>Operator password</span><input type="password" placeholder="Type to try"><button class="go">Unlock</button></div></div>
+  <div class="meta"><h2><span class="n">${String.fromCharCode(65 + i)}</span>${t}</h2><p>${d}</p><span class="how">${h}</span></div>`
+  grid.append(el)
+  const c = el.querySelector('canvas'), hud = el.querySelector('.hud'), inp = el.querySelector('input'), st = el.querySelector('.stage')
+  const s = { mx: -1, my: -1, keys: 0, events: [], unlockAt: 0 }
+  st.addEventListener('pointermove', (e) => { const r = st.getBoundingClientRect(); s.mx = e.clientX - r.left; s.my = e.clientY - r.top })
+  st.addEventListener('pointerleave', () => { s.mx = s.my = -1 })
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { s.unlockAt = now(); return } s.keys++; s.events.push({ t: now(), k: e.key }) })
+  el.querySelector('.go').onclick = () => { s.unlockAt = now() }
+  DRAW[i](c, s, hud, inp)
+}))
+document.getElementById('theme').onclick = () => { const h = document.documentElement; h.dataset.theme = h.dataset.theme === 'dark' ? '' : 'dark' }
+</script>
+</body>
+</html>
