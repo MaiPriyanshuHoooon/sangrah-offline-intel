@@ -86,7 +86,7 @@ export default function Dashboard(go: Go) {
         <section className="w w-stats stagger">
           <button className="card stat" onClick={go.onSearch}><span className="stat-l">Total entries</span><span className="stat-v num"><Count to={s.entries.total} /></span><span className="stat-d">+{s.entries.week} this week</span></button>
           <button className="card stat" onClick={go.onSearch}><span className="stat-l">Entries this week</span><span className="stat-v num"><Count to={s.entries.week} /></span><span className="stat-d"><Delta now={s.entries.week} last={s.entries.last_week} /></span></button>
-          <button className="card stat warn"><span className="stat-l">Links to review</span><span className="stat-v num"><Count to={s.links.total} /></span><span className="stat-d"><Delta now={s.links.week} last={s.links.last_week} /></span></button>
+          <button className="card stat warn" onClick={() => document.querySelector('.w-quiet')?.scrollIntoView({ behavior: 'smooth' })}><span className="stat-l">Gone quiet</span><span className="stat-v num"><Count to={d.quiet.length} /></span><span className="stat-d quiet-names">{d.quiet.length ? d.quiet.slice(0, 3).map((q) => q.name).join(', ') + (d.quiet.length > 3 ? ` +${d.quiet.length - 3}` : '') : `none in ${qn} days`}</span></button>
           <button className="card stat alert" onClick={go.onSearch}><span className="stat-l">Possible duplicates</span><span className="stat-v num"><Count to={s.duplicates.week} /></span><span className="stat-d"><Delta now={s.duplicates.week} last={s.duplicates.last_week} /></span></button>
         </section>
 

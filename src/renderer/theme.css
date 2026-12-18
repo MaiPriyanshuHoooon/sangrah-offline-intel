@@ -597,11 +597,25 @@ html[data-theme=dark] .vh .eyebrow{background:#3a3a3c;color:var(--ink-2)}
 .card-h h2{font-size:14px}
 /* dashboard grid by container width */
 .dash>.w{grid-column:span 12}
-@container main (min-width:740px){
+/* layout D "queue + feed": links to review is a full-height queue on the right; the picture and the feed on the left */
+@container main (min-width:980px){
+  .dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 360px;grid-template-areas:"stats stats links" "rising most links" "latest latest links" "quiet hipri hipri";align-items:stretch}
+  .dash>.w{grid-column:auto}
+  .dash>.w-stats{grid-area:stats}.dash>.w-rising{grid-area:rising}.dash>.w-most6{grid-area:most}.dash>.w-latest{grid-area:latest}
+  .dash>.w-quiet{grid-area:quiet}.dash>.w-hipri{grid-area:hipri}
+  /* height:0 + min-height:100% = fill the rows it spans without making them taller */
+  .dash>.w-links6{grid-area:links;height:0;min-height:100%;display:flex;flex-direction:column}
+  .dash>.w-links6 .lk6-list{flex:1;min-height:0;max-height:none}
+  .dash>.w-rising,.dash>.w-most6{height:250px;display:flex;flex-direction:column}
+  .dash>.w-rising .ins,.dash>.w-most6 .card-b{flex:1;min-height:0;overflow:auto}
+  .dash>.w-latest .rows{max-height:300px;overflow:auto}
+}
+@container main (min-width:740px) and (max-width:979px){
   .dash>.w-latest,.dash>.w-most6{grid-column:span 7}
   .dash>.w-links6,.dash>.w-rising{grid-column:span 5}
   .dash>.w-quiet,.dash>.w-hipri{grid-column:span 6}
 }
+.quiet-names{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
 .delta{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;font-family:var(--font-mono)}
 .delta.up{color:var(--alert)}.delta.down{color:var(--ok)}.delta.flat{color:var(--ink-3)}
 .stat .stat-d{grid-column:1/-1}
@@ -1010,8 +1024,7 @@ svg.map.focusing .heats{opacity:.25}
 .grp-index .gi:hover{color:var(--ink);background:var(--hover)}
 .grp-index .gi[aria-pressed=true]{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
 .grp-index .gi[aria-pressed=true] .num{color:inherit;opacity:.75}
-/* dashboard: cards keep their own height; long lists scroll inside */
-.dash{align-items:start}
+/* dashboard: long lists scroll inside their card */
 .w-links6 .lk6-list{max-height:440px;overflow:auto;overscroll-behavior:contain}
 
 /* report settings bar: tabs in one row, the open one's fields below */
