@@ -107,3 +107,7 @@ export default function Register({ lists, onOpen, onNew }: { lists: Lists; onOpe
 - Result bar says "N entries in M locations"; a row of chips (name + count) under it jumps to each group (`#grp-<name>`, smooth scroll).
 
 - The chips are now toggle filters in a boxed card: click to show only that group, click again to undo, several at once; "Show all" clears. Resets when "Group by" changes.
+
+## Update: filter row and order
+- Filters are one row of compact Select buttons (Location, Formation tree, Arms, Priority, From–to); the top bar is the only text search. Appointment filter removed from the UI (the search box matches appointment names).
+- Order: Newest first (default) sorts groups by their newest entry, so a new entry and a new place show on top; Most entries = old behaviour.
