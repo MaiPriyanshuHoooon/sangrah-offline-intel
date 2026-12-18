@@ -1,18 +1,25 @@
 import { useEffect, useState } from 'react'
-import type { Entry, LinkPair } from '../../preload'
-import { Ic, fmtDate } from '../ui'
+import type { Entry, LinkPair, LinkStatus } from '../../preload'
+import { Ic, fmtDate, toast } from '../ui'
 import { mgrs } from '../../shared/mgrs'
 import { gradingText } from '../../shared/validate'
 
-// Right panel: the selected entry and its decided links.
-export default function Inspector({ id, onOpen, dock, onDock, onClose }: { id?: number; onOpen: (id: number) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
+// Right panel: the selected entry, links waiting for a decision, and decided links.
+export default function Inspector({ id, dock, onDock, onClose }: { id?: number; dock: boolean; onDock: () => void; onClose: () => void }) {
   const [e, setE] = useState<Entry>()
-  const [links, setLinks] = useState<LinkPair[]>([])
-  useEffect(() => {
+  const [links, setLinks] = useState<LinkPair[]>([]), [open, setOpen] = useState<LinkPair[]>([])
+  const load = () => {
     if (!id) return setE(undefined)
     window.api.entry(id).then(setE)
     window.api.links({ entry_id: id, decided: true }).then(setLinks)
-  }, [id])
+    window.api.links({ entry_id: id }).then(setOpen)
+  }
+  useEffect(() => { load(); addEventListener('links', load); return () => removeEventListener('links', load) }, [id])
+  // Every view showing links listens for this event and reloads.
+  const decide = async (l: LinkPair, st: Exclude<LinkStatus, 'possible'>) => {
+    await window.api.setLinkStatus(l.a.id, l.b.id, st); dispatchEvent(new Event('links'))
+    toast(`${l.a.sno} and ${l.b.sno} ${st === 'confirmed' ? 'linked' : st === 'rejected' ? 'marked unrelated' : 'set for later'}.`, ['Undo', async () => { await window.api.undoLink(l.a.id, l.b.id); dispatchEvent(new Event('links')) }])
+  }
 
   const tools = <>
     <button className={`btn sm icon ghost ${dock ? 'on' : ''}`} aria-pressed={dock} title={dock ? 'Float over the page' : 'Keep open beside the page'} aria-label={dock ? 'Float over the page' : 'Keep open beside the page'} onClick={onDock}><Ic n="dock" /></button>
@@ -37,6 +44,19 @@ export default function Inspector({ id, onOpen, dock, onDock, onClose }: { id?: 
         <dt>Grid ref</dt><dd className="num">{e.grid_ref || (e.lat != null && e.lon != null ? mgrs(e.lat, e.lon) : '–')}</dd>
         <dt>Grading</dt><dd>{e.grading ? gradingText(e.grading) : '–'}</dd>
       </dl>
+      <p className="insp-sec"><span>Links to review</span><span className="num">{open.length}</span></p>
+      {open.length ? open.map((l) => (
+        <div key={`${l.a.id}-${l.b.id}`} className="insp-links">
+          <b className="num">{other(l).sno}</b> <span className="insp-none">{fmtDate(other(l).date)}</span>
+          <p className="insp-other">{other(l).input}</p>
+          <p className="insp-none">{l.why}</p>
+          <div className="insp-act">
+            <button className="btn sm primary" onClick={() => decide(l, 'confirmed')}><Ic n="check" />Confirm</button>
+            <button className="btn sm" onClick={() => decide(l, 'rejected')}>Reject</button>
+            <button className="btn sm ghost" onClick={() => decide(l, 'later')}><Ic n="clock" />Later</button>
+          </div>
+        </div>
+      )) : <p className="insp-none">Nothing waiting for a decision.</p>}
       <p className="insp-sec"><span>Decided links</span><span className="num">{links.length}</span></p>
       {links.length ? links.map((l) => (
         <div key={`${l.a.id}-${l.b.id}`} className="insp-links">
@@ -44,7 +64,6 @@ export default function Inspector({ id, onOpen, dock, onDock, onClose }: { id?: 
           <p className="insp-none">{l.why}</p>
         </div>
       )) : <p className="insp-none">No confirmed or rejected links for this entry yet.</p>}
-      <div className="rep-actions"><button className="btn sm primary" onClick={() => onOpen(e.id)}>Open entry <kbd>↵</kbd></button></div>
     </div>
   )
 }

@@ -20,8 +20,8 @@ const spark = (v: number[], avg: number) => {
 function Links({ onSelect, refresh }: { onSelect: (id: number) => void; refresh: () => void }) {
   const [tab, setTab] = useState<'review' | 'decided'>('review')
   const [rev, setRev] = useState<LinkPair[]>([]), [dec, setDec] = useState<LinkPair[]>([])
-  const load = () => { window.api.links({ limit: 8 }).then(setRev); window.api.links({ decided: true, limit: 20 }).then(setDec) }
-  useEffect(load, [])
+  const load = () => { window.api.links().then(setRev); window.api.links({ decided: true, limit: 20 }).then(setDec) }
+  useEffect(() => { load(); const on = () => { load(); refresh() }; addEventListener('links', on); return () => removeEventListener('links', on) }, [])
   const set = async (l: LinkPair, st: LinkStatus) => {
     await (st === 'possible' ? window.api.undoLink(l.a.id, l.b.id) : window.api.setLinkStatus(l.a.id, l.b.id, st))
     load(); refresh()

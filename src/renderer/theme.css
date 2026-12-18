@@ -1043,3 +1043,5 @@ svg.map.focusing .heats{opacity:.25}
 .rb-hq{width:260px;resize:vertical}
 .rb-text{width:100%;resize:vertical;min-height:80px}
 .rep-bar .rep-picks{margin:6px 6px 0}
+.insp-other{margin:4px 0;font-size:12.5px;color:var(--ink-2)}
+.insp-act{display:flex;gap:6px;margin-top:6px}
