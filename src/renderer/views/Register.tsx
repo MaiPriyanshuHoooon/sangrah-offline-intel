@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Entry, Filter, Lists } from '../../preload'
-import { CatChip, Empty, Hl, Ic, LinkBadge, Seg, Select, Skeleton, catKey, fmtDate, formationPaths, HoldButton, toast } from '../ui'
+import { CatChip, Empty, Hl, RowMenu, Ic, LinkBadge, Seg, Select, Skeleton, catKey, fmtDate, formationPaths, HoldButton, toast } from '../ui'
 
 type Group = 'location' | 'formation' | 'appointments' | 'none'
 const GROUP_NOUN = { location: 'location', formation: 'formation', appointments: 'appointment', none: '' }
@@ -82,16 +82,15 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
       </header>
 
       <section className="card">
-        {/* One row of filter buttons; the top bar is the only search box */}
+        {/* Row 1: arms, priority | dates, order. Row 2: categories | group by. The top bar is the only text search. */}
         <div className="filters fbar">
-          {pick('location_id', 'Location', lists.locations)}
-          {pick('formation_id', 'Formation', formations)}
           {pick('arm_id', 'Arms', lists.arms)}
           <Select label="Priority" placeholder="Priority" value={f.priority ?? ''} onChange={(v) => set('priority', v)} options={['High', 'Med', 'Low'].map((p) => ({ value: p, label: p }))} />
+          <button className="btn ghost sm" onClick={clear} disabled={!active && !text}>Clear</button>
+          <span className="spacer" />
           <span className="fb-date"><span>From</span><input type="date" aria-label="From date" value={f.from ?? ''} onChange={(e) => set('from', e.target.value)} />
             <span>to</span><input type="date" aria-label="To date" value={f.to ?? ''} onChange={(e) => set('to', e.target.value)} /></span>
-          <span className="spacer" />
-          <button className="btn ghost sm" onClick={clear} disabled={!active && !text}>Clear</button>
+          <Seg sm value={order} onChange={setOrder} items={[['new', 'Newest first'], ['most', 'Most entries']]} />
         </div>
         <div className="fcats">
           {lists.categories.map((c) => (
@@ -99,6 +98,9 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
               <input type="checkbox" checked={f.category_id === c.id} onChange={() => setF((x) => ({ ...x, category_id: x.category_id === c.id ? undefined : c.id }))} /><span>{c.name}</span>
             </label>
           ))}
+          <span className="spacer" />
+          <span className="meta">Group by</span>
+          <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} />
         </div>
       </section>
 
@@ -109,10 +111,6 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
           <span className="spacer" />
           {group !== 'none' && groups.length > 1 && <span className="meta">{only.size ? `Showing ${only.size} of ${groups.length}` : 'Click a chip to show only those'}</span>}
           {!!only.size && <button className="btn sm ghost" onClick={() => setOnly(new Set())}>Show all</button>}
-          <span className="meta">Order</span>
-          <Seg sm value={order} onChange={setOrder} items={[['new', 'Newest first'], ['most', 'Most entries']]} />
-          <span className="meta">Group by</span>
-          <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} />
         </header>
         {group !== 'none' && groups.length > 1 && <div className="gi-list">{groups.map(([k, es]) => (
           <button key={k} className="gi" aria-pressed={only.has(k)} onClick={() => setOnly((o) => { const n = new Set(o); n.has(k) ? n.delete(k) : n.add(k); return n })}>
@@ -135,7 +133,8 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
                   <label className="ck" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.sno}`} checked={picked.has(r.id)} onChange={(e) => flip([r.id], e.target.checked)} /></label>
                   <span className="r-id num"><Hl s={r.sno} q={text} /></span><span className="r-date num">{fmtDate(r.date).slice(0, 6)}</span>
                   <span className="r-loc"><span className="ent-name"><Hl s={r.location} q={text} /></span></span><span className="r-form"><Hl s={r.formation} q={text} /></span>
-                  <CatChip c={r.category} /><span className="r-text"><Hl s={r.input} q={text} /></span><LinkBadge l={r.link} />
+                  <span className="r-cat"><CatChip c={r.category} /></span><span className="r-text"><Hl s={r.input} q={text} /></span><span className="r-st"><LinkBadge l={r.link} /></span>
+                  <RowMenu sno={r.sno} onEdit={() => onOpen(r.id)} onDelete={async () => { await window.api.deleteEntry(r.id); reload(); toast(`${r.sno} deleted.`, ['Undo', async () => { await window.api.undeleteEntry(r.id); reload() }]) }} />
                 </div>
               ))}</div>
             </section>

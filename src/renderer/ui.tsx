@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Lists } from '../preload'
+import { createPortal } from 'react-dom'
 import { I } from './icons'
 
 // Stroke icon from the option 6 set (static markup, no user data).
@@ -235,4 +236,21 @@ export function Hl({ s, q }: { s?: string | null; q?: string }) {
   const words = q?.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   if (!s || !words?.length) return <>{s}</>
   return <>{s.split(new RegExp(`(${words.join('|')})`, 'gi')).map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p))}</>
+}
+
+// ⋯ on an entry row: Edit / Delete. The menu is portalled and fixed so scrolling cards never clip it.
+export function RowMenu({ sno, onEdit, onDelete }: { sno: string; onEdit: () => void; onDelete: () => void }) {
+  const [at, setAt] = useState<{ x: number; y: number }>()
+  useEffect(() => {
+    if (!at) return
+    const off = () => setAt(undefined)
+    addEventListener('mousedown', off); addEventListener('scroll', off, true); addEventListener('blur', off)
+    return () => { removeEventListener('mousedown', off); removeEventListener('scroll', off, true); removeEventListener('blur', off) }
+  }, [at])
+  const item = (label: string, run: () => void, cls = '') => <button className={`rm-i ${cls}`} role="menuitem" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setAt(undefined); run() }}>{label}</button>
+  return <>
+    <button className="btn sm icon ghost rm-btn" aria-label={`Actions for ${sno}`} aria-haspopup="menu" aria-expanded={!!at}
+      onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setAt(at ? undefined : { x: r.right - 160, y: r.bottom + 4 }) }}>⋯</button>
+    {at && createPortal(<div className="rm-menu" role="menu" style={{ left: at.x, top: at.y }}>{item('Edit entry', onEdit)}{item('Delete entry', onDelete, 'danger')}</div>, document.body)}
+  </>
 }

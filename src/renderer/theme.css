@@ -601,7 +601,7 @@ html[data-theme=dark] .vh .eyebrow{background:#3a3a3c;color:var(--ink-2)}
 /* dashboard grid by container width */
 .dash>.w{grid-column:span 12}
 /* layout D "queue + feed": links to review is a full-height queue on the right; the picture and the feed on the left */
-@container main (min-width:980px){
+@container main (min-width:1180px){ /* below this the two middle cards get too narrow for their tabs */
   .dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 360px;grid-template-areas:"stats stats links" "rising most links" "latest latest links" "quiet hipri hipri";align-items:stretch}
   .dash>.w{grid-column:auto}
   .dash>.w-stats{grid-area:stats}.dash>.w-rising{grid-area:rising}.dash>.w-most6{grid-area:most}.dash>.w-latest{grid-area:latest}
@@ -613,7 +613,7 @@ html[data-theme=dark] .vh .eyebrow{background:#3a3a3c;color:var(--ink-2)}
   .dash>.w-rising .ins,.dash>.w-most6 .card-b{flex:1;min-height:0;overflow:auto}
   .dash>.w-latest .rows{max-height:300px;overflow:auto}
 }
-@container main (min-width:740px) and (max-width:979px){
+@container main (min-width:740px) and (max-width:1179px){
   .dash>.w-latest,.dash>.w-most6{grid-column:span 7}
   .dash>.w-links6,.dash>.w-rising{grid-column:span 5}
   .dash>.w-quiet,.dash>.w-hipri{grid-column:span 6}
@@ -1070,3 +1070,13 @@ div.insp-links+div.insp-links{border-top:1px solid var(--line)}
 /* Search and link filter row: compact buttons sized to their label */
 .fbar .sel{flex:none}.fbar .sel-btn{width:auto;min-width:110px;max-width:220px;height:32px;min-height:32px}
 .fb-date{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}.fb-date input[type=date]{height:32px!important}
+/* entry rows: fixed columns for category and status so text and formations line up */
+.r-cat{flex:0 0 150px;min-width:0;display:flex}.r-cat .chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-st{flex:0 0 96px;display:flex;justify-content:flex-end}
+.rm-btn{flex:none;font-size:16px;line-height:1;letter-spacing:1px}
+.rm-menu{position:fixed;z-index:85;width:160px;padding:4px;border-radius:var(--r-in);background:var(--card-solid);border:1px solid var(--line-2);box-shadow:var(--shadow-pop);display:grid;animation:sel-in .16s var(--spring) both;transform-origin:top right}
+.rm-i{border:0;background:none;text-align:left;padding:7px 10px;border-radius:6px;font:500 13px var(--font);color:var(--ink);cursor:pointer}.rm-i:hover{background:var(--hover)}
+.rm-i.danger{color:var(--crit)}
+.fcats{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.fcats .meta{font-size:12px;color:var(--ink-2)}
+@container (max-width:640px){.row .r-cat{flex:none}.row .r-st{flex:none}} /* narrow cards: columns size to content */
+@container (max-width:520px){.row .r-st{display:none}}
