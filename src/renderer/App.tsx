@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { AuthState, Lists } from '../preload'
 import { PW_RULES, strongPassword } from '../shared/validate'
-import { Ic, Folios, RecoveryKey, Skeleton, Toasts, toast } from './ui'
+import { Ic, RecoveryKey, Skeleton, Toasts, toast } from './ui'
+import LockRadar from './views/LockRadar'
 import EntryForm from './views/EntryForm'
 import Register from './views/Register'
 import Audit from './views/Audit'
@@ -91,7 +92,7 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
   return (
     <div className="lock" role="dialog" aria-modal="true" aria-labelledby="lockWm">
       <div className="cls-strip top">AUTHORISED ACCESS ONLY</div>
-      <div className="lock-body"><div className="lock-deco" aria-hidden="true"><Folios /></div>
+      <div className="lock-body"><div className="lock-deco" aria-hidden="true"><LockRadar /></div>
         <div key={shake} className={`lock-card ${shake ? 'shake' : ''}`}>
           <div className="lock-brand"><Ic n="mark" cls="mark" /><div><b className="wm" id="lockWm">SANGRAH</b><span className="tagline">Input Management &amp; Analysis</span></div></div>
           <div className="lock-clock"><span className="t num">{inTime(now)}</span><span className="d num">{inDate(now)}</span></div>

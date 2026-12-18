@@ -985,3 +985,5 @@ svg.map .found circle{fill:color-mix(in oklch,var(--accent) 18%,transparent);str
 svg.map .found path{stroke:var(--accent);stroke-width:2}
 svg.map .found text{fill:var(--ink);font:700 12px var(--font);paint-order:stroke;stroke:var(--map-bg);stroke-width:4px}
 .map-hint .lnk{margin-left:8px}
+.lock-radar{position:absolute;inset:0;width:100%;height:100%}
+.lock-hud{position:absolute;left:20px;top:16px;font:600 11px var(--font-mono);letter-spacing:.06em;color:var(--ink-3)}
