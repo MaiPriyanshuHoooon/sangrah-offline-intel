@@ -32,3 +32,7 @@ export function searchEntries(db: DB, f: Filter = {}) {
 
 ## How to debug
 - Check: `tests/foundation.test.ts` (formation 1 finds entries saved under its child 2).
+
+## Update: one box searches every field
+- `filterSql`: typed text = FTS on the input words OR S No / date prefix OR grid ref / priority OR the name (contains) of the place, formation, arm, category or any appointment. Each name is a subquery by id, so every caller (search, reports, timeline) gets it.
+- The FTS rank is a LEFT JOIN, so non-word hits (null rank) are kept and listed first.

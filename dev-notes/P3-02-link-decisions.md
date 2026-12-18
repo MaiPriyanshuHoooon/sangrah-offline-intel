@@ -40,3 +40,6 @@ export function listLinks(db: DB, o: { decided?: boolean; status?: Status; entry
 - In DevTools: `await api.links()` for the queue, `await api.links({ decided: true })` for history.
 - The pair shows the wrong status? `SELECT * FROM link WHERE a_id = ? AND b_id = ?`: all rows of a pair should share one status.
 - Check: `tests/foundation.test.ts` › links.
+
+## Update: review from the details panel
+- The details panel lists the selected entry's possible links with Confirm / Reject / Later; clicking the other S No opens it in Search and link. Any decision fires a `links` window event that the dashboard queue, Search and the panel reload on.

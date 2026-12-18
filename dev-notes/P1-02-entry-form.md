@@ -32,3 +32,8 @@ export function createEntry(db: DB, d: Draft) {
 
 ## How to debug
 - Check: `tests/foundation.test.ts` (SGR0001/SGR0002, bad input + future date rejected).
+
+## Update: location by map or lat/long
+- Beside the location list: a lat/long box and a map button. The map is a portalled MapLibre dialog on the map pack: fitted to India, pinch = zoom at pointer, scroll = pan, search box, click drops a pin, "Use this point".
+- `pickAt(lat, lon)`: a saved location within 2 km wins; otherwise a new location named after the nearest town within 5 km (`placeNear`, places.json), else the coordinates.
+- Field labels are `align-self:flex-start`: a label's empty space beside it no longer opens its control.

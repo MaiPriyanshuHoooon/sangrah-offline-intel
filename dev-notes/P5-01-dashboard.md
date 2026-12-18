@@ -84,3 +84,5 @@ export function dashboard(db: DB, o: { now?: string; top?: number; quietDays?: n
 - Chosen from `design/mockups/dashboard-options` (option D). Done in CSS grid areas only, no JSX moves: `"stats stats links" / "rising most links" / "latest latest links" / "quiet hipri hipri"` when the main container is ≥ 980 px.
 - Links queue fills the three rows without stretching them: `height:0; min-height:100%` on the grid item, list scrolls inside.
 - The "Links to review" figure tile became "Gone quiet" (count + first names); the queue header already shows the review count.
+
+- Top search on the Dashboard stays there: Latest entries becomes "Matches for …" and Links to review keeps only pairs touching a match.
