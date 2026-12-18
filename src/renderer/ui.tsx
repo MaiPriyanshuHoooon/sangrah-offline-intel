@@ -207,3 +207,10 @@ export function RecoveryKey({ code, onDone, done = 'I have written it down' }: {
     </div>
   )
 }
+
+// Marks each typed word inside s (case blind), for search results.
+export function Hl({ s, q }: { s?: string | null; q?: string }) {
+  const words = q?.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (!s || !words?.length) return <>{s}</>
+  return <>{s.split(new RegExp(`(${words.join('|')})`, 'gi')).map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p))}</>
+}

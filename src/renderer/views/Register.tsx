@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Entry, Filter, Lists } from '../../preload'
-import { CatChip, Empty, Ic, LinkBadge, Seg, Select, Skeleton, catKey, fmtDate, formationPaths, HoldButton, toast } from '../ui'
+import { CatChip, Empty, Hl, Ic, LinkBadge, Seg, Select, Skeleton, catKey, fmtDate, formationPaths, HoldButton, toast } from '../ui'
 
 type Group = 'location' | 'formation' | 'appointments' | 'none'
 const GROUP_NOUN = { location: 'location', formation: 'formation', appointments: 'appointment', none: '' }
@@ -133,9 +133,9 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
                 <div key={r.id} data-id={r.id} className={`row ${cur === r.id ? 'cur' : ''} ${flash === r.id ? 'flash' : ''} ${picked.has(r.id) ? 'selected' : ''}`} tabIndex={0}
                   onClick={() => select(r.id)} onFocus={() => select(r.id)} onDoubleClick={() => onOpen(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
                   <label className="ck" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.sno}`} checked={picked.has(r.id)} onChange={(e) => flip([r.id], e.target.checked)} /></label>
-                  <span className="r-id num">{r.sno}</span><span className="r-date num">{fmtDate(r.date).slice(0, 6)}</span>
-                  <span className="r-loc"><span className="ent-name">{r.location}</span></span><span className="r-form">{r.formation}</span>
-                  <CatChip c={r.category} /><span className="r-text">{r.input}</span><LinkBadge l={r.link} />
+                  <span className="r-id num"><Hl s={r.sno} q={text} /></span><span className="r-date num">{fmtDate(r.date).slice(0, 6)}</span>
+                  <span className="r-loc"><span className="ent-name"><Hl s={r.location} q={text} /></span></span><span className="r-form"><Hl s={r.formation} q={text} /></span>
+                  <CatChip c={r.category} /><span className="r-text"><Hl s={r.input} q={text} /></span><LinkBadge l={r.link} />
                 </div>
               ))}</div>
             </section>

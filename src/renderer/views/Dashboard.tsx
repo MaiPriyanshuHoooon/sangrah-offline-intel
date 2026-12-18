@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Dashboard as Dash, Entry, LinkPair, LinkStatus, ProfileKind } from '../../preload'
-import { CatChip, Count, Empty, Ic, LinkBadge, Seg, Skeleton, fmtDate, toast, fly } from '../ui'
+import { CatChip, Count, Empty, Hl, Ic, LinkBadge, Seg, Skeleton, fmtDate, toast, fly } from '../ui'
 
 type Go = { onOpen: (id: number) => void; onSelect: (id: number) => void; onPick: (id: number) => void; onProfile: (k: ProfileKind, id: number, name?: string, el?: HTMLElement) => void; onNew: () => void; onReport: () => void; onSearch: () => void; q?: string }
 const LABEL: Record<LinkStatus, string> = { confirmed: 'Confirmed', rejected: 'Rejected', later: 'Later', possible: 'To review' }
@@ -99,9 +99,9 @@ export default function Dashboard(go: Go) {
           <header className="card-h"><h2>{hits ? `Matches for "${go.q?.trim()}"` : 'Latest entries'}</h2><span className="card-meta">{hits ? `${hits.length} found` : `${d.latest.length} of ${s.entries.total}`}</span><button className="btn sm ghost" onClick={go.onSearch}>View all <Ic n="chevron" /></button></header>
           <div className="rows compact stagger">{(hits ?? d.latest).length ? (hits ?? d.latest).map((e) => (
             <div key={e.id} data-id={e.id} className="row" tabIndex={0} onClick={() => go.onPick(e.id)} onKeyDown={(k) => k.key === 'Enter' && go.onOpen(e.id)}>
-              <span className="r-id num">{e.sno}</span><span className="r-date num">{fmtDate(e.date).slice(0, 6)}</span>
-              <span className="r-loc"><span className="ent-name">{e.location}</span></span><span className="r-form">{e.formation}</span>
-              <CatChip c={e.category} /><span className="r-text">{e.input}</span><LinkBadge l={e.link} />
+              <span className="r-id num"><Hl s={e.sno} q={go.q} /></span><span className="r-date num">{fmtDate(e.date).slice(0, 6)}</span>
+              <span className="r-loc"><span className="ent-name"><Hl s={e.location} q={go.q} /></span></span><span className="r-form"><Hl s={e.formation} q={go.q} /></span>
+              <CatChip c={e.category} /><span className="r-text"><Hl s={e.input} q={go.q} /></span><LinkBadge l={e.link} />
             </div>
           )) : hits ? <Empty title="No matching entries" body="Try another S No, place or word." /> : <Empty title="No entries yet" body="Inputs you record appear here, newest first."><button className="btn primary" onClick={go.onNew}><Ic n="entry" />New entry</button></Empty>}</div>
         </section>
