@@ -72,9 +72,9 @@ export default function EntryForm({ lists, editId, onDone, reload }: { lists: Li
     const id = await window.api.addListItem('location', { name, lat, lon }); await reload()
     set('location_id', id); toast(`New location "${name}" added and selected.`)
   }
-  const pick = (k: 'location_id' | 'arm_id' | 'formation_id', items: { id: number; name: string; depth?: number }[]) => (
+  const pick = (k: 'location_id' | 'arm_id' | 'formation_id', items: { id: number; name: string; depth?: number; parent_id?: number | null }[]) => (
     <Select id={`f-${k}`} placeholder="Select…" invalid={!!errors[k]} value={d[k] == null ? '' : String(d[k])} onChange={(v) => set(k, num(v))}
-      options={items.map((i) => ({ value: String(i.id), label: i.name, depth: i.depth }))} />
+      options={items.map((i) => ({ value: String(i.id), label: i.name, depth: i.depth, parent: i.parent_id == null ? undefined : String(i.parent_id) }))} />
   )
   const len = d.input?.length ?? 0
 
@@ -86,7 +86,7 @@ export default function EntryForm({ lists, editId, onDone, reload }: { lists: Li
       <div className="entry-grid">
         <form key={shake} onSubmit={save} noValidate className={`card entry-form ${shake ? 'shake' : ''}`}>
           <div className="f-row">
-            <div className="field"><label>S No</label><output className="sno num">{sno ?? 'Given on save'}</output></div>
+            <div className="field"><label>Serial number</label><output className="sno num">{sno ?? 'Given on save'}</output></div>
             {field('date', 'Date *', <input id="f-date" type="date" max={today()} value={d.date ?? ''} onChange={(e) => set('date', e.target.value)} />)}
           </div>
           <div className="f-row">
