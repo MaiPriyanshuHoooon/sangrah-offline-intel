@@ -26,7 +26,7 @@ export default function LockRadar() {
       g.fillStyle = acc
       for (const b of blips) { const since = (((a - b.a) % 6.283) + 6.283) % 6.283; g.globalAlpha = Math.max(0, 0.8 - since / 4); g.beginPath(); g.arc(cx + Math.cos(b.a) * b.r * R, cy + Math.sin(b.a) * b.r * R, 2.5, 0, 7); g.fill() }
       g.strokeStyle = acc
-      for (const t of pings) { const k = (now - t) / 1600; if (k > 1) continue; g.globalAlpha = (1 - k) * 0.6; g.beginPath(); g.arc(cx, cy, k * R, 0, 7); g.stroke() }
+      for (const t of pings) { const k = (now - t) / 1600; if (k < 0 || k > 1) continue; g.globalAlpha = (1 - k) * 0.6; g.beginPath(); g.arc(cx, cy, k * R, 0, 7); g.stroke() }
       g.globalAlpha = 1
       if (hud.current) hud.current.textContent = mx < 0 ? 'SURV RADAR · SECTOR CLEAR'
         : `BRG ${String(Math.round(((Math.atan2(mx - cx, cy - my) * 180) / Math.PI + 360) % 360) % 360).padStart(3, '0')}° · RNG ${((Math.hypot(mx - cx, my - cy) / R) * 20).toFixed(1)} km`
