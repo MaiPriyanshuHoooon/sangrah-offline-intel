@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Entry, Filter, Lists } from '../../preload'
-import { CatChip, Empty, Hl, RowMenu, Ic, LinkBadge, Seg, Select, Skeleton, catKey, fmtDate, formationPaths, HoldButton, toast } from '../ui'
+import { CatChip, Empty, Hl, RowMenu, blankClick, Ic, LinkBadge, Seg, Skeleton, catKey, fmtDate, HoldButton, toast } from '../ui'
 
 type Group = 'location' | 'formation' | 'appointments' | 'none'
 const GROUP_NOUN = { location: 'location', formation: 'formation', appointments: 'appointment', none: '' }
@@ -11,11 +11,8 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
   useEffect(() => setText(topText), [topText])
   const [rows, setRows] = useState<Entry[] | null>(null)
   const [group, setGroup] = useState<Group>('location')
-  const [only, setOnly] = useState<Set<string>>(new Set()) // picked groups; empty = show all
   const [order, setOrder] = useState<'new' | 'most'>('new')
-  useEffect(() => setOnly(new Set()), [group])
   const [cur, setCur] = useState<number>()
-  const formations = useMemo(() => formationPaths(lists.formations), [lists])
   const [flash, setFlash] = useState<number>()
   const done = useRef(0)
 
@@ -70,10 +67,6 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
     return [...m].sort((a, b) => (order === 'new' ? (b[1][0].date + b[1][0].sno).localeCompare(a[1][0].date + a[1][0].sno) : b[1].length - a[1].length))
   }, [rows, group, order])
 
-  const pick = (k: keyof Filter, label: string, items: { id: number; name: string; depth?: number; parent_id?: number | null }[]) => (
-    <Select label={label} placeholder={label} value={f[k] == null ? '' : String(f[k])} onChange={(v) => set(k, v)}
-      options={items.map((i) => ({ value: String(i.id), label: i.name, depth: i.depth, parent: i.parent_id == null ? undefined : String(i.parent_id) }))} />
-  )
   const select = (id: number) => { setCur(id); onSelect?.(id) }
 
   return (
@@ -82,41 +75,26 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
       </header>
 
       <section className="card">
-        {/* Row 1: arms, priority | dates, order. Row 2: categories | group by. The top bar is the only text search. */}
+        {/* one line: categories and group by on the left, dates on the far right */}
         <div className="filters fbar">
-          {pick('arm_id', 'Arms', lists.arms)}
-          <Select label="Priority" placeholder="Priority" value={f.priority ?? ''} onChange={(v) => set('priority', v)} options={['High', 'Med', 'Low'].map((p) => ({ value: p, label: p }))} />
-          <button className="btn ghost sm" onClick={clear} disabled={!active && !text}>Clear</button>
-          <span className="spacer" />
-          <span className="fb-date"><span>From</span><input type="date" aria-label="From date" value={f.from ?? ''} onChange={(e) => set('from', e.target.value)} />
-            <span>to</span><input type="date" aria-label="To date" value={f.to ?? ''} onChange={(e) => set('to', e.target.value)} /></span>
-          <Seg sm value={order} onChange={setOrder} items={[['new', 'Newest first'], ['most', 'Most entries']]} />
-        </div>
-        <div className="fcats">
           {lists.categories.map((c) => (
             <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}>
               <input type="checkbox" checked={f.category_id === c.id} onChange={() => setF((x) => ({ ...x, category_id: x.category_id === c.id ? undefined : c.id }))} /><span>{c.name}</span>
             </label>
           ))}
-          <span className="spacer" />
-          <span className="meta">Group by</span>
-          <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} />
+          <span className="fb-grp"><span className="meta">Group by</span>
+            <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} /></span>
+          <span className="fb-date"><span>From</span><input type="date" aria-label="From date" value={f.from ?? ''} onChange={(e) => set('from', e.target.value)} />
+            <span>to</span><input type="date" aria-label="To date" value={f.to ?? ''} onChange={(e) => set('to', e.target.value)} /></span>
+          <button className="btn ghost sm" onClick={clear} disabled={!active && !text}>Clear</button>
         </div>
       </section>
 
-      {/* One results card: count, how results are grouped, and the group chips (click to show only those, several at once) */}
-      <section className="card grp-index" aria-label="Results">
-        <header>
-          <span className="meta"><span className="num">{rows?.length ?? 0}</span> {active || text ? 'matching ' : ''}{rows?.length === 1 ? 'entry' : 'entries'}{group !== 'none' && !!rows?.length && <> in <span className="num">{groups.length}</span> {GROUP_NOUN[group]}{groups.length === 1 ? '' : 's'}</>}</span>
-          <span className="spacer" />
-          {group !== 'none' && groups.length > 1 && <span className="meta">{only.size ? `Showing ${only.size} of ${groups.length}` : 'Click a chip to show only those'}</span>}
-          {!!only.size && <button className="btn sm ghost" onClick={() => setOnly(new Set())}>Show all</button>}
-        </header>
-        {group !== 'none' && groups.length > 1 && <div className="gi-list">{groups.map(([k, es]) => (
-          <button key={k} className="gi" aria-pressed={only.has(k)} onClick={() => setOnly((o) => { const n = new Set(o); n.has(k) ? n.delete(k) : n.add(k); return n })}>
-            <span>{k}</span><span className="num">{es.length}</span></button>
-        ))}</div>}
-      </section>
+      {/* count on the left, order on the right, just above the entries */}
+      {!!rows?.length && <div className="res-line">
+        <span className="meta"><span className="num">{rows.length}</span> {active || text ? 'matching ' : ''}{rows.length === 1 ? 'entry' : 'entries'}{group !== 'none' && <> in <span className="num">{groups.length}</span> {GROUP_NOUN[group]}{groups.length === 1 ? '' : 's'}</>}</span>
+        <Seg sm value={order} onChange={setOrder} items={[['new', 'Newest first'], ['most', 'Most entries']]} />
+      </div>}
 
       {!rows ? <Skeleton rows={6} />
         : !rows.length ? (
@@ -124,12 +102,12 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
             ? <Empty title="No entries match" body="Try a wider date range or fewer filters."><button className="btn sm" onClick={clear}>Clear filters</button></Empty>
             : <Empty title="Record your first input" body="Entries you save show up here, newest first."><button className="btn primary sm" onClick={onNew}><Ic n="entry" />New entry</button></Empty>}</div>
         ) : (
-          <div className="stagger">{groups.filter(([k]) => !only.size || only.has(k)).map(([k, es]) => (
+          <div className="stagger">{groups.map(([k, es]) => (
             <section key={k} className="card grp">
               <header className="grp-h"><GroupCheck ids={es.map((r) => r.id)} picked={picked} flip={flip} label={k} /><span className="ent-name">{k}</span><span className="card-meta"><span className="num">{es.length}</span> entries</span></header>
               <div className="rows">{es.map((r) => (
                 <div key={r.id} data-id={r.id} className={`row ${cur === r.id ? 'cur' : ''} ${flash === r.id ? 'flash' : ''} ${picked.has(r.id) ? 'selected' : ''}`} tabIndex={0}
-                  onClick={() => select(r.id)} onFocus={() => select(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
+                  onClick={(e) => blankClick(e) && select(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
                   <label className="ck" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.sno}`} checked={picked.has(r.id)} onChange={(e) => flip([r.id], e.target.checked)} /></label>
                   <span className="r-id num"><Hl s={r.sno} q={text} /></span><span className="r-date num">{fmtDate(r.date).slice(0, 6)}</span>
                   <span className="r-loc"><span className="ent-name"><Hl s={r.location} q={text} /></span></span><span className="r-form"><Hl s={r.formation} q={text} /></span>
