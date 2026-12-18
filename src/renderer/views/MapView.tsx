@@ -147,18 +147,22 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
   const [vb, setVb] = useState<[number, number, number, number]>([0, 0, W, H])
   const [pack, setPack] = useState<string | null>(null), [tiles, setTiles] = useState(false), [mz, setMz] = useState<number>()
   useEffect(() => { window.api.mapPack().then(setPack) }, [])
-  const z = vb[2] / W
+  const z = vb[2] / W, zoomed = z < 1
   // with tiles the view can go ~12 levels past the overview (street level); the plain SVG stops at 12×
   const fit = ([x, y, w]: number[]): [number, number, number, number] => { w = Math.min(W, Math.max(tiles ? W / 4096 : W / 12, w)); const h = (w * H) / W; return [Math.min(W - w, Math.max(0, x)), Math.min(H - h, Math.max(0, y)), w, h] }
   const zoomAt = (f: number, cx: number, cy: number) => setVb((v) => fit([cx - (cx - v[0]) * f, cy - (cy - v[1]) * f, v[2] * f]))
   const toSvg = (cx: number, cy: number): [number, number] => { const s = svg.current!, q = s.createSVGPoint(); q.x = cx; q.y = cy; const r = q.matrixTransform(s.getScreenCTM()!.inverse()); return [r.x, r.y] }
   useEffect(() => {
     const s = svg.current; if (!s) return
-    // Trackpad pinch arrives as wheel + ctrlKey: that zooms. A plain scroll is left alone so the page scrolls.
+    // Trackpad pinch arrives as wheel + ctrlKey: that zooms. Once zoomed in, a plain scroll pans the map; at full view it scrolls the page.
     // Native listener: React's onWheel is passive, so it can't stop Chromium's own pinch zoom.
-    const w = (e: WheelEvent) => { if (!e.ctrlKey) return; e.preventDefault(); zoomAt(Math.exp(e.deltaY * 0.01), ...toSvg(e.clientX, e.clientY)) }
+    const w = (e: WheelEvent) => {
+      if (e.ctrlKey) { e.preventDefault(); return zoomAt(Math.exp(e.deltaY * 0.01), ...toSvg(e.clientX, e.clientY)) }
+      if (!zoomed) return
+      e.preventDefault(); setVb((v) => { const k = v[2] / s.clientWidth; return fit([v[0] + e.deltaX * k, v[1] + e.deltaY * k, v[2]]) })
+    }
     s.addEventListener('wheel', w, { passive: false }); return () => s.removeEventListener('wheel', w)
-  }, [all, p, tiles]) // tiles changes the zoom cap
+  }, [all, p, tiles, zoomed]) // tiles changes the zoom cap; zoomed decides scroll = pan
   const drag = useRef<{ x: number; y: number; vb: number[]; moved: boolean } | null>(null), moved = useRef(false)
   const down = (e: React.PointerEvent) => { if (tool || (e.target as Element).closest('.pin')) return; drag.current = { x: e.clientX, y: e.clientY, vb, moved: false } }
   const move = (e: React.PointerEvent) => {
