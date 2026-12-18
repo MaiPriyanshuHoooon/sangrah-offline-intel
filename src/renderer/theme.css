@@ -379,14 +379,7 @@ svg.map.tooling{cursor:crosshair}
 .tl p{color:var(--ink-2);font-size:12px;margin-top:2px}
 
 /* report */
-.rep-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
-@media (min-width:1100px){.rep-grid{grid-template-columns:320px minmax(0,1fr)}}
-.rep-form{display:flex;flex-direction:column;gap:14px;padding:16px}
-.rep-form .checks{display:grid;gap:6px}
-.rep-form .checks label{display:flex;gap:8px;align-items:center;font-weight:600;font-size:12px;color:var(--ink-2);cursor:pointer}
-.rep-form .checks input{accent-color:var(--accent);width:16px;height:16px}
 .rep-actions{display:flex;gap:8px;flex-wrap:wrap}
-.preview-wrap{background:var(--preview-bg,var(--bg-2));border-radius:var(--r);padding:24px;display:flex;justify-content:center;min-width:0;border:1px solid var(--line)}
 .a4{width:100%;max-width:794px;min-height:calc(min(794px,100%) * 1.414);background:#fffefb;color:#16161a;padding:56px 64px;box-shadow:0 1px 2px rgb(40 32 20 / .08),0 12px 32px -12px rgb(40 32 20 / .25);font:13px/1.55 "Times New Roman",Times,"Liberation Serif",serif;font-variant-numeric:normal}
 .a4 .cls{text-align:center;font-weight:700;letter-spacing:.2em;font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .a4 .cls.bot{margin-top:32px}
@@ -846,8 +839,6 @@ html[data-theme=dark]{--field:transparent;--field-line:rgb(255 255 255 / .2);--f
 @media (prefers-reduced-motion:reduce){.row.flash{animation:none;background:var(--accent-soft)}}
 /* report preview: the real A4 letter from main, in a sandboxed frame */
 .a4-frame{width:100%;max-width:794px;aspect-ratio:1/1.414;min-height:600px;border:0;background:#fffefb;box-shadow:0 1px 2px rgb(40 32 20 / .08),0 12px 32px -12px rgb(40 32 20 / .25)}
-.rep-form details.more summary{cursor:pointer;font-weight:600;font-size:12px;color:var(--ink-2)}
-.rep-form details.more[open]{display:grid;gap:10px}
 .tl li:focus-visible{outline:1.5px solid var(--line-2);outline-offset:2px;border-radius:6px}
 /* hover: lighter shade on its own item; the card stays on the active one */
 .nav button{transition:background-color .15s,color .15s}
@@ -859,7 +850,6 @@ html[data-theme=dark] .nav button:not(.active):hover{background:rgb(255 255 255 
 /* map pins pop in; profile and report panes reveal when their content changes */
 svg.map .pins .pin-ring,svg.map .pins .pin-dot{transform-box:fill-box;transform-origin:center;animation:pinpop .45s var(--spring) both}
 @keyframes pinpop{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}
-.rep-form .hint.reveal{color:var(--ink-2)}
 @media (prefers-reduced-motion:reduce){svg.map .pins .pin-ring,svg.map .pins .pin-dot{animation:none}}
 /* settings: data and backup */
 .set-backup{display:grid;gap:0;padding:0}
@@ -961,3 +951,23 @@ svg.map .pin.hi .pin-ring{stroke-width:3;r:9}
 @keyframes insp-in{from{transform:translateX(24px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.hy.insp-float .insp{animation:none}}
 .insp-h .btn.on{color:var(--accent-text,var(--accent));background:var(--accent-soft)}
+
+/* Report builder: outline of sections on the left, live A4 page on the right */
+#view:has(.rep-view){height:100%;box-sizing:border-box;padding-bottom:var(--s6)}
+.rep-view{height:100%;display:flex;flex-direction:column;gap:12px;min-height:520px}
+.rep-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;flex:none}
+.rep-top h1{font:650 16px/1.2 var(--font-head);margin:0 6px 0 0}
+.rep-body{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr);gap:12px}
+.rep-outline{overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.rep-sec{border:1px solid var(--line);border-radius:var(--r);background:var(--card);flex:none}
+.rep-sec-h{display:flex;align-items:center;gap:8px;width:100%;height:42px;padding:0 12px;border:0;background:none;color:var(--ink);font:650 13px var(--font);cursor:pointer;text-align:left}
+.rep-sec-h>span:first-of-type{flex:1}
+.rep-sec-h svg{width:14px;height:14px;color:var(--ink-3);transition:transform .2s var(--ease-out)}
+.rep-sec.open .rep-sec-h svg{transform:rotate(90deg)}
+.rep-sec-b{display:grid;gap:10px;padding:0 12px 12px}
+.rep-sec-b textarea{resize:vertical}
+.rep-sec-b .checks{display:grid;gap:6px}
+.rep-sec-b .checks label{display:flex;gap:8px;align-items:center;font-weight:600;font-size:12px;color:var(--ink-2);cursor:pointer}
+.rep-page{overflow:auto;background:var(--preview-bg,var(--bg-2));border:1px solid var(--line);border-radius:var(--r);padding:24px;display:flex;justify-content:center;align-items:flex-start}
+.rep-page .a4-frame{aspect-ratio:auto;min-height:0;max-width:none}
+@media (max-width:1000px){.rep-body{grid-template-columns:minmax(0,1fr)}.rep-page{min-height:600px}}
