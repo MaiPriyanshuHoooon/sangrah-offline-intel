@@ -8,6 +8,8 @@
 3. Blip alpha = 0.8 − (angle since the beam passed) / 4.
 4. Pings: timestamps of keydowns; ring radius grows over 1.6 s.
 5. Reduced motion: one still frame.
+6. Compass ring: `AbsoluteOrientationSensor` (Windows sensor fusion) gives a quaternion; rotate the screen's back (−z) into the world frame, heading = atan2(east, north). Lying flat → use the top edge (+y). The ring turns by −heading, smoothed along the shortest arc.
+7. No sensor (Macs, most laptops) → ring stays north-up and the HUD says so.
 
 ## Files changed
 | File | Change |
@@ -41,4 +43,5 @@
 `src/renderer/views/LockRadar.tsx`
 
 ## How to debug
+- Heading stuck at "NO COMPASS SENSOR": `'AbsoluteOrientationSensor' in window` and Windows Settings → Privacy → Location/sensors.
 - `IndexSizeError` from `arc`: a negative radius; pings stamped after the frame time are skipped.
