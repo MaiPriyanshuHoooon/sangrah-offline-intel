@@ -989,4 +989,3 @@ svg.map .found text{fill:var(--ink);font:700 12px var(--font);paint-order:stroke
 .lock-hud{position:absolute;left:20px;top:16px;font:600 11px var(--font-mono);letter-spacing:.06em;color:var(--ink-3)}
 /* heat is a regional cue: it fades out as you zoom to street level so the tiles stay readable */
 svg.map .heats{opacity:min(1,calc(var(--z,1) * 6));transition:opacity .3s}
-.lock-hdg{top:34px}
