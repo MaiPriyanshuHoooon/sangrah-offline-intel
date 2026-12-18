@@ -54,6 +54,7 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
   assert.equal(searchEntries(db, { formation_id: 1, text: 'MOVE "' }).length, 3)
   assert.equal(searchEntries(db, { text: 'ridge' }).length, 0)
   assert.deepEqual(searchEntries(db, { text: 'sgr0002' }).map((e: any) => e.sno), ['SGR0002']) // S No search
+  assert.equal(searchEntries(db, { text: l.categories.find((c: any) => c.id === 1).name }).length, 3) // any field: category name
   const bad = createEntry(db, { ...d, input: '', date: '2999-01-01' })
   assert.ok(!bad.ok && bad.errors.input && bad.errors.date)
 

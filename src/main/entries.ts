@@ -129,8 +129,14 @@ export function filterSql(f: Filter) {
   const w: string[] = [], a: unknown[] = []
   const add = (sql: string, ...v: unknown[]) => { w.push(sql); a.push(...v) }
   const q = f.text ? ftsQuery(f.text) : undefined
-  // Typed text matches the words, the S No (prefix) or the place name (prefix).
-  if (q) add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR e.sno LIKE ? OR e.location_id IN (SELECT id FROM location WHERE name LIKE ?))`, q, `${f.text!.trim()}%`, `${f.text!.trim()}%`)
+  // Typed text matches the input words (FTS) or any other field: S No, date, grid ref, priority, or the name of the place, formation, arm, category or an appointment.
+  if (q) {
+    const t = f.text!.trim(), has = `%${t}%`, name = (tbl: string, col: string) => `e.${col} IN (SELECT id FROM ${tbl} WHERE name LIKE ?)`
+    add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR e.sno LIKE ? OR e.date LIKE ? OR e.grid_ref LIKE ? OR e.priority LIKE ?
+      OR ${name('location', 'location_id')} OR ${name('formation', 'formation_id')} OR ${name('arm', 'arm_id')} OR ${name('category', 'category_id')}
+      OR e.id IN (SELECT entry_id FROM entry_appointment WHERE appointment_id IN (SELECT id FROM appointment WHERE name LIKE ?)))`,
+      q, `${t}%`, `${t}%`, has, t, has, has, has, has, has)
+  }
   if (f.from) add('e.date >= ?', f.from)
   if (f.to) add('e.date <= ?', f.to)
   for (const k of ['location_id', 'arm_id', 'category_id', 'priority'] as const) if (f[k]) add(`e.${k} = ?`, f[k])
