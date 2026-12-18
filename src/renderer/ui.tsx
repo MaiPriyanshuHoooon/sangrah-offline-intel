@@ -114,7 +114,7 @@ export type Opt = { value: string; label: string; depth?: number; parent?: strin
 
 // Dropdown that opens below its button (native macOS menus cover the button). Arrows, Enter, Esc and type-ahead work.
 export function Select({ value, onChange, options, placeholder, label, id, invalid }: { value: string; onChange: (v: string) => void; options: Opt[]; placeholder: string; label?: string; id?: string; invalid?: boolean }) {
-  const [open, setOpen] = useState(false), [hi, setHi] = useState(0)
+  const [open, setOpen] = useState(false), [hi, setHi] = useState(0), [up, setUp] = useState(false)
   const wrap = useRef<HTMLDivElement>(null), list = useRef<HTMLUListElement>(null)
   // Tree mode (options carry parent): only roots and children of opened rows are listed, in tree order.
   const tree = options.some((o) => o.parent != null)
@@ -138,6 +138,8 @@ export function Select({ value, onChange, options, placeholder, label, id, inval
   const show = () => {
     // open the tree down to the current choice
     if (tree) { const up = new Set<string>(); let p = options.find((o) => o.value === value)?.parent; while (p) { up.add(p); p = options.find((o) => o.value === p)?.parent } setUnfold(up) }
+    // not enough room below (bottom of the window): open upward instead of running off the page
+    const r = wrap.current!.getBoundingClientRect(); setUp(innerHeight - r.bottom < 300 && r.top > innerHeight - r.bottom)
     setHi(0); setOpen(true)
   }
   useEffect(() => { if (open) setHi(Math.max(0, all.findIndex((o) => o.value === value))) }, [open])
@@ -156,7 +158,7 @@ export function Select({ value, onChange, options, placeholder, label, id, inval
         <span className="sel-v">{cur.label}</span><Ic n="chevron" cls="sel-ic" />
       </button>
       {open && (
-        <ul ref={list} className="sel-menu" role="listbox">
+        <ul ref={list} className={`sel-menu ${up ? 'up' : ''}`} role="listbox">
           {all.map((o, i) => (
             <li key={o.value || '_'} role="option" aria-selected={o.value === value} className={`${i === hi ? 'hi' : ''} ${o.value === value ? 'on' : ''} ${i === 0 ? 'ph' : ''}`}
               style={{ paddingLeft: 10 + (o.depth ?? 0) * 14 }} onMouseEnter={() => setHi(i)} onMouseDown={(e) => { e.preventDefault(); pick(o) }}>

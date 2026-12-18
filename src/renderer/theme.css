@@ -177,7 +177,7 @@ details.more summary::-webkit-details-marker{display:none}
 details.more summary .ic{transition:transform .3s var(--spring)}
 details.more[open] summary .ic{transform:rotate(90deg)}
 details.more::details-content{block-size:0;overflow:hidden;transition:block-size .35s var(--ease-out),content-visibility .35s allow-discrete}
-details.more[open]::details-content{block-size:auto}
+details.more[open]::details-content{block-size:auto;overflow:visible} /* open: dropdowns inside may spill out */
 .more-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;padding-top:12px}
 .entry-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 @media (min-width:1080px){.entry-grid{grid-template-columns:minmax(0,1fr) 340px}}
@@ -1066,3 +1066,7 @@ div.insp-links+div.insp-links{border-top:1px solid var(--line)}
 .sel-fold:hover{background:var(--line);color:var(--ink)}
 .sel-fold svg{width:12px;height:12px;transition:transform .15s var(--ease-out)}.sel-fold.on svg{transform:rotate(90deg)}
 .sel-fold-gap{width:20px;flex:none !important}
+.sel-menu.up{top:auto;bottom:calc(100% + 6px);transform-origin:bottom}
+/* Search and link filter row: compact buttons sized to their label */
+.fbar .sel{flex:none}.fbar .sel-btn{width:auto;min-width:110px;max-width:220px;height:32px;min-height:32px}
+.fb-date{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}.fb-date input[type=date]{height:32px!important}
