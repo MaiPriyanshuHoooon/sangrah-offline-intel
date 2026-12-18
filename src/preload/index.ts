@@ -18,7 +18,7 @@ export type TimelineLink = { id: number; sno: string; status: LinkStatus; why: s
 export type TimelineDay = { date: string; entries: (Entry & { links: TimelineLink[] })[] }
 export type ReportOpts = import('../main/reports').ReportOpts
 export type Dashboard = Omit<ReturnType<typeof import('../main/insight').dashboard>, 'latest' | 'high_unlinked'> & { latest: Entry[]; high_unlinked: { count: number; entries: Entry[] } }
-export type Entry = Draft & { id: number; sno: string; location: string; formation: string; arm: string; category: string; appointments: string | null; appointment_ids_json: string; attachment_count: number; created_at: string; link: 'linked' | 'pending' | 'none' }
+export type Entry = Draft & { id: number; sno: string; location: string; formation: string; arm: string; category: string; appointments: string | null; appointment_ids_json: string; attachment_count: number; created_at: string; link: 'linked' | 'pending' | 'none'; lat: number | null; lon: number | null }
 
 const api = {
   authState: () => ipcRenderer.invoke('auth:state') as Promise<AuthState>,

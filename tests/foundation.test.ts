@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { mgrs } from '../src/shared/mgrs.ts'
 import { setPassword, verifyPassword, makeRecovery, recover, hasRecovery, changePassword } from '../src/main/auth.ts'
 import { openDb, audit, listAudit } from '../src/main/db.ts'
 import { strongPassword } from '../src/shared/validate.ts'
@@ -12,6 +13,7 @@ test('password, encrypted DB and append-only audit', () => {
   const authFile = join(dir, 'auth.json'), dbFile = join(dir, 'x.db')
 
   assert.deepEqual(['correct horse', 'Correct h0rse!', 'Sh0rt!'].map(strongPassword), [false, true, false])
+  assert.equal(mgrs(48.8584, 2.2945, 5), '31U DQ 48252 11954') // Eiffel Tower, 1 m digits
   const key = setPassword(authFile, 'correct horse')
   assert.equal(verifyPassword(authFile, 'correct horse'), key)
   assert.equal(verifyPassword(authFile, 'wrong pass!'), null)

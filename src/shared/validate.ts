@@ -2,6 +2,7 @@ export type Draft = {
   date: string; location_id: number; formation_id: number; arm_id: number; category_id: number
   input: string; strength?: number | null; strength_approx?: boolean; appointment_ids?: number[]
   source?: string; collected_on?: string; tags?: string; grid_ref?: string; remarks?: string; priority?: 'Low' | 'Med' | 'High' | null
+  grading?: string | null // source reliability A–F + information credibility 1–6, e.g. 'B2'
 }
 
 // Local calendar date (UTC would be a day behind in IST before 0530 h).
@@ -15,6 +16,7 @@ export function validate(d: Partial<Draft>): Record<string, string> {
   for (const k of ['location_id', 'formation_id', 'arm_id', 'category_id'] as const) if (!d[k]) e[k] = 'Choose one.'
   if (!d.input?.trim()) e.input = 'Describe the input.'
   if (d.strength != null && (!Number.isInteger(d.strength) || d.strength < 0)) e.strength = 'Whole number, 0 or more.'
+  if (d.grading && !/^[A-F][1-6]$/.test(d.grading)) e.grading = 'Pick a grading like B2.'
   return e
 }
 
@@ -27,3 +29,8 @@ export const PW_RULES: [string, string, (v: string) => boolean][] = [
   ['sp', 'A special character (@ # $ …)', (v) => /[^A-Za-z0-9\s]/.test(v)]
 ]
 export const strongPassword = (v: string) => PW_RULES.every(([, , ok]) => ok(v))
+
+// Admiralty grading: how reliable the source is (A–F) and how likely the information is true (1–6).
+export const RELIABILITY = ['Completely reliable', 'Usually reliable', 'Fairly reliable', 'Not usually reliable', 'Unreliable', 'Reliability cannot be judged']
+export const CREDIBILITY = ['Confirmed', 'Probably true', 'Possibly true', 'Doubtful', 'Improbable', 'Truth cannot be judged']
+export const gradingText = (g: string) => `${g[0]}${g[1]} · ${RELIABILITY['ABCDEF'.indexOf(g[0])]}, ${CREDIBILITY[+g[1] - 1].toLowerCase()}`

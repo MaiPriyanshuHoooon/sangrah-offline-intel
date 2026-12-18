@@ -52,7 +52,8 @@ const MIGRATIONS = [
   CREATE INDEX entry_live_formation ON entry(formation_id, date) WHERE deleted_at IS NULL;
   `,
   indiaSql(),
-  citiesSql()
+  citiesSql(),
+  `ALTER TABLE entry ADD COLUMN grading TEXT;`
 ]
 
 const keyed = (db: Database.Database, keyHex: string) => {

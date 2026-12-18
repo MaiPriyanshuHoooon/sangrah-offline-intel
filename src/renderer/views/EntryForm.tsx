@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Duplicate, Entry, Lists } from '../../preload'
-import { validate, today, type Draft } from '../../shared/validate'
+import { validate, today, RELIABILITY, CREDIBILITY, type Draft } from '../../shared/validate'
+import { mgrs } from '../../shared/mgrs'
 import { catKey, fmtDate, formationPaths, HoldButton, Ic, Seg, Select, toast } from '../ui'
 import { PickMap } from './MapView'
 
@@ -51,6 +52,8 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
 
   function another() { setD(blank()); setSno(undefined); setSavedId(undefined); setTried(false); setStatus('idle'); setFiles([]); setPreviews({}) }
 
+  // Blank grid ref = worked out from the location's lat/long (reports use the same).
+  const loc = lists.locations.find((l) => l.id === d.location_id), autoGr = loc?.lat != null ? mgrs(loc.lat, loc.lon) : ''
   const field = (k: string, label: string, el: React.ReactNode, wide = false, htmlFor = `f-${k}`) => (
     <div className={`field ${errors[k] ? 'invalid' : ''}`} style={wide ? { gridColumn: '1 / -1' } : undefined}>
       <label htmlFor={htmlFor}>{label}</label>{el}
@@ -109,12 +112,14 @@ export default function EntryForm({ lists, editId, onDone }: { lists: Lists; edi
             })}</div>
           </fieldset>
 
-          <details className="more" open={!!(d.source || d.tags || d.remarks || d.grid_ref || d.collected_on || d.priority)}>
+          <details className="more" open={!!(d.source || d.tags || d.remarks || d.grid_ref || d.collected_on || d.priority || d.grading)}>
             <summary><Ic n="chevron" />Optional details</summary>
             <div className="more-body">
               {field('source', 'Source', <input id="f-source" placeholder="e.g. Src 21/B" value={d.source ?? ''} onChange={(e) => set('source', e.target.value)} />)}
               {field('collected_on', 'Collection date', <input id="f-collected_on" type="date" max={today()} value={d.collected_on ?? ''} onChange={(e) => set('collected_on', e.target.value)} />)}
-              {field('grid_ref', 'Grid ref', <input id="f-grid_ref" className="num" placeholder="43S DT 1234 5678" value={d.grid_ref ?? ''} onChange={(e) => set('grid_ref', e.target.value)} />)}
+              {field('grid_ref', 'Grid ref (MGRS)', <input id="f-grid_ref" className="num" placeholder={autoGr ? `${autoGr} (from location)` : '43S GT 3828 8336'} value={d.grid_ref ?? ''} onChange={(e) => set('grid_ref', e.target.value)} />)}
+              {field('grading', 'Source grading', <Select id="f-grading" placeholder="Not graded" value={d.grading ?? ''} onChange={(v) => set('grading', v || null)}
+                options={RELIABILITY.flatMap((r, i) => CREDIBILITY.map((c, j) => ({ value: `${'ABCDEF'[i]}${j + 1}`, label: `${'ABCDEF'[i]}${j + 1} · ${r}, ${c.toLowerCase()}` })))} />)}
               {field('tags', 'Tags', <input id="f-tags" placeholder="comma separated" value={d.tags ?? ''} onChange={(e) => set('tags', e.target.value)} />)}
               <div className="field"><label>Priority</label>
                 <Seg sm value={d.priority ?? 'none'} onChange={(v) => set('priority', v === 'none' ? null : v)} items={[['none', 'None'], ['Low', 'Low'], ['Med', 'Med'], ['High', 'High']]} /></div>

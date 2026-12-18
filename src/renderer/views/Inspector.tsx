@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Entry, LinkPair } from '../../preload'
 import { Ic, fmtDate } from '../ui'
+import { mgrs } from '../../shared/mgrs'
+import { gradingText } from '../../shared/validate'
 
 // Right panel: the selected entry and its decided links.
 export default function Inspector({ id, onOpen, dock, onDock, onClose }: { id?: number; onOpen: (id: number) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
@@ -32,7 +34,8 @@ export default function Inspector({ id, onOpen, dock, onDock, onClose }: { id?: 
         <dt>Strength</dt><dd className="num">{e.strength == null ? '–' : `${e.strength_approx ? '~' : ''}${e.strength}`}</dd>
         <dt>Appointments</dt><dd>{e.appointments ?? '–'}</dd>
         <dt>Source</dt><dd>{e.source || '–'}</dd>
-        <dt>Grid ref</dt><dd className="num">{e.grid_ref || '–'}</dd>
+        <dt>Grid ref</dt><dd className="num">{e.grid_ref || (e.lat != null && e.lon != null ? mgrs(e.lat, e.lon) : '–')}</dd>
+        <dt>Grading</dt><dd>{e.grading ? gradingText(e.grading) : '–'}</dd>
       </dl>
       <p className="insp-sec"><span>Decided links</span><span className="num">{links.length}</span></p>
       {links.length ? links.map((l) => (

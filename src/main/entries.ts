@@ -49,7 +49,7 @@ export function removeListItem(db: DB, kind: ListKind, id: number) {
 const nextSno = (db: DB) => 'SGR' + String(((db.prepare('SELECT MAX(id) m FROM entry').get() as { m: number | null }).m ?? 0) + 1).padStart(4, '0')
 
 const COLS = ['date', 'location_id', 'formation_id', 'arm_id', 'category_id', 'input', 'strength', 'strength_approx',
-  'source', 'collected_on', 'tags', 'grid_ref', 'remarks', 'priority'] as const
+  'source', 'collected_on', 'tags', 'grid_ref', 'remarks', 'priority', 'grading'] as const
 
 const row = (d: Draft) => COLS.map((c) => c === 'strength_approx' ? (d.strength_approx ? 1 : 0) : c === 'input' ? d.input.trim() : (d[c as keyof Draft] ?? null))
 
@@ -102,7 +102,7 @@ export function undeleteEntry(db: DB, id: number) {
 export const linkedWith = (status: string) => `(EXISTS (SELECT 1 FROM link k WHERE k.a_id = e.id AND k.status = '${status}') OR EXISTS (SELECT 1 FROM link k WHERE k.b_id = e.id AND k.status = '${status}'))`
 
 export const SELECT = `
-  SELECT e.*, l.name location, f.name formation, a.name arm, c.name category,
+  SELECT e.*, l.name location, l.lat lat, l.lon lon, f.name formation, a.name arm, c.name category,
     (SELECT group_concat(ap.name, ', ') FROM entry_appointment ea JOIN appointment ap ON ap.id = ea.appointment_id WHERE ea.entry_id = e.id) appointments,
     (SELECT json_group_array(ea.appointment_id) FROM entry_appointment ea WHERE ea.entry_id = e.id) appointment_ids_json,
     (SELECT count(*) FROM attachment t WHERE t.entry_id = e.id) attachment_count,
