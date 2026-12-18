@@ -1085,3 +1085,5 @@ div.insp-links+div.insp-links{border-top:1px solid var(--line)}
 .fb-grp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.fb-date{white-space:nowrap}
 .fbar .fb-date{margin-left:auto} /* dates hug the right edge, even after wrapping */
 .vh-dates{display:flex;align-items:center;gap:8px}.view-inner>.fbar{padding:0;margin:var(--s4) 0 var(--s3)}
+.fbar .fb-order{margin-left:auto} /* order sits at the right end of the filter line */
+.tbtn.insp-tg{border-radius:999px}
