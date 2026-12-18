@@ -1,6 +1,6 @@
 # P4-01 — Map pack and tile basemap
 
-**What:** real OpenStreetMap tiles (North India, zoom 0–13, 225 MB) drawn under the SVG map, fully offline.
+**What:** real OpenStreetMap tiles (all India 68–97.5°E, 6–37°N, zoom 0–14, 2.6 GB; zoom 15 would be 5.4 GB) drawn under the SVG map, fully offline.
 
 ## Algorithm
 1. The pack is one `.pmtiles` file in `maps/` (dev) or `C:\ProgramData\SANGRAH\maps` (installed). It is not in git; drop in a new file to change the area.
@@ -33,5 +33,5 @@ function range(file: string, header: string | null) {
 
 ## How to debug
 - No tiles: in dev, renderer errors print as `[renderer]` in the terminal. CORS or Range failures show up there.
-- Check the pack: `pmtiles show maps/north-india.pmtiles` (bounds, max zoom).
+- Check the pack: `pmtiles show maps/india.pmtiles` (bounds, max zoom).
 - Make a new area: `pmtiles extract https://build.protomaps.com/<date>.pmtiles maps/<area>.pmtiles --bbox=W,S,E,N --maxzoom=13`.
