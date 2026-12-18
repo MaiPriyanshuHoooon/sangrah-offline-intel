@@ -47,3 +47,5 @@ export function useProjection(locs: Loc[]) {
 - Zoomed out (`z > CLUSTER_Z = 0.12`): one `Cluster` per place, a ring split by category share (stroke-dasharray segments) with the count inside; click zooms to the place.
 - Zoomed in: single pins (r 6/3.5); the fan-out radius is multiplied by `z` so pins stay at their place on screen.
 - Heat: fixed `HEAT_KM = 25` km halo per place (never under ~10 px), size and opacity scale with count / busiest place. The header says so.
+
+- Bug fixed: pin/ring positions were written with `toFixed(1)`. At zoom 14 the whole view is a fraction of one map unit wide, so pins snapped hundreds of px off (vanished) or onto each other (merged). Positions now go in unrounded.

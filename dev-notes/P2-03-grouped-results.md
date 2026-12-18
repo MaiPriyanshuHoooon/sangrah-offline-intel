@@ -105,3 +105,5 @@ export default function Register({ lists, onOpen, onNew }: { lists: Lists; onOpe
 
 ## Update: group index
 - Result bar says "N entries in M locations"; a row of chips (name + count) under it jumps to each group (`#grp-<name>`, smooth scroll).
+
+- The chips are now toggle filters in a boxed card: click to show only that group, click again to undo, several at once; "Show all" clears. Resets when "Group by" changes.

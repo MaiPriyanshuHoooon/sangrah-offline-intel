@@ -79,3 +79,8 @@ export function dashboard(db: DB, o: { now?: string; top?: number; quietDays?: n
 - Pass `now` to `dashboard(db, { now: '2026-12-16' })` to replay a given day.
 - Numbers look off by a day? Weeks use the local date from `today()`; `addDays` works in UTC on plain dates.
 - Check: `tests/foundation.test.ts` › dashboard.
+
+## Update: layout D (queue + feed)
+- Chosen from `design/mockups/dashboard-options` (option D). Done in CSS grid areas only, no JSX moves: `"stats stats links" / "rising most links" / "latest latest links" / "quiet hipri hipri"` when the main container is ≥ 980 px.
+- Links queue fills the three rows without stretching them: `height:0; min-height:100%` on the grid item, list scrolls inside.
+- The "Links to review" figure tile became "Gone quiet" (count + first names); the queue header already shows the review count.

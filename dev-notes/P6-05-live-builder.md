@@ -36,3 +36,7 @@
 - Map extract: `mapExtract(pack, pins)` in `Basemap.tsx` renders light tiles off-screen (MapLibre, `preserveDrawingBuffer`), draws pins, labels, north arrow and scale bar, returns a JPEG. Cached by pin set, so typing doesn't re-render tiles. Falls back to the SVG extract when no pack.
 - Page height = bottom of the last block in the iframe body (appendices sit after the letter), re-measured by a ResizeObserver; `scrollHeight` could never shrink, which left a blank tail after switching from SPOTREP.
 - Debug: blank tail → log `measure()`; wheel not scrolling → the iframe must stay `pointer-events:none`.
+
+## Update: one settings bar
+- All settings (Scope, Letter/Message, Contents, Summary, Assessment, Recommendations, Signature) are tabs in one horizontal bar with a short status beside each (scope name, file no, ✓ when written).
+- Clicking a tab opens its fields in a panel inside the bar (pushes the page down, never covers it); clicking again closes it. The page gets the full width.
