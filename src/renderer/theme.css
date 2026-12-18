@@ -1057,3 +1057,6 @@ mark{background:var(--accent-soft);color:inherit;border-radius:2px;padding:0 1px
 .loc-pick .msearch:focus-within{border-color:var(--field-line-on)}.loc-pick .msearch.invalid{border-color:var(--crit)}
 .loc-pick .msearch input{height:32px;min-height:0;border:0!important;padding:0!important;background:transparent!important}
 .map-q{flex:1 1 360px;min-width:160px;max-width:520px}.map-tools>:not(.map-q){flex:none}.map-q .msearch{width:100%}
+/* details panel: a rule between link items so each pair reads as its own block */
+div.insp-links{padding:var(--s3) 0}
+div.insp-links+div.insp-links{border-top:1px solid var(--line)}
