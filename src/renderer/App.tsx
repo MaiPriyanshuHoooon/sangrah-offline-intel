@@ -170,7 +170,7 @@ function Shell() {
   const reload = () => window.api.lists().then(setLists)
   useEffect(() => { reload() }, [])
 
-  const go = (v: View, id?: number) => { if (v !== view) hist.current = [...hist.current.slice(-29), view]; setEditId(id); setView(v) }
+  const go = (v: View, id?: number) => { setFocus(undefined); if (v !== view) hist.current = [...hist.current.slice(-29), view]; setEditId(id); setView(v) }
   const back = () => { const v = hist.current.pop(); if (v) { setEditId(undefined); setView(v) } }
   const fold = () => { const c = !collapsed; setCollapsed(c); setPeek(false); localStorage.side = c ? 'collapsed' : 'open' }
   const flipInsp = () => setInsp(!insp)
@@ -210,7 +210,7 @@ function Shell() {
   const select = (id: number) => { setSel(id); setInsp(true) }
   // Jump to an entry in Search and link: clear filters, scroll it to the top, flash it.
   const [focus, setFocus] = useState<{ id: number; n: number }>()
-  const show = (id: number) => { select(id); setQ(''); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })); go('search') }
+  const show = (id: number) => { select(id); setQ(''); go('search'); setFocus({ id, n: Date.now() }) }
   const [prof, setProf] = useState<{ kind: ProfileKind; id: number; name?: string }>()
   const [scope, setScope] = useState<Scope>()
   const [pal, setPal] = useState(false)
@@ -280,7 +280,7 @@ function Shell() {
         { g: 'Actions', t: 'Back up now', ic: 'download', run: () => go('settings') },
         { g: 'Actions', t: 'Log out', ic: 'lock', run: () => window.api.lock() }
       ]} />}
-      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} onOpen={open} dock={dock} onDock={flipDock} onClose={() => setInsp(false)} />}</aside>
+      <aside className="insp" aria-label="Inspector">{insp && <Inspector id={sel} dock={dock} onDock={flipDock} onClose={() => setInsp(false)} />}</aside>
     </div>
   )
 }

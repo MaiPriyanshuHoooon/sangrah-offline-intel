@@ -33,7 +33,7 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
   // Debounce typing so each key press doesn't hit the DB.
   useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, text: text || undefined })), 200); return () => clearTimeout(t) }, [text])
   const reload = () => window.api.search(f).then(setRows)
-  useEffect(() => { reload() }, [f])
+  useEffect(() => { reload(); addEventListener('links', reload); return () => removeEventListener('links', reload) }, [f])
 
   // Multi-select: checkboxes, X on the focused row, floating bar for bulk actions.
   const [picked, setPicked] = useState<Set<number>>(new Set())
@@ -77,12 +77,11 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
   return (
     <div className="view-inner">
       <header className="vh"><div><h1>Search and link</h1><p className="sub">Filter on any field. Results are grouped by what they share.</p></div>
-        <div className="vh-act"><button className="btn primary" onClick={onNew}><Ic n="entry" />New entry</button></div>
       </header>
 
       <section className="card">
         <div className="filters">
-          <label className="q"><Ic n="search" /><span className="sr">Search</span><input type="search" placeholder="Search input text, tags, source…" value={text} onChange={(e) => setText(e.target.value)} /></label>
+          <label className="q"><Ic n="search" /><span className="sr">Search</span><input type="search" placeholder="S No, place or any word in the input…" value={text} onChange={(e) => setText(e.target.value)} /></label>
           {pick('location_id', 'All locations', lists.locations)}
           {pick('formation_id', 'All formations (incl. sub)', formations)}
           {pick('arm_id', 'All arms', lists.arms)}
