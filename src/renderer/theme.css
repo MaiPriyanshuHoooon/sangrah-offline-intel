@@ -321,6 +321,7 @@ details.more[open]::details-content{block-size:auto}
 /* map */
 .map-wrap{display:flex;flex-direction:column;gap:0;overflow:hidden}
 .map-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px}
+.map-tools:has(.map-q){flex-wrap:nowrap} /* tools stay on one line; the search box gives up width first */
 .map-stage{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--map-bg)}
 .map-stage svg{display:block;width:100%;height:auto;max-height:68dvh}
 .map-time{display:flex;align-items:center;gap:12px;padding:12px 16px}
@@ -1016,7 +1017,7 @@ svg.map.focusing .heats{opacity:.25}
 .hy.insp-float .view-inner:has(.prof-grid){margin-right:340px;transition:margin .28s var(--ease-out)}
 /* search: filter box of result groups (places, formations, appointments) */
 .grp-index{padding:10px 12px;display:grid;gap:8px;margin-bottom:12px}
-.grp-index header{display:flex;align-items:center;gap:10px;min-height:26px}
+.grp-index header{display:flex;align-items:center;gap:10px;min-height:28px;flex-wrap:wrap}.grp-index .meta{font-size:12px;color:var(--ink-2)}
 .gi-h{font:700 11px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 .gi-list{display:flex;flex-wrap:wrap;gap:6px;max-height:120px;overflow:auto}
 .grp-index .gi{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink-2);font:600 12px var(--font);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
@@ -1055,4 +1056,4 @@ mark{background:var(--accent-soft);color:inherit;border-radius:2px;padding:0 1px
 .loc-pick .msearch{flex:1;height:34px;background:var(--field);border-color:var(--field-line)}
 .loc-pick .msearch:focus-within{border-color:var(--field-line-on)}.loc-pick .msearch.invalid{border-color:var(--crit)}
 .loc-pick .msearch input{height:32px;min-height:0;border:0!important;padding:0!important;background:transparent!important}
-.map-q{flex:1 1 360px;max-width:520px}.map-q .msearch{width:100%}
+.map-q{flex:1 1 360px;min-width:160px;max-width:520px}.map-tools>:not(.map-q){flex:none}.map-q .msearch{width:100%}
