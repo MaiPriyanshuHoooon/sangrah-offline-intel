@@ -588,7 +588,7 @@ header.top{grid-column:2/4;display:flex;align-items:center;gap:var(--s2);padding
 #view{padding:var(--s6) var(--s8) 96px;max-width:1440px;margin:0 auto}
 .insp{grid-column:3;grid-row:2/4;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:var(--s4);min-width:0}
 .hy.insp-off .insp{padding:0;border:0;visibility:hidden}
-.filters .q{display:none}
+
 /* case-file flavour */
 .vh .eyebrow{display:inline-block;padding:var(--s1) var(--s3);border-radius:6px 6px 0 0;background:oklch(.9 .05 85);color:oklch(.38 .06 70);letter-spacing:.04em;text-transform:none;font-family:var(--font-mono)}
 html[data-theme=dark] .vh .eyebrow{background:#3a3a3c;color:var(--ink-2)}
@@ -1045,10 +1045,14 @@ svg.map.focusing .heats{opacity:.25}
 .rep-bar .rep-picks{margin:6px 6px 0}
 .insp-other{margin:4px 0;font-size:12.5px;color:var(--ink-2)}
 .insp-act{display:flex;gap:6px;margin-top:6px}
-.loc-pick .loc-ll{width:150px!important;flex:none} /* beats the general .field input width */
 .pick-big{width:min(1200px,calc(100vw - 48px))}
 .pick-big .card-h{gap:12px}.pick-big .msearch{position:relative;width:320px}
 .pick-wrap{position:relative;border-top:1px solid var(--line)}.pick-gl{height:min(68vh,640px)}
 .pick-zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}.pick-zoom .btn{font-size:16px;font-weight:600}
 .pick-foot{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
 .insp-go{font-weight:700}
+mark{background:var(--accent-soft);color:inherit;border-radius:2px;padding:0 1px}
+.loc-pick .msearch{flex:1;height:34px;background:var(--field);border-color:var(--field-line)}
+.loc-pick .msearch:focus-within{border-color:var(--field-line-on)}.loc-pick .msearch.invalid{border-color:var(--crit)}
+.loc-pick .msearch input{height:32px;min-height:0;border:0!important;padding:0!important;background:transparent!important}
+.map-q{flex:1 1 360px;max-width:520px}.map-q .msearch{width:100%}

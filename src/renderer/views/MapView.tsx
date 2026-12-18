@@ -229,8 +229,8 @@ const KIND: Record<string, string> = { c: 'city', t: 'town', s: 'suburb', n: 'ar
 type Hit = { name: string; lat: number; lon: number; sub: string; id?: number }
 
 // Search box: master-list locations first, then any town or village on the map, or typed "lat, long".
-function MapSearch({ locs, onGo }: { locs: Loc[]; onGo: (h: Hit) => void }) {
-  const [q, setQ] = useState(''), [places, setPlaces] = useState<Place[]>(), [hi, setHi] = useState(0), [open, setOpen] = useState(false)
+export function MapSearch({ locs, onGo, value = '', placeholder = 'Find a place or type lat, long', id, invalid }: { locs: Loc[]; onGo: (h: Hit) => void; value?: string; placeholder?: string; id?: string; invalid?: boolean }) {
+  const [q, setQ] = useState(value), [places, setPlaces] = useState<Place[]>(), [hi, setHi] = useState(0), [open, setOpen] = useState(false)
   const hits = useMemo<Hit[]>(() => {
     const t = q.trim().toLowerCase(); if (!t) return []
     const ll = /^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/.exec(t)
@@ -246,16 +246,17 @@ function MapSearch({ locs, onGo }: { locs: Loc[]; onGo: (h: Hit) => void }) {
     return [...mine, ...more]
   }, [q, places, locs])
   useEffect(() => setHi(0), [hits])
+  useEffect(() => setQ(value), [value])
   const go = (h: Hit) => { onGo(h); setOpen(false); setQ(h.name) }
   return (
-    <div className="msearch" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+    <div className={`msearch ${invalid ? 'invalid' : ''}`} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && (setOpen(false), setQ((x) => x || value))}>
       <Ic n="search" />
-      <input value={q} placeholder="Find a place or type lat, long" aria-label="Find a place on the map" role="combobox" aria-expanded={open && !!hits.length}
+      <input id={id} value={q} placeholder={placeholder} aria-label={placeholder} role="combobox" aria-expanded={open && !!hits.length}
         onFocus={() => { setOpen(true); loadPlaces().then(setPlaces) }} onChange={(e) => { setQ(e.target.value); setOpen(true) }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setHi((i) => Math.min(hits.length - 1, i + 1)) }
           if (e.key === 'ArrowUp') { e.preventDefault(); setHi((i) => Math.max(0, i - 1)) }
-          if (e.key === 'Enter' && hits[hi]) go(hits[hi])
+          if (e.key === 'Enter') { e.preventDefault(); if (hits[hi]) go(hits[hi]) } // never submits the entry form
           if (e.key === 'Escape') setOpen(false)
         }} />
       {open && !!hits.length && <ul className="msearch-list" role="listbox">{hits.map((h, i) => (
@@ -342,7 +343,7 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
   }
   const pick = (t: 'measure' | 'draw' | null) => { setTool(tool === t ? null : t); setPts([]); setClosed(false) }
 
-  let hint: React.ReactNode = found ? <>{found.name} · <span className="num">{mgrs(found.lat, found.lon)}</span>{found.id == null && <button className="lnk" onClick={async () => { await window.api.addListItem('location', { name: found.name, lat: found.lat, lon: found.lon }).then(reload, () => toast('That name is already in your locations.')); setFound({ ...found, id: -1 }) }}>Add to my locations</button>}<button className="lnk" onClick={() => setFound(undefined)}>Clear</button></> : 'Click a pin to see the entry.', shape = null
+  let hint: React.ReactNode = found ? <>{found.name} · <span className="num">{mgrs(found.lat, found.lon)}</span>{found.id == null && <button className="lnk" onClick={async () => { await window.api.addListItem('location', { name: found.name, lat: found.lat, lon: found.lon }).then(reload, () => toast('That name is already in your locations.')); setFound({ ...found, id: -1 }) }}>Add to my locations</button>}<button className="lnk" onClick={() => setFound(undefined)}>Clear</button></> : null, shape = null
   if (tool === 'measure') {
     hint = 'Click two points to measure.'
     if (pts.length === 2) {
@@ -364,7 +365,7 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
       <header className="vh"><div><h1>Map</h1><p className="sub">Each ring is one place: colours split by category, number = reports. Zoom in for single reports. Heat: a {HEAT_KM} km halo per place, darker = more reports.</p></div></header>
       <section className="card map-wrap">
         <div className="map-tools">
-          <MapSearch locs={lists.locations} onGo={goTo} />
+          <div className="map-q"><MapSearch locs={lists.locations} onGo={goTo} /></div>
           <Seg sm value={mode} onChange={setMode} items={[['both', 'Pins + heat'], ['pins', 'Pins'], ['heat', 'Heat']]} />
           <button className={`btn sm ${tool === 'measure' ? 'primary' : ''}`} aria-pressed={tool === 'measure'} onClick={() => pick('measure')}><Ic n="ruler" />Measure</button>
           <button className={`btn sm ${tool === 'draw' ? 'primary' : ''}`} aria-pressed={tool === 'draw'} onClick={() => pick('draw')}><Ic n="poly" />Draw area</button>
