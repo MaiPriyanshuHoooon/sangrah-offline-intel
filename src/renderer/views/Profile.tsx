@@ -17,6 +17,7 @@ export default function Profile({ lists, start, onSelect, onOpen, onReport, onNe
   const [kind, setKind] = useState<ProfileKind>(start?.kind ?? 'location')
   const [id, setId] = useState<number | undefined>(start?.id ?? Number(opts.location[0]?.value))
   const [tab, setTab] = useState<'tl' | 'en'>('tl')
+  const [hi, setHi] = useState<number>()
   const [p, setP] = useState<P>()
   const [tl, setTl] = useState<TimelineDay[]>()
   useEffect(() => { if (start) { setKind(start.kind); setId(start.id) } }, [start])
@@ -56,12 +57,12 @@ export default function Profile({ lists, start, onSelect, onOpen, onReport, onNe
           <div className="card fact"><span className="stat-l">Linked</span><span className="v num">{p.total ? Math.round((p.linked / p.total) * 100) : 0}%</span></div>
         </div>
         <div className="prof-grid">
-          <section className="card">
+          <section className="card prof-list">
             <header className="card-h"><Seg sm value={tab} onChange={setTab} items={[['tl', 'Timeline'], ['en', 'Entries']]} /><span className="spacer" /><span className="card-meta">Newest first</span></header>
             {!p.total ? <Empty title="No entries" body="Nothing recorded for this profile yet." />
               : tab === 'tl' ? (
                 <ol className="tl stagger">{(tl ?? []).flatMap((d) => d.entries.map((e) => (
-                  <li key={e.id} data-cat={catKey(e.category)} tabIndex={0} onClick={() => onSelect(e.id)} onDoubleClick={() => onOpen(e.id)} style={{ cursor: 'pointer' }}>
+                  <li key={e.id} data-cat={catKey(e.category)} tabIndex={0} className={hi === e.id ? 'hi' : ''} onMouseEnter={() => setHi(e.id)} onFocus={() => setHi(e.id)} onClick={() => onSelect(e.id)} onDoubleClick={() => onOpen(e.id)} style={{ cursor: 'pointer' }}>
                     <span className="tl-d num">{fmtDate(d.date).slice(0, 6)}</span><span className="tl-dot" />
                     <div><b><span className="num">{e.sno}</span> · {e.category} · {e.location}</b><p>{e.input}</p>
                       {!!e.links.length && <p className="sub">{e.links.map((l) => `${l.status === 'confirmed' ? 'Linked' : 'Possible'}: ${l.sno}`).join(' · ')}</p>}</div>
@@ -69,17 +70,17 @@ export default function Profile({ lists, start, onSelect, onOpen, onReport, onNe
                 )))}</ol>
               ) : (
                 <div className="rows compact stagger">{p.entries.map((e) => (
-                  <div key={e.id} className="row" tabIndex={0} onClick={() => onSelect(e.id)} onDoubleClick={() => onOpen(e.id)} onKeyDown={(k) => k.key === 'Enter' && onOpen(e.id)}>
+                  <div key={e.id} className="row" tabIndex={0} onMouseEnter={() => setHi(e.id)} onFocus={() => setHi(e.id)} onClick={() => onSelect(e.id)} onDoubleClick={() => onOpen(e.id)} onKeyDown={(k) => k.key === 'Enter' && onOpen(e.id)}>
                     <span className="r-id num">{e.sno}</span><span className="r-date num">{fmtDate(e.date).slice(0, 6)}</span>
                     <span className="r-loc"><span className="ent-name">{e.location}</span></span><CatChip c={e.category} /><span className="r-text">{e.input}</span><LinkBadge l={e.link} />
                   </div>
                 ))}</div>
               )}
           </section>
-          <section className="card">
-            <header className="card-h"><h2>Map extract</h2><span className="card-meta">{kind === 'location' ? `Centred on ${p.name}` : 'All locations'}</span></header>
+          <section className="card prof-map">
+            <header className="card-h"><h2>Map extract</h2><span className="card-meta">{kind === 'location' ? `Centred on ${p.name}` : 'All locations'} · hover an entry to find its pin</span></header>
             <div className="card-b">
-              <MiniMap locs={lists.locations} entries={p.entries} focus={kind === 'location' ? p.id : undefined} onPick={onSelect} />
+              <MiniMap locs={lists.locations} entries={p.entries} focus={kind === 'location' ? p.id : undefined} hi={hi} onPick={(id) => { setHi(id); onSelect(id) }} />
               <h3 className="sub-h" style={{ padding: 0, marginTop: 12 }}>Key facts</h3>
               <ul style={{ margin: 0, paddingLeft: 16, color: 'var(--ink-2)', fontSize: 12, display: 'grid', gap: 4 }}>
                 <li>Most reports came from {spread?.[0]?.name ?? '–'}.</li>

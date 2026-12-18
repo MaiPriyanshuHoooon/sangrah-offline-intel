@@ -78,28 +78,34 @@ const heat = (p: Proj, es: Entry[]) => {
   return [...n].flatMap(([id, c]) => { const at = p.at.get(id); return at ? [<circle key={id} className="heat" cx={at[0]} cy={at[1]} r={40 + c * 14} style={{ opacity: Math.min(1, 0.35 + c * 0.12) }} />] : [] })
 }
 
-// Small read-only map, centred on one location when given.
-export function MiniMap({ locs, entries, focus, onPick }: { locs: Loc[]; entries: Entry[]; focus?: number; onPick?: (id: number) => void }) {
+// Small read-only map on real tiles, centred on one location when given; `hi` lifts one entry's pin.
+export function MiniMap({ locs, entries, focus, hi, onPick }: { locs: Loc[]; entries: Entry[]; focus?: number; hi?: number; onPick?: (id: number) => void }) {
   const p = useProjection(locs), ref = useRef<SVGSVGElement>(null)
+  const [pack, setPack] = useState<string | null>(null), [tiles, setTiles] = useState(false)
+  useEffect(() => { window.api.mapPack().then(setPack) }, [])
   const c = focus != null ? p?.at.get(focus) : undefined
-  const vb = c ? `${Math.max(0, Math.min(W - 420, c[0] - 210))} ${Math.max(0, Math.min(H - 252, c[1] - 126))} 420 252` : `0 0 ${W} ${H}`
-  // viewBox is driven here, not by React, so a re-render can't cut the glide short
+  const box = c ? [Math.max(0, Math.min(W - 420, c[0] - 210)), Math.max(0, Math.min(H - 252, c[1] - 126)), 420, 252] : [0, 0, W, H], vb = box.join(' ')
+  // viewBox is driven here, not by React, so a re-render can't cut the glide short; with tiles it jumps so both stay aligned
   useEffect(() => {
     const s = ref.current; if (!s) return
     const cur = s.getAttribute('viewBox'), to = vb.split(' ').map(Number)
-    if (!cur || matchMedia('(prefers-reduced-motion: reduce)').matches) return void s.setAttribute('viewBox', vb)
+    if (!cur || pack || matchMedia('(prefers-reduced-motion: reduce)').matches) return void s.setAttribute('viewBox', vb)
     const from = cur.split(' ').map(Number), t0 = performance.now()
     let raf = 0
     const step = (t: number) => { const k = Math.min(1, (t - t0) / 700), e = 1 - (1 - k) ** 3; s.setAttribute('viewBox', from.map((v, i) => v + (to[i] - v) * e).join(' ')); if (k < 1) raf = requestAnimationFrame(step) }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [vb])
+  }, [vb, pack])
   if (!p) return null
+  const z = box[2] / W
   return (
-    <svg ref={ref} className="map mini minimap" role="img" aria-label="Map extract">
-      <Base p={p} show={new Set(entries.map((e) => e.location_id!))} /><g className="heats">{heat(p, entries)}</g>
-      <g className="pins">{pinXY(p, entries).map(({ e, x, y }) => <g key={e.id} className="pin" data-cat={catKey(e.category)} transform={`translate(${x} ${y})`} onClick={() => onPick?.(e.id)}><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>)}</g>
-    </svg>
+    <div className={`map-stage mini-stage ${tiles ? 'tiled' : ''}`}>
+      {pack && <Basemap pack={pack} p={p} vb={box} onReady={() => setTiles(true)} />}
+      <svg ref={ref} className="map mini minimap" role="img" aria-label="Map extract" style={{ ['--z' as string]: z }}>
+        <Base p={p} show={new Set(entries.map((e) => e.location_id!))} /><g className="heats">{heat(p, entries)}</g>
+        <g className="pins">{pinXY(p, entries).map(({ e, x, y }) => <g key={e.id} className={`pin ${e.id === hi ? 'hi' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x} ${y}) scale(${z})`} onClick={() => onPick?.(e.id)}><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>)}</g>
+      </svg>
+    </div>
   )
 }
 
