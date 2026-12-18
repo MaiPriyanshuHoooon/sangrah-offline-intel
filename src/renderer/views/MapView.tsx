@@ -91,7 +91,7 @@ function Cluster({ x, y, es, z, onClick }: { x: number; y: number; es: Entry[]; 
   const r = 5 + Math.min(6, Math.sqrt(es.length) * 1.6), C = 2 * Math.PI * r
   let off = 0
   return (
-    <g className="clu" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${z})`} role="button" tabIndex={0} aria-label={`${es[0].location}: ${es.length} reports, zoom in`}
+    <g className="clu" transform={`translate(${x} ${y}) scale(${z})`} role="button" tabIndex={0} aria-label={`${es[0].location}: ${es.length} reports, zoom in`}
       onClick={(ev) => { ev.stopPropagation(); onClick() }} onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && onClick()}>
       <title>{`${es[0].location} · ${es.length} report${es.length > 1 ? 's' : ''}\n${[...by].map(([c, n]) => `${c} ${n}`).join(' · ')}`}</title>
       <circle className="clu-bg" r={r + 2.5} />
@@ -335,7 +335,7 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
             {z > CLUSTER_Z && <g className="clus">{[...groupBy(vis)].map(([id, es]) => { const at = p.at.get(id); return at && <Cluster key={id} x={at[0]} y={at[1]} es={es} z={z} onClick={() => { const w = W * CLUSTER_Z * 0.8; setVb(fit([at[0] - w / 2, at[1] - (w * H) / W / 2, w])) }} /> })}</g>}
             {z <= CLUSTER_Z && <g className="pins">{pins.map(({ e, x, y }) => {
               const hide = !vis.includes(e)
-              return <g key={e.id} className={`pin ${hide ? 'off' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${z})`} tabIndex={hide ? -1 : 0} role="button"
+              return <g key={e.id} className={`pin ${hide ? 'off' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x} ${y}) scale(${z})`} tabIndex={hide ? -1 : 0} role="button"
                 aria-label={`${e.sno}, ${e.category}, ${e.location}`} onClick={(ev) => { if (!tool && !moved.current) { ev.stopPropagation(); onSelect(e.id) } }}
                 onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && onSelect(e.id)}><title>{`${e.sno} · ${e.location}\n${e.input}`}</title><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>
             })}</g>}
