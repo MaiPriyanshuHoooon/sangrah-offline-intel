@@ -56,17 +56,40 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
   )
   const err = (id: number) => msg?.id === id && <span className="set-err" role="alert">{msg.text}</span>
 
-  // Finder-style columns: each column is the children of the item picked in the column before it.
-  const [path, setPath] = useState<number[]>([])
-  const cols: { parent?: Node; items: Node[] }[] = [{ items: tree }]
-  for (const id of path) { const n = cols[cols.length - 1].items.find((k) => k.id === id); if (!n) break; cols.push({ parent: n, items: n.kids }) }
-  const pick = (depth: number, id: number) => setPath((p) => [...p.slice(0, depth), id])
+  // Vertical tree: a row opens downward to show what sits under it; "+" adds a child right there.
+  const [open, setOpen] = useState<Set<number>>(new Set()), [adding, setAdding] = useState<number | 'root'>()
+  const flip = (id: number) => setOpen((o) => { const n = new Set(o); n.has(id) ? n.delete(id) : n.add(id); return n })
   const addUnder = async (parent: Node | undefined, v: string) => {
     if (!v.trim()) return false
     try { await window.api.addListItem('formation', { name: v.trim(), parent_id: parent?.id }); reload(); return true }
     catch (err) { setMsg({ text: String(err).includes('UNIQUE') ? 'That name is already in the list.' : 'Could not add it. Check the name.' }); return false }
   }
   const [q, setQ] = useState('')
+
+  const addRow = (parent: Node | undefined, depth: number) => (
+    <form className="ft-add" style={{ ['--d' as string]: depth }} onSubmit={async (e) => { e.preventDefault(); const i = e.currentTarget.elements[0] as HTMLInputElement; if (await addUnder(parent, i.value)) { i.value = ''; setAdding(undefined) } }}>
+      <input autoFocus placeholder={`New ${LEVEL[Math.min(depth, 4)].toLowerCase()}${parent ? ` under ${parent.name}` : ''}`} onKeyDown={(e) => e.key === 'Escape' && setAdding(undefined)} />
+      <button className="btn sm primary">Add</button><button type="button" className="btn sm ghost" onClick={() => setAdding(undefined)}>Cancel</button>
+    </form>
+  )
+  const branch = (n: Node, depth: number): React.ReactNode => {
+    const isOpen = open.has(n.id)
+    return (
+      <li key={n.id} role="treeitem" aria-expanded={n.kids.length ? isOpen : undefined}>
+        <div className="ft-row" style={{ ['--d' as string]: depth }}>
+          <button className={`ft-tog ${isOpen ? 'open' : ''}`} aria-label={isOpen ? 'Close' : 'Open'} disabled={!n.kids.length} onClick={() => flip(n.id)}><Ic n="chevron" /></button>
+          <span className={`ft-lvl l${Math.min(depth, 4)}`}>{LEVEL[Math.min(depth, 4)]}</span>
+          <span className="ft-name" onClick={() => n.kids.length && flip(n.id)}>{n.name}</span>
+          {n.kids.length > 0 && <span className="ft-n num">{count(n)} under</span>}
+          {err(n.id)}
+          {depth < 4 && <button className="btn sm ghost icon set-rm" aria-label={`Add under ${n.name}`} title={`Add ${LEVEL[depth + 1].toLowerCase()}`} onClick={() => { setAdding(n.id); setOpen((o) => new Set(o).add(n.id)) }}><Ic n="entry" /></button>}
+          {rm(n.id, n.name)}
+        </div>
+        {isOpen && <ul className="ft" role="group">{n.kids.map((k) => branch(k, depth + 1))}{adding === n.id && <li>{addRow(n, depth + 1)}</li>}</ul>}
+        {!isOpen && adding === n.id && addRow(n, depth + 1)}
+      </li>
+    )
+  }
 
   const flat: { id: number; name: string; extra?: string }[] = kind === 'location'
     ? lists.locations.map((l) => ({ id: l.id, name: l.name, extra: l.lat != null ? `${l.lat.toFixed(3)}, ${l.lon.toFixed(3)}` : '' }))
@@ -97,24 +120,14 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
         </form>}
 
         {kind === 'formation' ? (
-          <div className="card fcols" role="group" aria-label="Formation tree">{cols.slice(0, 5).map((c, d) => (
-            <section key={d} className="fcol" aria-label={LEVEL[d]}>
-              <header className="fcol-h"><span>{LEVEL[d]}</span><span className="num">{c.items.length}</span></header>
-              <ul>{c.items.map((n) => (
-                <li key={n.id} className={`ft-row ${path[d] === n.id ? 'on' : ''}`}>
-                  <button className="fcol-item" aria-pressed={path[d] === n.id} onClick={() => pick(d, n.id)}>
-                    <span className="ft-name">{n.name}</span>{n.kids.length > 0 && <span className="ft-n num">{count(n)}</span>}{d < 4 && <Ic n="chevron" />}
-                  </button>{err(n.id)}{rm(n.id, n.name)}
-                </li>
-              ))}</ul>
-              <form className="fcol-add" onSubmit={async (e) => { e.preventDefault(); const i = e.currentTarget.elements[0] as HTMLInputElement; if (await addUnder(c.parent, i.value)) i.value = '' }}>
-                <input placeholder={`+ Add ${LEVEL[d].toLowerCase()}${c.parent ? ` under ${c.parent.name}` : ''}`} aria-label={`Add ${LEVEL[d]}`} />
-              </form>
-            </section>
-          ))}{msg && msg.id == null && <span className="set-err" role="alert">{msg.text}</span>}</div>
+          <section className="card ftree">
+            <ul className="ft ft-root" role="tree">{tree.map((n) => branch(n, 0))}</ul>
+            {adding === 'root' ? addRow(undefined, 0) : <button className="btn sm ghost ft-addroot" onClick={() => setAdding('root')}><Ic n="entry" />Add command</button>}
+            {msg && msg.id == null && <span className="set-err" role="alert">{msg.text}</span>}
+          </section>
         ) : flat.length ? (
           <section className="card">{flat.length > 20 && <div className="set-find"><Ic n="search" /><input placeholder={`Find in ${flat.length} ${label.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} aria-label={`Find ${label.toLowerCase()}`} /></div>}
-            <div className="rows">{flat.filter((it) => it.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 300).map((it) => (
+            <div className="rows set-list">{flat.filter((it) => it.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 300).map((it) => (
             <div key={it.id} className="row set-row"><span className="r-loc">{it.name}</span>{it.extra && <span className="num set-extra">{it.extra}</span>}{err(it.id)}{rm(it.id, it.name)}</div>
           ))}</div></section>
         ) : <div className="card"><Empty title={`No ${label.toLowerCase()} yet`} body="Add the first one above." /></div>}
