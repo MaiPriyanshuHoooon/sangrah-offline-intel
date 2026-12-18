@@ -82,7 +82,7 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
     setBusy(false)
     if (r.ok && r.recovery) return setKey(r.recovery)
     if (r.ok) return onUnlock()
-    setErr(r.error ?? 'Could not unlock.'); if (!forgot) setPw(''); setShake((n) => n + 1)
+    setErr(r.error ?? 'Could not sign in.'); if (!forgot) setPw(''); setShake((n) => n + 1)
   }
   const tick = (k: string, ok: boolean, t: string) => (
     <li key={k} className={ok ? 'met' : ''}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" /><path pathLength={1} d="M5 8.2l2 2 4-4.4" /></svg><span>{t}</span></li>
@@ -115,7 +115,7 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
             </>}
             {caps && <p className="caps"><Ic n="alert" />Caps Lock is on</p>}
             <p className="err" id="lockErr" role="alert">{err}</p>
-            <button type="submit" className="btn primary" disabled={busy || (setup && !ready)}><Ic n="lock" />{busy ? 'Unlocking…' : forgot ? 'Reset and unlock' : setup ? 'Create and unlock' : 'Unlock'}</button>
+            <button type="submit" className="btn primary" disabled={busy || (setup && !ready)}><Ic n="lock" />{busy ? 'Signing in…' : forgot ? 'Reset and sign in' : setup ? 'Create and sign in' : 'Sign in'}</button>
             </>}
             {!state.firstRun && <button type="button" className="lnk-mode lock-forgot" onClick={() => swap(forgot ? 'unlock' : 'forgot')}>{forgot ? 'Back to sign in' : 'Forgot password?'}</button>}
           </form>)}
