@@ -64,19 +64,41 @@ function Base({ p, show }: { p: Proj; show?: Set<number> }) {
   </>
 }
 
+const CLUSTER_Z = 0.12 // zoomed out past this, places show one ring each instead of every pin
+const groupBy = (es: Entry[]) => { const m = new Map<number, Entry[]>(); for (const e of es) if (e.location_id != null) m.set(e.location_id, [...(m.get(e.location_id) ?? []), e]); return m }
+
 // Pins spiral out around their location so stacked entries stay clickable.
-function pinXY(p: Proj, es: Entry[]) {
+function pinXY(p: Proj, es: Entry[], z = 1) {
   const seen = new Map<number, number>()
   return es.flatMap((e) => {
     const c = p.at.get(e.location_id!); if (!c) return []
     const k = (seen.get(e.location_id!) ?? 0) + 1; seen.set(e.location_id!, k)
-    const r = k === 1 ? 0 : 7 + k * 2.2
+    const r = (k === 1 ? 0 : 7 + k * 2.2) * z // screen-sized fan, so pins stay at their place when zoomed
     return [{ e, x: c[0] + Math.cos(k * 2.4) * r, y: c[1] + Math.sin(k * 2.4) * r }]
   })
 }
-const heat = (p: Proj, es: Entry[]) => {
+// Heat = how many reports fall at each place: a fixed 25 km halo (never less than ~10 px), darker where more reports sit.
+export const HEAT_KM = 25
+const heat = (p: Proj, es: Entry[], z = 1) => {
   const n = new Map<number, number>(); for (const e of es) n.set(e.location_id!, (n.get(e.location_id!) ?? 0) + 1)
-  return [...n].flatMap(([id, c]) => { const at = p.at.get(id); return at ? [<circle key={id} className="heat" cx={at[0]} cy={at[1]} r={40 + c * 14} style={{ opacity: Math.min(1, 0.35 + c * 0.12) }} />] : [] })
+  const max = Math.max(1, ...n.values()), r = Math.max(HEAT_KM / p.kmU, 10 * z)
+  return [...n].flatMap(([id, c]) => { const at = p.at.get(id); return at ? [<circle key={id} className="heat" cx={at[0]} cy={at[1]} r={r * (1 + c / max)} style={{ opacity: 0.25 + 0.75 * (c / max) }} />] : [] })
+}
+
+// Overview marker: one per place, a ring split by category share, with the report count inside.
+function Cluster({ x, y, es, z, onClick }: { x: number; y: number; es: Entry[]; z: number; onClick: () => void }) {
+  const by = new Map<string, number>(); for (const e of es) by.set(e.category, (by.get(e.category) ?? 0) + 1)
+  const r = 5 + Math.min(6, Math.sqrt(es.length) * 1.6), C = 2 * Math.PI * r
+  let off = 0
+  return (
+    <g className="clu" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${z})`} role="button" tabIndex={0} aria-label={`${es[0].location}: ${es.length} reports, zoom in`}
+      onClick={(ev) => { ev.stopPropagation(); onClick() }} onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && onClick()}>
+      <title>{`${es[0].location} · ${es.length} report${es.length > 1 ? 's' : ''}\n${[...by].map(([c, n]) => `${c} ${n}`).join(' · ')}`}</title>
+      <circle className="clu-bg" r={r + 2.5} />
+      {[...by].map(([c, n]) => { const len = (n / es.length) * C, el = <circle key={c} className="clu-seg" data-cat={catKey(c)} r={r} strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-off} transform="rotate(-90)" />; off += len; return el })}
+      {es.length > 1 && <text className="clu-n" dy=".35em">{es.length}</text>}
+    </g>
+  )
 }
 
 // Small read-only map on real tiles, centred on one location when given; `hi` lifts one entry's pin.
@@ -104,7 +126,7 @@ export function MiniMap({ locs, entries, focus, hi, onPick }: { locs: Loc[]; ent
       {pack && <Basemap pack={pack} p={p} vb={box} onReady={() => setTiles(true)} />}
       <svg ref={ref} className="map mini minimap" role="img" aria-label="Map extract" style={{ ['--z' as string]: z }}>
         <Base p={p} show={new Set(entries.map((e) => e.location_id!))} /><g className="heats">{heat(p, entries)}</g>
-        <g className="pins">{pinXY(p, entries).map(({ e, x, y }) => <g key={e.id} className={`pin ${e.id === hi ? 'hi' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x} ${y}) scale(${z})`} onClick={() => onPick?.(e.id)}><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>)}</g>
+        <g className="pins">{pinXY(p, entries, z).map(({ e, x, y }) => <g key={e.id} className={`pin ${e.id === hi ? 'hi' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x} ${y}) scale(${z})`} onClick={() => onPick?.(e.id)}><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>)}</g>
       </svg>
     </div>
   )
@@ -248,7 +270,7 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
   if (!all || !p) return all && !p ? <div className="view-inner"><div className="card"><Empty title="No mapped locations" body="Add latitude and longitude to locations in Settings to see them here." /></div></div> : <Skeleton rows={6} />
   const upTo = days[day] ?? '9999'
   const vis = all.filter((e) => e.date <= upTo && !off.has(catKey(e.category)))
-  const pins = pinXY(p, all)
+  const pins = pinXY(p, all, z)
 
   const pt = (ev: React.MouseEvent) => toSvg(ev.clientX, ev.clientY)
   const click = (ev: React.MouseEvent) => {
@@ -281,7 +303,7 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
 
   return (
     <div className="view-inner map-view">
-      <header className="vh"><div><h1>Map</h1><p className="sub">Pins coloured by category. Heat shows where reports cluster.</p></div></header>
+      <header className="vh"><div><h1>Map</h1><p className="sub">Each ring is one place: colours split by category, number = reports. Zoom in for single reports. Heat: a {HEAT_KM} km halo per place, darker = more reports.</p></div></header>
       <section className="card map-wrap">
         <div className="map-tools">
           <MapSearch locs={lists.locations} onGo={goTo} />
@@ -307,13 +329,14 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
           <svg ref={svg} className={`map mode-${mode} ${tool ? 'tooling' : ''} ${z < 1 ? 'zoomed' : ''}`} viewBox={vb.join(' ')} style={{ ['--z' as string]: z }} role="img" aria-label="Map of entry locations. Pinch to zoom, drag to pan."
             onClick={click} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <Base p={p} show={new Set(vis.map((e) => e.location_id!))} />
-            <g className="heats">{heat(p, vis)}</g>
-            <g className="pins">{pins.map(({ e, x, y }) => {
+            <g className="heats">{heat(p, vis, z)}</g>
+            {z > CLUSTER_Z && <g className="clus">{[...groupBy(vis)].map(([id, es]) => { const at = p.at.get(id); return at && <Cluster key={id} x={at[0]} y={at[1]} es={es} z={z} onClick={() => { const w = W * CLUSTER_Z * 0.8; setVb(fit([at[0] - w / 2, at[1] - (w * H) / W / 2, w])) }} /> })}</g>}
+            {z <= CLUSTER_Z && <g className="pins">{pins.map(({ e, x, y }) => {
               const hide = !vis.includes(e)
               return <g key={e.id} className={`pin ${hide ? 'off' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${z})`} tabIndex={hide ? -1 : 0} role="button"
                 aria-label={`${e.sno}, ${e.category}, ${e.location}`} onClick={(ev) => { if (!tool && !moved.current) { ev.stopPropagation(); onSelect(e.id) } }}
-                onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && onSelect(e.id)}><title>{`${e.sno} · ${e.location}\n${e.input}`}</title><circle className="pin-ring" r={8} /><circle className="pin-dot" r={4.5} /></g>
-            })}</g>
+                onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && onSelect(e.id)}><title>{`${e.sno} · ${e.location}\n${e.input}`}</title><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>
+            })}</g>}
             {found && (() => { const [x, y] = p.xy(found.lat, found.lon); return <g className="found" transform={`translate(${x} ${y}) scale(${z})`}><circle r={14} /><path d="M-22 0h12M10 0h12M0 -22v12M0 10v12" /><text x={18} y={-16}>{found.name}</text></g> })()}
             <g className="tool">{shape}{pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4 * z} />)}</g>
           </svg>

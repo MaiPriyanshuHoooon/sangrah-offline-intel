@@ -1004,3 +1004,11 @@ svg.map .heats{opacity:min(1,calc(var(--z,1) * 6));transition:opacity .3s}
 .rs-pop-b{position:absolute;top:calc(100% + 6px);left:0;z-index:30;width:280px;padding:10px;background:var(--card-solid);border:1px solid var(--line);border-radius:var(--r-in);box-shadow:var(--shadow-pop)}
 .rs-pop-b textarea{width:100%}
 .rep-page .a4-frame{pointer-events:none} /* wheel scrolls the pane, not the page doc */
+/* map overview: one ring per place */
+svg.map .clu{cursor:pointer}
+svg.map .clu-bg{fill:var(--map-bg);stroke:color-mix(in oklch,var(--ink) 25%,transparent);stroke-width:1}
+svg.map .clu-seg{fill:none;stroke:var(--c);stroke-width:3.5}
+svg.map .clu-n{font:700 8.5px var(--font-mono);fill:var(--ink);text-anchor:middle;pointer-events:none}
+svg.map .clu:hover .clu-bg,svg.map .clu:focus-visible .clu-bg{stroke:var(--accent);stroke-width:2}
+svg.map .clu:focus{outline:none}
+svg.map.mode-heat .clu{opacity:.35}
