@@ -111,3 +111,5 @@ export default function Register({ lists, onOpen, onNew }: { lists: Lists; onOpe
 ## Update: filter row and order
 - Filters are one row of compact Select buttons (Location, Formation tree, Arms, Priority, From–to); the top bar is the only text search. Appointment filter removed from the UI (the search box matches appointment names).
 - Order: Newest first (default) sorts groups by their newest entry, so a new entry and a new place show on top; Most entries = old behaviour.
+- Filter card: row 1 = Arms, Priority, Clear | From–to, Newest first/Most entries; row 2 = category chips | Group by. Location/Formation filters removed: Group by + chips cover them.
+- Rows: ⋯ menu (RowMenu in ui.tsx, portalled) with Edit / Delete (+Undo). Category and status in fixed-width columns.
