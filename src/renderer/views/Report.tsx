@@ -140,7 +140,7 @@ export default function Report({ lists, scope: start, ids, onClearIds }: { lists
         <div className="rep-page" ref={pane}>
           {/* Report HTML comes from main; no scripts may run in it */}
           {html ? <div style={{ width: 794 * k, height: ph * k }}>
-            <iframe ref={frame} className="a4-frame" title="A4 report preview" sandbox="allow-same-origin" srcDoc={html} onLoad={() => { measure(); const d = frame.current?.contentDocument; if (d) new ResizeObserver(measure).observe(d.body) /* images decode after load */ }}
+            <iframe ref={frame} className="a4-frame" title="A4 report preview" sandbox="allow-same-origin" srcDoc={html} onLoad={() => { measure(); const d = frame.current?.contentDocument; if (d) new ResizeObserver(() => requestAnimationFrame(measure)).observe(d.body) /* images decode after load */ }}
               style={{ width: 794, height: ph, transform: `scale(${k})`, transformOrigin: '0 0' }} />
           </div> : <div className="sk" style={{ width: 794 * k, aspectRatio: '1/1.414' }} />}
         </div>
