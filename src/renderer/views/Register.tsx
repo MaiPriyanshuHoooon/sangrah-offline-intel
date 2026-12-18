@@ -3,6 +3,7 @@ import type { Entry, Filter, Lists } from '../../preload'
 import { CatChip, Empty, Ic, LinkBadge, Seg, Select, Skeleton, catKey, fmtDate, formationPaths, HoldButton, toast } from '../ui'
 
 type Group = 'location' | 'formation' | 'appointments' | 'none'
+const GROUP_NOUN = { location: 'location', formation: 'formation', appointments: 'appointment', none: '' }
 
 export default function Register({ lists, text: topText = '', focus, onOpen, onSelect, onNew, onReport }: { lists: Lists; text?: string; focus?: { id: number; n: number }; onOpen: (id: number) => void; onSelect?: (id: number) => void; onNew: () => void; onReport?: (ids: number[]) => void }) {
   const [f, setF] = useState<Filter>({})
@@ -99,11 +100,19 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
       </section>
 
       <div className="res-bar">
-        <span className="meta"><span className="num">{rows?.length ?? 0}</span> {active || text ? 'matching ' : ''}{rows?.length === 1 ? 'entry' : 'entries'}</span>
+        <span className="meta"><span className="num">{rows?.length ?? 0}</span> {active || text ? 'matching ' : ''}{rows?.length === 1 ? 'entry' : 'entries'}{group !== 'none' && !!rows?.length && <> in <span className="num">{groups.length}</span> {GROUP_NOUN[group]}{groups.length === 1 ? '' : 's'}</>}</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span className="meta">Group by</span>
           <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} />
         </div>
       </div>
+
+      {group !== 'none' && groups.length > 1 && (
+        // Index of the groups below: see every place at a glance, click to jump, or filter to it
+        <nav className="grp-index" aria-label={`Jump to ${GROUP_NOUN[group]}`}>{groups.map(([k, es]) => (
+          <button key={k} className="gi" onClick={() => document.getElementById(`grp-${k}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+            <span>{k}</span><span className="num">{es.length}</span></button>
+        ))}</nav>
+      )}
 
       {!rows ? <Skeleton rows={6} />
         : !rows.length ? (
@@ -112,7 +121,7 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
             : <Empty title="Record your first input" body="Entries you save show up here, newest first."><button className="btn primary sm" onClick={onNew}><Ic n="entry" />New entry</button></Empty>}</div>
         ) : (
           <div className="stagger">{groups.map(([k, es]) => (
-            <section key={k} className="card grp">
+            <section key={k} id={`grp-${k}`} className="card grp">
               <header className="grp-h"><GroupCheck ids={es.map((r) => r.id)} picked={picked} flip={flip} label={k} /><span className="ent-name">{k}</span><span className="card-meta"><span className="num">{es.length}</span> entries</span></header>
               <div className="rows">{es.map((r) => (
                 <div key={r.id} data-id={r.id} className={`row ${cur === r.id ? 'cur' : ''} ${flash === r.id ? 'flash' : ''} ${picked.has(r.id) ? 'selected' : ''}`} tabIndex={0}
