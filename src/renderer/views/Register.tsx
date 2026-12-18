@@ -100,25 +100,21 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
         </div>
       </section>
 
-      <div className="res-bar">
-        <span className="meta"><span className="num">{rows?.length ?? 0}</span> {active || text ? 'matching ' : ''}{rows?.length === 1 ? 'entry' : 'entries'}{group !== 'none' && !!rows?.length && <> in <span className="num">{groups.length}</span> {GROUP_NOUN[group]}{groups.length === 1 ? '' : 's'}</>}</span>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span className="meta">Group by</span>
+      {/* One results card: count, how results are grouped, and the group chips (click to show only those, several at once) */}
+      <section className="card grp-index" aria-label="Results">
+        <header>
+          <span className="meta"><span className="num">{rows?.length ?? 0}</span> {active || text ? 'matching ' : ''}{rows?.length === 1 ? 'entry' : 'entries'}{group !== 'none' && !!rows?.length && <> in <span className="num">{groups.length}</span> {GROUP_NOUN[group]}{groups.length === 1 ? '' : 's'}</>}</span>
+          <span className="spacer" />
+          {group !== 'none' && groups.length > 1 && <span className="meta">{only.size ? `Showing ${only.size} of ${groups.length}` : 'Click a chip to show only those'}</span>}
+          {!!only.size && <button className="btn sm ghost" onClick={() => setOnly(new Set())}>Show all</button>}
+          <span className="meta">Group by</span>
           <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} />
-        </div>
-      </div>
-
-      {group !== 'none' && groups.length > 1 && (
-        // One chip per group: click to show only it, click again to undo; several can be on at once
-        <section className="card grp-index" aria-label={`Filter by ${GROUP_NOUN[group]}`}>
-          <header><span className="gi-h">{GROUP_NOUN[group]}s <span className="num">{groups.length}</span></span>
-            <span className="meta">{only.size ? `Showing ${only.size} of ${groups.length}` : 'Click to show only those'}</span>
-            {!!only.size && <button className="btn sm ghost" onClick={() => setOnly(new Set())}>Show all</button>}</header>
-          <div className="gi-list">{groups.map(([k, es]) => (
-            <button key={k} className="gi" aria-pressed={only.has(k)} onClick={() => setOnly((o) => { const n = new Set(o); n.has(k) ? n.delete(k) : n.add(k); return n })}>
-              <span>{k}</span><span className="num">{es.length}</span></button>
-          ))}</div>
-        </section>
-      )}
+        </header>
+        {group !== 'none' && groups.length > 1 && <div className="gi-list">{groups.map(([k, es]) => (
+          <button key={k} className="gi" aria-pressed={only.has(k)} onClick={() => setOnly((o) => { const n = new Set(o); n.has(k) ? n.delete(k) : n.add(k); return n })}>
+            <span>{k}</span><span className="num">{es.length}</span></button>
+        ))}</div>}
+      </section>
 
       {!rows ? <Skeleton rows={6} />
         : !rows.length ? (
