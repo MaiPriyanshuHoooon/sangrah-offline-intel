@@ -7,3 +7,4 @@ release/
 maps/*.pmtiles
 .DS_Store
 .claude/settings.local.json
+maps/places.json

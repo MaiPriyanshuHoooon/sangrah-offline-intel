@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Entry, Lists } from '../../preload'
-import { Empty, Ic, Seg, Skeleton, catKey, fmtDate } from '../ui'
+import { Empty, Ic, Seg, Skeleton, catKey, fmtDate, toast } from '../ui'
+import { mgrs } from '../../shared/mgrs'
 import Basemap from './Basemap'
 import { today } from '../../shared/validate'
 
@@ -19,7 +20,7 @@ export function project(locs: Loc[]) {
   const s = Math.min((W - 2 * PAD) / Math.max(x1 - x0, 0.01), (H - 2 * PAD) / Math.max(y1 - y0, 0.01))
   const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2
   const at = new Map(pts.map((l) => [l.id, [ox + (l.lon - x0) * s, H - oy - (mercY(l.lat) - y0) * s] as [number, number]]))
-  return { at, pts, kmU: (111.32 * k) / s, lonOf: (x: number) => (x - ox) / s + x0, latOf: (y: number) => latOfY((H - oy - y) / s + y0) }
+  return { at, pts, kmU: (111.32 * k) / s, xy: (lat: number, lon: number): [number, number] => [ox + (lon - x0) * s, H - oy - (mercY(lat) - y0) * s], lonOf: (x: number) => (x - ox) / s + x0, latOf: (y: number) => latOfY((H - oy - y) / s + y0) }
 }
 export const useProjection = (locs: Loc[]) => useMemo(() => project(locs), [locs])
 type Proj = NonNullable<ReturnType<typeof project>>
@@ -140,7 +141,52 @@ const inside = ([x, y]: [number, number], P: [number, number][]) => {
   return c
 }
 
-export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (id: number) => void }) {
+// Offline place index (name, lat, lon, kind letter) built from the map pack by scripts/places.mjs; loaded on first search.
+type Place = [string, number, number, string]
+let placesP: Promise<Place[]> | undefined
+const loadPlaces = () => (placesP ??= fetch('map://pack/places.json').then((r) => (r.ok ? r.json() : [])).catch(() => []))
+const KIND: Record<string, string> = { c: 'city', t: 'town', s: 'suburb', n: 'area', v: 'village', h: 'hamlet' }
+type Hit = { name: string; lat: number; lon: number; sub: string; id?: number }
+
+// Search box: master-list locations first, then any town or village on the map, or typed "lat, long".
+function MapSearch({ locs, onGo }: { locs: Loc[]; onGo: (h: Hit) => void }) {
+  const [q, setQ] = useState(''), [places, setPlaces] = useState<Place[]>(), [hi, setHi] = useState(0), [open, setOpen] = useState(false)
+  const hits = useMemo<Hit[]>(() => {
+    const t = q.trim().toLowerCase(); if (!t) return []
+    const ll = /^(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)$/.exec(t)
+    if (ll && Math.abs(+ll[1]) <= 90 && Math.abs(+ll[2]) <= 180) return [{ name: `${(+ll[1]).toFixed(4)}, ${(+ll[2]).toFixed(4)}`, lat: +ll[1], lon: +ll[2], sub: 'Go to coordinates' }]
+    const score = (n: string) => (n.toLowerCase().startsWith(t) ? 0 : n.toLowerCase().includes(t) ? 1 : 2)
+    const mine = locs.filter((l) => l.lat != null && score(l.name) < 2).sort((a, b) => score(a.name) - score(b.name)).slice(0, 5)
+      .map((l) => ({ name: l.name, lat: l.lat, lon: l.lon, sub: 'My locations', id: l.id }))
+    const have = new Set(mine.map((m) => m.name.toLowerCase()))
+    const rank = 'ctsnvh'
+    const more = (places ?? []).filter((p) => score(p[0]) < 2 && !have.has(p[0].toLowerCase()))
+      .sort((a, b) => score(a[0]) - score(b[0]) || rank.indexOf(a[3]) - rank.indexOf(b[3])).slice(0, 8 - mine.length)
+      .map((p) => ({ name: p[0], lat: p[1], lon: p[2], sub: `${KIND[p[3]] ?? 'place'} · ${p[1].toFixed(2)}, ${p[2].toFixed(2)}` }))
+    return [...mine, ...more]
+  }, [q, places, locs])
+  useEffect(() => setHi(0), [hits])
+  const go = (h: Hit) => { onGo(h); setOpen(false); setQ(h.name) }
+  return (
+    <div className="msearch" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+      <Ic n="search" />
+      <input value={q} placeholder="Find a place or type lat, long" aria-label="Find a place on the map" role="combobox" aria-expanded={open && !!hits.length}
+        onFocus={() => { setOpen(true); loadPlaces().then(setPlaces) }} onChange={(e) => { setQ(e.target.value); setOpen(true) }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown') { e.preventDefault(); setHi((i) => Math.min(hits.length - 1, i + 1)) }
+          if (e.key === 'ArrowUp') { e.preventDefault(); setHi((i) => Math.max(0, i - 1)) }
+          if (e.key === 'Enter' && hits[hi]) go(hits[hi])
+          if (e.key === 'Escape') setOpen(false)
+        }} />
+      {open && !!hits.length && <ul className="msearch-list" role="listbox">{hits.map((h, i) => (
+        <li key={`${h.name}${h.lat}`} role="option" aria-selected={i === hi}><button tabIndex={-1} onMouseEnter={() => setHi(i)} onClick={() => go(h)}><b>{h.name}</b><span>{h.sub}</span></button></li>
+      ))}</ul>}
+      {open && q.trim() && !hits.length && <ul className="msearch-list"><li className="none">{places ? 'No place by that name.' : 'Loading places…'}</li></ul>}
+    </div>
+  )
+}
+
+export default function MapView({ lists, onSelect, reload }: { lists: Lists; onSelect: (id: number) => void; reload: () => void }) {
   const [all, setAll] = useState<Entry[]>()
   const [mode, setMode] = useState<'both' | 'pins' | 'heat'>('both')
   const [off, setOff] = useState<Set<string>>(new Set())
@@ -153,12 +199,14 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
   const p = useProjection(lists.locations)
   // Zoom and pan move the view box; z keeps pins and labels the same size on screen.
   const [vb, setVb] = useState<[number, number, number, number]>([0, 0, W, H])
+  const [found, setFound] = useState<Hit>()
   const [pack, setPack] = useState<string | null>(null), [tiles, setTiles] = useState(false), [mz, setMz] = useState<number>()
   useEffect(() => { window.api.mapPack().then(setPack) }, [])
   const z = vb[2] / W, zoomed = z < 1
   // with tiles the view can go ~12 levels past the overview (street level); the plain SVG stops at 12×
   const fit = ([x, y, w]: number[]): [number, number, number, number] => { w = Math.min(W, Math.max(tiles ? W / 4096 : W / 12, w)); const h = (w * H) / W; return [Math.min(W - w, Math.max(0, x)), Math.min(H - h, Math.max(0, y)), w, h] }
   const zoomAt = (f: number, cx: number, cy: number) => setVb((v) => fit([cx - (cx - v[0]) * f, cy - (cy - v[1]) * f, v[2] * f]))
+  const goTo = (h: Hit) => { if (!p) return; const [x, y] = p.xy(h.lat, h.lon), w = W / 48; setFound(h); setVb(fit([x - w / 2, y - (w * H) / W / 2, w])) }
   const toSvg = (cx: number, cy: number): [number, number] => { const s = svg.current!, q = s.createSVGPoint(); q.x = cx; q.y = cy; const r = q.matrixTransform(s.getScreenCTM()!.inverse()); return [r.x, r.y] }
   useEffect(() => {
     const s = svg.current; if (!s) return
@@ -214,7 +262,7 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
   }
   const pick = (t: 'measure' | 'draw' | null) => { setTool(tool === t ? null : t); setPts([]); setClosed(false) }
 
-  let hint = 'Click a pin to see the entry.', shape = null
+  let hint: React.ReactNode = found ? <>{found.name} · <span className="num">{mgrs(found.lat, found.lon)}</span>{found.id == null && <button className="lnk" onClick={async () => { await window.api.addListItem('location', { name: found.name, lat: found.lat, lon: found.lon }).then(reload, () => toast('That name is already in your locations.')); setFound({ ...found, id: -1 }) }}>Add to my locations</button>}<button className="lnk" onClick={() => setFound(undefined)}>Clear</button></> : 'Click a pin to see the entry.', shape = null
   if (tool === 'measure') {
     hint = 'Click two points to measure.'
     if (pts.length === 2) {
@@ -236,6 +284,7 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
       <header className="vh"><div><h1>Map</h1><p className="sub">Pins coloured by category. Heat shows where reports cluster.</p></div></header>
       <section className="card map-wrap">
         <div className="map-tools">
+          <MapSearch locs={lists.locations} onGo={goTo} />
           <Seg sm value={mode} onChange={setMode} items={[['both', 'Pins + heat'], ['pins', 'Pins'], ['heat', 'Heat']]} />
           <button className={`btn sm ${tool === 'measure' ? 'primary' : ''}`} aria-pressed={tool === 'measure'} onClick={() => pick('measure')}><Ic n="ruler" />Measure</button>
           <button className={`btn sm ${tool === 'draw' ? 'primary' : ''}`} aria-pressed={tool === 'draw'} onClick={() => pick('draw')}><Ic n="poly" />Draw area</button>
@@ -265,6 +314,7 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
                 aria-label={`${e.sno}, ${e.category}, ${e.location}`} onClick={(ev) => { if (!tool && !moved.current) { ev.stopPropagation(); onSelect(e.id) } }}
                 onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && onSelect(e.id)}><title>{`${e.sno} · ${e.location}\n${e.input}`}</title><circle className="pin-ring" r={8} /><circle className="pin-dot" r={4.5} /></g>
             })}</g>
+            {found && (() => { const [x, y] = p.xy(found.lat, found.lon); return <g className="found" transform={`translate(${x} ${y}) scale(${z})`}><circle r={14} /><path d="M-22 0h12M10 0h12M0 -22v12M0 10v12" /><text x={18} y={-16}>{found.name}</text></g> })()}
             <g className="tool">{shape}{pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4 * z} />)}</g>
           </svg>
         </div>

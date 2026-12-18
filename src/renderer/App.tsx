@@ -229,7 +229,7 @@ function Shell() {
         : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={select} onPick={(id) => (sel === id && insp ? show(id) : select(id))} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} />
         : view === 'audit' ? <Audit onShow={show} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
-            : view === 'map' ? <MapView lists={lists} onSelect={select} />
+            : view === 'map' ? <MapView lists={lists} onSelect={select} reload={reload} />
               : view === 'profile' ? <Profile lists={lists} start={prof} onSelect={select} onOpen={open} onNew={() => go('entry')} onReport={(kind, id, name) => { setScope({ kind, id, name }); setPicks(undefined); go('report') }} />
                 : <Report lists={lists} scope={scope} ids={picks} onClearIds={() => setPicks(undefined)} />
 
