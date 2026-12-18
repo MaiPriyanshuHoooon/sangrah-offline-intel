@@ -10,3 +10,4 @@ Goal: Runnable, secure shell
 | P0-04 | Idle auto-lock | FR-01 | ✅ | f1c7e7e | [P0-04-idle-lock.md](../dev-notes/P0-04-idle-lock.md) |
 | P0-05 | Append-only audit log | FR-02 | ✅ | 05303b0 | [P0-05-audit-log.md](../dev-notes/P0-05-audit-log.md) |
 | P0-06 | App shell: sidebar nav, theme tokens, light/dark toggle | FR-24 | ✅ | a8cc0cb | [P0-06-theme-shell.md](../dev-notes/P0-06-theme-shell.md) |
+| P0-07 | Radar lock screen | FR-24 | ✅ | c5a1dce | [P0-07-radar-lock.md](../dev-notes/P0-07-radar-lock.md) |

@@ -9,3 +9,4 @@ Goal: Record inputs
 | P1-03 | Optional fields | FR-05 | ✅ | e2f368d | [P1-03-optional-fields.md](../dev-notes/P1-03-optional-fields.md) |
 | P1-04 | Encrypted attachments | FR-06 | ✅ | ca8c70e | [P1-04-encrypted-attachments.md](../dev-notes/P1-04-encrypted-attachments.md) |
 | P1-05 | Edit / delete with hold-to-confirm | FR-08 | ✅ | 05dacaa | [P1-05-edit-delete.md](../dev-notes/P1-05-edit-delete.md) |
+| P1-06 | Settings: formation tree, list scroll, cities, change password, demo data | FR-03 | ✅ | 191434d | [P1-06-settings-v2.md](../dev-notes/P1-06-settings-v2.md) |

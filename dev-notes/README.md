@@ -17,3 +17,8 @@
 | P7-05 | Option 6 UI in the real app | `src/renderer/*`, `src/main/entries.ts`, `src/shared/validate.ts` | [P7-05-option6-ui.md](P7-05-option6-ui.md) |
 | P4-01 | Tile basemap from a .pmtiles pack over map:// (Range reads) | `src/main/mappack.ts`, `src/renderer/views/Basemap.tsx` | [P4-01-map-pack.md](P4-01-map-pack.md) |
 | P4-02 | Offline SVG map: pins, heat, measure, draw area, time slider | `src/renderer/views/MapView.tsx` | [P4-02-svg-map.md](P4-02-svg-map.md) |
+| P0-07 | Radar lock screen | `src/renderer/views/LockRadar.tsx` | [P0-07-radar-lock.md](P0-07-radar-lock.md) |
+| P1-06 | Formation tree, list scroll, change password, demo data | `Settings.tsx`, `auth.ts`, `demo.ts` | [P1-06-settings-v2.md](P1-06-settings-v2.md) |
+| P4-06 | Map search over places index + lat/long | `MapView.tsx`, `scripts/places.mjs` | [P4-06-map-search.md](P4-06-map-search.md) |
+| P6-04 | SPOTREP/INTREP, grading, MGRS | `reports.ts`, `mgrs.ts` | [P6-04-signal-formats.md](P6-04-signal-formats.md) |
+| P6-05 | Live outline report builder | `Report.tsx` | [P6-05-live-builder.md](P6-05-live-builder.md) |

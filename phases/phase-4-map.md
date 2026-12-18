@@ -9,3 +9,4 @@ Goal: Offline map
 | P4-03 | Pick location by clicking the map | FR-07 | ✅ | 6956da7 | [P4-02-svg-map.md](../dev-notes/P4-02-svg-map.md) |
 | P4-04 | Draw area → entries inside | FR-15 | ✅ | e51217a | [P4-02-svg-map.md](../dev-notes/P4-02-svg-map.md) |
 | P4-05 | Time slider | FR-16 | ✅ | e51217a | [P4-02-svg-map.md](../dev-notes/P4-02-svg-map.md) |
+| P4-06 | Map search: places, my locations, lat/long | FR-14 | ✅ | 7af0a9b | [P4-06-map-search.md](../dev-notes/P4-06-map-search.md) |
