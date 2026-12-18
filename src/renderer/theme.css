@@ -345,7 +345,7 @@ svg.map .pin .pin-ring{fill:var(--map-bg);stroke:var(--c);stroke-width:2}
 svg.map .pin .pin-dot{fill:var(--c)}
 svg.map .pin:hover .pin-ring,svg.map .pin:focus-visible .pin-ring{stroke-width:3}
 svg.map .pin:focus{outline:none}
-svg.map .pin.off{opacity:0;pointer-events:none}
+svg.map .pin.off{opacity:0!important;pointer-events:none}
 svg.map .heat{fill:url(#heatG);pointer-events:none;transition:opacity .4s}
 svg.map.mode-pins .heat{opacity:0!important}
 svg.map.mode-heat .pin{opacity:.25}

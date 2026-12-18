@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Entry, Lists } from '../../preload'
 import { Empty, Ic, Seg, Skeleton, catKey, fmtDate } from '../ui'
 import Basemap from './Basemap'
+import { today } from '../../shared/validate'
 
 const W = 1000, H = 600, PAD = 70
 type Loc = Lists['locations'][number]
@@ -46,7 +47,8 @@ export function mapImage(locs: Loc[], entries: Entry[]) {
 const nice = (p: Proj, min: number) => [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((k) => k / p.kmU >= min) ?? 1000
 
 // Grid, scale bar, north arrow, place names.
-function Base({ p }: { p: Proj }) {
+// Only places with a visible entry get a label; the tiles name everything else.
+function Base({ p, show }: { p: Proj; show?: Set<number> }) {
   const gk = nice(p, 130), step = gk / p.kmU, bk = nice(p, 50), bar = bk / p.kmU
   const lines = []
   for (let x = step; x < W - 60; x += step) lines.push(<g key={'x' + x}><line x1={x} y1={0} x2={x} y2={H} /><text x={x + 4} y={14}>{p.lonOf(x).toFixed(2)}°E</text></g>)
@@ -57,7 +59,7 @@ function Base({ p }: { p: Proj }) {
     <g className="grid">{lines}</g>
     <g className="north" transform={`translate(${W - 40} 40)`}><path d="M0 -16 L6 6 L0 2 L-6 6 Z" /><text x={-4} y={22}>N</text></g>
     <g className="scale" transform={`translate(24 ${H - 32})`}><rect width={bar} height={5} /><rect className="w" x={bar} width={bar} height={5} /><text y={-6}>0</text><text x={bar - 8} y={-6}>{bk}</text><text x={bar * 2 - 8} y={-6}>{bk * 2} km</text></g>
-    <g className="lbls">{p.pts.map((l) => { const [x, y] = p.at.get(l.id)!; return <text key={l.id} className="lbl" x={x + 12} y={y - 12}>{l.name}</text> })}</g>
+    <g className="lbls">{p.pts.filter((l) => !show || show.has(l.id)).map((l) => { const [x, y] = p.at.get(l.id)!; return <text key={l.id} className="lbl" x={x + 12} y={y - 12}>{l.name}</text> })}</g>
   </>
 }
 
@@ -95,7 +97,7 @@ export function MiniMap({ locs, entries, focus, onPick }: { locs: Loc[]; entries
   if (!p) return null
   return (
     <svg ref={ref} className="map mini minimap" role="img" aria-label="Map extract">
-      <Base p={p} /><g className="heats">{heat(p, entries)}</g>
+      <Base p={p} show={new Set(entries.map((e) => e.location_id!))} /><g className="heats">{heat(p, entries)}</g>
       <g className="pins">{pinXY(p, entries).map(({ e, x, y }) => <g key={e.id} className="pin" data-cat={catKey(e.category)} transform={`translate(${x} ${y})`} onClick={() => onPick?.(e.id)}><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>)}</g>
     </svg>
   )
@@ -175,12 +177,17 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
   const up = () => { moved.current = !!drag.current?.moved; drag.current = null }
 
   useEffect(() => { window.api.search({}).then(setAll) }, [])
-  const days = useMemo(() => [...new Set((all ?? []).map((e) => e.date))].sort(), [all])
+  // Every calendar day from the first entry to today, so the slider ends on today, not on the last entry.
+  const days = useMemo(() => {
+    const first = (all ?? []).reduce((m, e) => (e.date < m ? e.date : m), today()), out: string[] = []
+    for (let d = new Date(first + 'T00:00:00Z'); out.length < 3660; d.setUTCDate(d.getUTCDate() + 1)) { const s = d.toISOString().slice(0, 10); out.push(s); if (s >= today()) break }
+    return out
+  }, [all])
   useEffect(() => setDay(days.length - 1), [days])
   // Play steps the slider one reporting day at a time.
   useEffect(() => {
     if (!playing) return
-    const t = setInterval(() => setDay((d) => { if (d >= days.length - 1) { setPlaying(false); return d } return d + 1 }), matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 450)
+    const t = setInterval(() => setDay((d) => { if (d >= days.length - 1) { setPlaying(false); return d } return Math.min(days.length - 1, d + Math.ceil(days.length / 60)) }) /* a full play takes ~60 steps */, matchMedia('(prefers-reduced-motion: reduce)').matches ? 900 : 450)
     return () => clearInterval(t)
   }, [playing, days])
 
@@ -244,7 +251,7 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
           {pack && <Basemap pack={pack} p={p} vb={vb} onReady={() => setTiles(true)} onZoom={setMz} />}
           <svg ref={svg} className={`map mode-${mode} ${tool ? 'tooling' : ''} ${z < 1 ? 'zoomed' : ''}`} viewBox={vb.join(' ')} style={{ ['--z' as string]: z }} role="img" aria-label="Map of entry locations. Pinch to zoom, drag to pan."
             onClick={click} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-            <Base p={p} />
+            <Base p={p} show={new Set(vis.map((e) => e.location_id!))} />
             <g className="heats">{heat(p, vis)}</g>
             <g className="pins">{pins.map(({ e, x, y }) => {
               const hide = !vis.includes(e)
@@ -259,7 +266,7 @@ export default function MapView({ lists, onSelect }: { lists: Lists; onSelect: (
       <section className="card map-time" aria-label="Time slider">
           <button className="btn sm icon" aria-label={playing ? 'Pause time slider' : 'Play time slider'} onClick={() => { if (!playing && day >= days.length - 1) setDay(0); setPlaying(!playing) }}><Ic n={playing ? 'pause' : 'play'} /></button>
           <input type="range" min={0} max={Math.max(0, days.length - 1)} value={day} onChange={(e) => { setPlaying(false); setDay(+e.target.value) }} aria-label="Show entries up to date" />
-          <span className="num">{days.length ? `Up to ${fmtDate(upTo).slice(0, 6)}` : 'No entries'}</span>
+          <span className="num">{all.length ? `Up to ${fmtDate(upTo)} · ${vis.length} of ${all.length}` : 'No entries'}</span>
       </section>
     </div>
   )
