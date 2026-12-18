@@ -129,7 +129,8 @@ export function filterSql(f: Filter) {
   const w: string[] = [], a: unknown[] = []
   const add = (sql: string, ...v: unknown[]) => { w.push(sql); a.push(...v) }
   const q = f.text ? ftsQuery(f.text) : undefined
-  if (q) add('e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?)', q)
+  // Typed text matches the words, the S No (prefix) or the place name (prefix).
+  if (q) add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR e.sno LIKE ? OR e.location_id IN (SELECT id FROM location WHERE name LIKE ?))`, q, `${f.text!.trim()}%`, `${f.text!.trim()}%`)
   if (f.from) add('e.date >= ?', f.from)
   if (f.to) add('e.date <= ?', f.to)
   for (const k of ['location_id', 'arm_id', 'category_id', 'priority'] as const) if (f[k]) add(`e.${k} = ?`, f[k])
@@ -144,8 +145,9 @@ export function searchEntries(db: DB, f: Filter = {}) {
   const { sql, args, q } = filterSql(f)
   if (!q) return db.prepare(`${SELECT}${sql} ORDER BY e.date DESC, e.id DESC LIMIT 500`).all(...args)
   // Rank in one FTS pass (joined), not one FTS query per row.
-  const ranked = SELECT.replace('FROM entry e', 'FROM entry e JOIN (SELECT rowid fid, rank frank FROM entry_fts WHERE entry_fts MATCH ?) f ON f.fid = e.id')
-  return db.prepare(`${ranked}${sql} ORDER BY f.frank, e.id DESC LIMIT 500`).all(q, ...args)
+  // LEFT JOIN keeps S No / place hits; their null rank sorts them first.
+  const ranked = SELECT.replace('FROM entry e', 'FROM entry e LEFT JOIN (SELECT rowid fid, rank frank FROM entry_fts WHERE entry_fts MATCH ?) f ON f.fid = e.id')
+  return db.prepare(`${ranked}${sql} ORDER BY f.frank, e.date DESC, e.id DESC LIMIT 500`).all(q, ...args)
 }
 
 const trigrams = (s: string) => {
