@@ -1025,3 +1025,6 @@ svg.map.focusing .heats{opacity:.25}
 .grp-index .gi .num{color:var(--ink-3);font-size:11px}
 .grp-index .gi:hover{border-color:var(--line-2);color:var(--ink)}
 .grp{scroll-margin-top:12px}
+/* dashboard: cards keep their own height; long lists scroll inside */
+.dash{align-items:start}
+.w-links6 .lk6-list{max-height:440px;overflow:auto;overscroll-behavior:contain}
