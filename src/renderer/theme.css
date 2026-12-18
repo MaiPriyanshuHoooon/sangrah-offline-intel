@@ -145,7 +145,7 @@ kbd{font:600 11px/1 var(--font-mono);padding:3px 5px;border-radius:4px;border:1p
 
 /* ----- forms ----- */
 .field{display:flex;flex-direction:column;gap:6px;min-width:0;border:0;padding:0;margin:0}
-.field>label,.field>legend{font-size:12px;font-weight:600;color:var(--ink-2);padding:0}
+.field>label,.field>legend{font-size:12px;font-weight:600;color:var(--ink-2);padding:0;align-self:flex-start} /* label only as wide as its text, so a click beside it doesn't open the control */
 .field legend{margin-bottom:6px}
 .inp,.field input:not([type=radio]):not([type=checkbox]):not([type=file]),.field select,.field textarea{width:100%;min-height:34px;padding:6px 10px;border-radius:calc(var(--r) - 4px);border:1px solid var(--line-2);background:var(--field);transition:border-color .15s,box-shadow .15s;outline:none}
 .field textarea{resize:vertical;line-height:1.5}
@@ -887,7 +887,7 @@ svg.map .grid line{vector-effect:non-scaling-stroke}
 .zoom-btns{display:flex;gap:4px}
 .zoom-btns .btn.icon{font-weight:700;font-size:15px;line-height:1}
 /* entry form: pick location on map */
-.loc-pick{display:flex;gap:6px}.loc-pick .sel{flex:1;min-width:0}
+.loc-pick{display:flex;gap:6px;align-items:center}.loc-pick .sel{flex:1;min-width:0}.loc-pick>.btn{flex:none;width:34px;height:34px}
 .pick-map{position:fixed;z-index:75;left:50%;top:50%;transform:translate(-50%,-50%);width:min(880px,calc(100vw - 48px));overflow:hidden;animation:fadein .2s var(--ease-out) both}
 .pick-map svg{display:block;width:100%;height:auto;border-top:1px solid var(--line)}
 svg.map .pin.pick{--c:var(--accent)}
@@ -1045,8 +1045,10 @@ svg.map.focusing .heats{opacity:.25}
 .rep-bar .rep-picks{margin:6px 6px 0}
 .insp-other{margin:4px 0;font-size:12.5px;color:var(--ink-2)}
 .insp-act{display:flex;gap:6px;margin-top:6px}
-.loc-ll{width:150px;flex:none}
+.loc-pick .loc-ll{width:150px!important;flex:none} /* beats the general .field input width */
 .pick-big{width:min(1200px,calc(100vw - 48px))}
 .pick-big .card-h{gap:12px}.pick-big .msearch{position:relative;width:320px}
-.pick-gl{height:min(68vh,640px);border-top:1px solid var(--line)}
+.pick-wrap{position:relative;border-top:1px solid var(--line)}.pick-gl{height:min(68vh,640px)}
+.pick-zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}.pick-zoom .btn{font-size:16px;font-weight:600}
 .pick-foot{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line)}
+.insp-go{font-weight:700}

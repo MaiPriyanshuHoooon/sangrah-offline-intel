@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Entry, Lists } from '../../preload'
 import { Empty, Ic, Seg, Skeleton, catKey, fmtDate, toast } from '../ui'
 import { mgrs } from '../../shared/mgrs'
@@ -139,7 +140,7 @@ export function MiniMap({ locs, entries, focus, hi, sel, onPick }: { locs: Loc[]
 export function PickMap({ locs, value, onPick, onClose }: { locs: Loc[]; value?: number | null; onPick: (id: number) => void; onClose: () => void }) {
   const p = useProjection(locs)
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }; addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true) }, [])
-  return <>
+  return createPortal(<>
     <div className="scrim" onClick={onClose} />
     <div className="card pick-map" role="dialog" aria-label="Pick location on map">
       <header className="card-h"><h2>Pick location</h2><span className="card-meta">Click a place</span><span className="spacer" /><button className="btn sm icon ghost" aria-label="Close" onClick={onClose}><Ic n="x" /></button></header>
@@ -151,43 +152,49 @@ export function PickMap({ locs, value, onPick, onClose }: { locs: Loc[]; value?:
         ) })}</g>
       </svg> : <Empty title="No mapped locations" body="Add latitude and longitude to locations in Settings first." />}
     </div>
-  </>
+  </>, document.body)
 }
 
-// Big picker on the real tiles: zoom, pan, search; click drops a pin, "Use this point" returns it.
+// Big picker on the same tiles as the Map module: fitted to your locations (no dots, only the dropped pin), pinch zooms, scroll pans; click drops a pin.
+// Portalled to <body>: the page's reveal transform would otherwise trap a fixed dialog under the sidebar.
 export function PickPoint({ pack, locs, at, onPick, onClose }: { pack: string; locs: Loc[]; at?: [number, number]; onPick: (lat: number, lon: number) => void; onClose: () => void }) {
   const el = useRef<HTMLDivElement>(null), map = useRef<MlMap>(null), pin = useRef<Marker>(null)
   const [pt, setPt] = useState(at)
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }; addEventListener('keydown', k, true); return () => removeEventListener('keydown', k, true) }, [])
   useEffect(() => {
-    const dark = document.documentElement.dataset.theme === 'dark', css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
-    const m = new MlMap({ container: el.current!, style: mapStyle(pack, dark, false), center: at ? [at[1], at[0]] : [79, 23], zoom: at ? 11 : 4, maxZoom: 16, attributionControl: false, doubleClickZoom: false })
+    const dark = document.documentElement.dataset.theme === 'dark'
+    const ok = locs.filter((l) => l.lat != null), lats = ok.map((l) => l.lat), lons = ok.map((l) => l.lon)
+    const box: [[number, number], [number, number]] = ok.length ? [[Math.min(...lons) - 1, Math.min(...lats) - 1], [Math.max(...lons) + 1, Math.max(...lats) + 1]] : [[68, 6], [98, 37]]
+    const m = new MlMap({ container: el.current!, style: mapStyle(pack, dark, false), bounds: box, fitBoundsOptions: { padding: 20 }, maxZoom: 16, attributionControl: false, doubleClickZoom: false, scrollZoom: false, dragRotate: false, pitchWithRotate: false })
     map.current = m
+    if (at) m.jumpTo({ center: [at[1], at[0]], zoom: 11 })
     window.api.mapContext().then((c) => c && m.setStyle(mapStyle(pack, dark, true)))
-    // your saved locations as small dots; re-added whenever the style is swapped
-    const mine = () => {
-      if (m.getSource('mine')) return
-      m.addSource('mine', { type: 'geojson', data: { type: 'FeatureCollection', features: locs.filter((l) => l.lat != null).map((l) => ({ type: 'Feature', properties: { name: l.name }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) } })
-      m.addLayer({ id: 'mine', type: 'circle', source: 'mine', paint: { 'circle-radius': 4, 'circle-color': css('--accent'), 'circle-stroke-width': 1.5, 'circle-stroke-color': css('--card-solid') } })
-    }
-    m.on('style.load', mine)
     m.on('click', (e) => setPt([e.lngLat.lat, e.lngLat.lng]))
+    // Same as the Map module: pinch (wheel + ctrl) zooms at the pointer, a plain two-finger scroll pans.
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault()
+      if (e.ctrlKey) { const r = el.current!.getBoundingClientRect(); m.zoomTo(m.getZoom() - e.deltaY * 0.02, { around: m.unproject([e.clientX - r.left, e.clientY - r.top]), duration: 0 }) }
+      else m.panBy([e.deltaX, e.deltaY], { duration: 0 })
+    }
+    el.current!.addEventListener('wheel', wheel, { passive: false })
     return () => m.remove()
   }, [pack])
   useEffect(() => {
     const m = map.current; if (!m || !pt) return
     ;(pin.current ??= new Marker({ color: getComputedStyle(document.documentElement).getPropertyValue('--alert').trim() })).setLngLat([pt[1], pt[0]]).addTo(m)
   }, [pt])
-  return <>
+  const zoom = (d: number) => map.current?.zoomTo(map.current.getZoom() + d, { duration: 200 })
+  return createPortal(<>
     <div className="scrim" onClick={onClose} />
     <div className="card pick-map pick-big" role="dialog" aria-label="Pick location on map">
       <header className="card-h"><h2>Pick location</h2><MapSearch locs={locs} onGo={(h) => { map.current?.flyTo({ center: [h.lon, h.lat], zoom: 12 }); setPt([h.lat, h.lon]) }} />
         <span className="spacer" /><button className="btn sm icon ghost" aria-label="Close" onClick={onClose}><Ic n="x" /></button></header>
-      <div ref={el} className="pick-gl" />
-      <footer className="pick-foot">{pt ? <><span className="num">{pt[0].toFixed(5)}, {pt[1].toFixed(5)}</span><span className="num tag">{mgrs(pt[0], pt[1])}</span></> : <span className="tag">Scroll to zoom, drag to move, click to drop a pin. Blue dots are your saved locations.</span>}
-        <span className="spacer" /><button className="btn primary" disabled={!pt} onClick={() => pt && onPick(pt[0], pt[1])}><Ic n="check" />Use this point</button></footer>
+      <div className="pick-wrap"><div ref={el} className="pick-gl" />
+        <div className="pick-zoom"><button className="btn sm icon" aria-label="Zoom in" onClick={() => zoom(1)}>+</button><button className="btn sm icon" aria-label="Zoom out" onClick={() => zoom(-1)}>−</button></div></div>
+      <footer className="pick-foot">{pt ? <><span className="num">{pt[0].toFixed(5)}, {pt[1].toFixed(5)}</span><span className="num tag">{mgrs(pt[0], pt[1])}</span></> : <span className="tag">Pinch to zoom, scroll or drag to move, click to drop a pin.</span>}
+        <span className="spacer" /><button className="btn" onClick={onClose}>Cancel</button><button className="btn primary" disabled={!pt} onClick={() => pt && onPick(pt[0], pt[1])}>Use this point</button></footer>
     </div>
-  </>
+  </>, document.body)
 }
 
 // Great-circle km between two lat/lon points.
