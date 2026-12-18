@@ -12,6 +12,7 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
   const [rows, setRows] = useState<Entry[] | null>(null)
   const [group, setGroup] = useState<Group>('location')
   const [only, setOnly] = useState<Set<string>>(new Set()) // picked groups; empty = show all
+  const [order, setOrder] = useState<'new' | 'most'>('new')
   useEffect(() => setOnly(new Set()), [group])
   const [cur, setCur] = useState<number>()
   const formations = useMemo(() => formationPaths(lists.formations), [lists])
@@ -65,8 +66,9 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
       const keys = group === 'none' ? ['All results'] : group === 'appointments' ? (r.appointments ? r.appointments.split(', ') : ['None identified']) : [r[group]]
       for (const k of keys) m.set(k, [...(m.get(k) ?? []), r])
     }
-    return [...m].sort((a, b) => b[1].length - a[1].length)
-  }, [rows, group])
+    // newest: the group holding the latest entry first (rows arrive newest first); most: biggest group first
+    return [...m].sort((a, b) => (order === 'new' ? (b[1][0].date + b[1][0].sno).localeCompare(a[1][0].date + a[1][0].sno) : b[1].length - a[1].length))
+  }, [rows, group, order])
 
   const pick = (k: keyof Filter, label: string, items: { id: number; name: string; depth?: number; parent_id?: number | null }[]) => (
     <Select label={label} placeholder={label} value={f[k] == null ? '' : String(f[k])} onChange={(v) => set(k, v)}
@@ -80,15 +82,15 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
       </header>
 
       <section className="card">
-        <div className="filters">
-          <label className="q"><Ic n="search" /><span className="sr">Search</span><input type="search" placeholder="S No, place or any word in the input…" value={text} onChange={(e) => setText(e.target.value)} /></label>
-          {pick('location_id', 'All locations', lists.locations)}
-          {pick('formation_id', 'All formations (incl. sub)', formations)}
-          {pick('arm_id', 'All arms', lists.arms)}
-          {pick('appointment_id', 'All appointments', lists.appointments)}
-          <Select label="Priority" placeholder="Any priority" value={f.priority ?? ''} onChange={(v) => set('priority', v)} options={['High', 'Med', 'Low'].map((p) => ({ value: p, label: p }))} />
-          <input type="date" aria-label="From date" value={f.from ?? ''} onChange={(e) => set('from', e.target.value)} />
-          <input type="date" aria-label="To date" value={f.to ?? ''} onChange={(e) => set('to', e.target.value)} />
+        {/* One row of filter buttons; the top bar is the only search box */}
+        <div className="filters fbar">
+          {pick('location_id', 'Location', lists.locations)}
+          {pick('formation_id', 'Formation', formations)}
+          {pick('arm_id', 'Arms', lists.arms)}
+          <Select label="Priority" placeholder="Priority" value={f.priority ?? ''} onChange={(v) => set('priority', v)} options={['High', 'Med', 'Low'].map((p) => ({ value: p, label: p }))} />
+          <span className="fb-date"><span>From</span><input type="date" aria-label="From date" value={f.from ?? ''} onChange={(e) => set('from', e.target.value)} />
+            <span>to</span><input type="date" aria-label="To date" value={f.to ?? ''} onChange={(e) => set('to', e.target.value)} /></span>
+          <span className="spacer" />
           <button className="btn ghost sm" onClick={clear} disabled={!active && !text}>Clear</button>
         </div>
         <div className="fcats">
@@ -107,6 +109,8 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
           <span className="spacer" />
           {group !== 'none' && groups.length > 1 && <span className="meta">{only.size ? `Showing ${only.size} of ${groups.length}` : 'Click a chip to show only those'}</span>}
           {!!only.size && <button className="btn sm ghost" onClick={() => setOnly(new Set())}>Show all</button>}
+          <span className="meta">Order</span>
+          <Seg sm value={order} onChange={setOrder} items={[['new', 'Newest first'], ['most', 'Most entries']]} />
           <span className="meta">Group by</span>
           <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} />
         </header>
@@ -127,8 +131,8 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
               <header className="grp-h"><GroupCheck ids={es.map((r) => r.id)} picked={picked} flip={flip} label={k} /><span className="ent-name">{k}</span><span className="card-meta"><span className="num">{es.length}</span> entries</span></header>
               <div className="rows">{es.map((r) => (
                 <div key={r.id} data-id={r.id} className={`row ${cur === r.id ? 'cur' : ''} ${flash === r.id ? 'flash' : ''} ${picked.has(r.id) ? 'selected' : ''}`} tabIndex={0}
-                  onClick={() => select(r.id)} onFocus={() => select(r.id)} onDoubleClick={() => onOpen(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
-                  <label className="ck" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.sno}`} checked={picked.has(r.id)} onChange={(e) => flip([r.id], e.target.checked)} /></label>
+                  onClick={() => select(r.id)} onFocus={() => select(r.id)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r.id)}>
+                  <label className="ck" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.sno}`} checked={picked.has(r.id)} onChange={(e) => flip([r.id], e.target.checked)} /></label>
                   <span className="r-id num"><Hl s={r.sno} q={text} /></span><span className="r-date num">{fmtDate(r.date).slice(0, 6)}</span>
                   <span className="r-loc"><span className="ent-name"><Hl s={r.location} q={text} /></span></span><span className="r-form"><Hl s={r.formation} q={text} /></span>
                   <CatChip c={r.category} /><span className="r-text"><Hl s={r.input} q={text} /></span><LinkBadge l={r.link} />
