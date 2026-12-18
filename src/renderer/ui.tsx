@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Lists } from '../preload'
 import { I } from './icons'
 
@@ -17,7 +17,7 @@ export const fmtDate = (iso: string) => new Date(iso + (iso.length === 10 ? 'T00
 export function formationPaths(f: Lists['formations']) {
   const byId = new Map(f.map((x) => [x.id, x]))
   const path = (id: number): string[] => { const x = byId.get(id)!; return x.parent_id ? [...path(x.parent_id), x.name] : [x.name] }
-  return f.map((x) => ({ id: x.id, depth: path(x.id).length - 1, label: path(x.id).join(' › '), name: x.name }))
+  return f.map((x) => ({ id: x.id, parent_id: x.parent_id, depth: path(x.id).length - 1, label: path(x.id).join(' › '), name: x.name }))
 }
 
 // Press and hold to confirm; letting go early cancels.
@@ -110,14 +110,24 @@ export function Skeleton({ rows = 5, stats = false }: { rows?: number; stats?: b
   )
 }
 
-export type Opt = { value: string; label: string; depth?: number }
+export type Opt = { value: string; label: string; depth?: number; parent?: string } // parent set = fold-out tree
 
 // Dropdown that opens below its button (native macOS menus cover the button). Arrows, Enter, Esc and type-ahead work.
 export function Select({ value, onChange, options, placeholder, label, id, invalid }: { value: string; onChange: (v: string) => void; options: Opt[]; placeholder: string; label?: string; id?: string; invalid?: boolean }) {
   const [open, setOpen] = useState(false), [hi, setHi] = useState(0)
   const wrap = useRef<HTMLDivElement>(null), list = useRef<HTMLUListElement>(null)
-  const all: Opt[] = [{ value: '', label: placeholder }, ...options]
-  const cur = all.find((o) => o.value === value) ?? all[0]
+  // Tree mode (options carry parent): only roots and children of opened rows are listed, in tree order.
+  const tree = options.some((o) => o.parent != null)
+  const [unfold, setUnfold] = useState<Set<string>>(new Set())
+  const kids = useMemo(() => { const m = new Map<string, Opt[]>(); for (const o of options) { const p = o.parent ?? ''; m.set(p, [...(m.get(p) ?? []), o]) } return m }, [options])
+  const shown = useMemo(() => {
+    if (!tree) return options
+    const out: Opt[] = [], walk = (p: string, d: number) => { for (const o of kids.get(p) ?? []) { out.push({ ...o, depth: d }); if (unfold.has(o.value)) walk(o.value, d + 1) } }
+    walk('', 0); return out
+  }, [tree, options, kids, unfold])
+  const all: Opt[] = [{ value: '', label: placeholder }, ...shown]
+  const cur = [{ value: '', label: placeholder }, ...options].find((o) => o.value === value) ?? all[0]
+  const flipFold = (v: string, on?: boolean) => setUnfold((u) => { const n = new Set(u); (on ?? !n.has(v)) ? n.add(v) : n.delete(v); return n })
   useEffect(() => {
     if (!open) return
     const off = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false) }
@@ -125,12 +135,18 @@ export function Select({ value, onChange, options, placeholder, label, id, inval
     return () => removeEventListener('mousedown', off)
   }, [open])
   useEffect(() => { if (open) list.current?.children[hi]?.scrollIntoView({ block: 'nearest' }) }, [open, hi])
-  const show = () => { setHi(Math.max(0, all.indexOf(cur))); setOpen(true) }
+  const show = () => {
+    // open the tree down to the current choice
+    if (tree) { const up = new Set<string>(); let p = options.find((o) => o.value === value)?.parent; while (p) { up.add(p); p = options.find((o) => o.value === p)?.parent } setUnfold(up) }
+    setHi(0); setOpen(true)
+  }
+  useEffect(() => { if (open) setHi(Math.max(0, all.findIndex((o) => o.value === value))) }, [open])
   const pick = (o: Opt) => { onChange(o.value); setOpen(false) }
   const key = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape' && open) { e.stopPropagation(); return setOpen(false) }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!open) return show(); setHi((h) => (h + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length) }
     else if ((e.key === 'Enter' || e.key === ' ') && open) { e.preventDefault(); pick(all[hi]) }
+    else if (tree && open && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && kids.has(all[hi]?.value)) { e.preventDefault(); flipFold(all[hi].value, e.key === 'ArrowRight') }
     else if (e.key.length === 1 && /\S/.test(e.key)) { const i = all.findIndex((o, j) => j > 0 && o.label.toLowerCase().startsWith(e.key.toLowerCase())); if (i > 0) { setHi(i); if (!open) onChange(all[i].value) } }
   }
   return (
@@ -144,6 +160,10 @@ export function Select({ value, onChange, options, placeholder, label, id, inval
           {all.map((o, i) => (
             <li key={o.value || '_'} role="option" aria-selected={o.value === value} className={`${i === hi ? 'hi' : ''} ${o.value === value ? 'on' : ''} ${i === 0 ? 'ph' : ''}`}
               style={{ paddingLeft: 10 + (o.depth ?? 0) * 14 }} onMouseEnter={() => setHi(i)} onMouseDown={(e) => { e.preventDefault(); pick(o) }}>
+              {tree && i > 0 && (kids.has(o.value)
+                ? <button type="button" tabIndex={-1} className={`sel-fold ${unfold.has(o.value) ? 'on' : ''}`} aria-label={unfold.has(o.value) ? `Close ${o.label}` : `Open ${o.label}`}
+                    onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); flipFold(o.value) }}><Ic n="chevron" /></button>
+                : <span className="sel-fold-gap" />)}
               <span>{o.label}</span>{o.value === value && o.value && <Ic n="check" />}
             </li>
           ))}

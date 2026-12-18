@@ -68,9 +68,9 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
     return [...m].sort((a, b) => b[1].length - a[1].length)
   }, [rows, group])
 
-  const pick = (k: keyof Filter, label: string, items: { id: number; name: string; depth?: number }[]) => (
+  const pick = (k: keyof Filter, label: string, items: { id: number; name: string; depth?: number; parent_id?: number | null }[]) => (
     <Select label={label} placeholder={label} value={f[k] == null ? '' : String(f[k])} onChange={(v) => set(k, v)}
-      options={items.map((i) => ({ value: String(i.id), label: i.name, depth: i.depth }))} />
+      options={items.map((i) => ({ value: String(i.id), label: i.name, depth: i.depth, parent: i.parent_id == null ? undefined : String(i.parent_id) }))} />
   )
   const select = (id: number) => { setCur(id); onSelect?.(id) }
 

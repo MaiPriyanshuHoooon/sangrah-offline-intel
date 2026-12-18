@@ -1062,3 +1062,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:2px;padding:0 1px
 /* details panel: a rule between link items so each pair reads as its own block */
 div.insp-links{padding:var(--s3) 0}
 div.insp-links+div.insp-links{border-top:1px solid var(--line)}
+.sel-fold{display:grid;place-items:center;width:20px;height:20px;flex:none !important;border:0;border-radius:4px;background:transparent;color:var(--ink-3);cursor:pointer;padding:0}
+.sel-fold:hover{background:var(--line);color:var(--ink)}
+.sel-fold svg{width:12px;height:12px;transition:transform .15s var(--ease-out)}.sel-fold.on svg{transform:rotate(90deg)}
+.sel-fold-gap{width:20px;flex:none !important}
