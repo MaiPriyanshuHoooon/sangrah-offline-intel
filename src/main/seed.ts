@@ -1,3 +1,5 @@
+import { CITIES } from './cities.ts'
+
 // Sample master lists for the demo. Div/Bde numbers are sample values.
 type Node = [string, Node[]?]
 
@@ -91,3 +93,6 @@ export function indiaSql(): string {
   for (const [n, lat, lon] of INDIA_LOCATIONS) out.push(`INSERT OR IGNORE INTO location (name, lat, lon) VALUES (${q(n)}, ${lat}, ${lon});`)
   return out.join('\n')
 }
+
+// Every Indian city on the map pack, for the location list (names already there are kept as they are).
+export const citiesSql = () => CITIES.map(([n, lat, lon]) => `INSERT OR IGNORE INTO location (name, lat, lon) VALUES (${q(n)}, ${lat}, ${lon});`).join('\n')

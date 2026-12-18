@@ -39,7 +39,7 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
   const { fileKey, encrypt, decrypt } = await import('../src/main/files.ts')
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
   const l = getLists(db)
-  assert.ok(l.formations.length > 20 && l.locations.length >= 60) // North India seed + all-India migration
+  assert.ok(l.formations.length > 20 && l.locations.length > 500) // North India seed + all-India places + cities
 
   const d = { date: '2026-12-01', location_id: 1, formation_id: 2, arm_id: 1, category_id: 1, input: ' Movement seen ', appointment_ids: [1, 1, 2] }
   const a = createEntry(db, d), dup = createEntry(db, d), b = createEntry(db, d, true)

@@ -25,7 +25,7 @@ for (let x = lon2x(h.minLon); x <= lon2x(h.maxLon); x++) for (let y = lat2y(h.ma
     if (!want.has(kind) || !pr.name) continue
     const [lon, lat] = f.toGeoJSON(x, y, Z).geometry.coordinates
     const name = pr['name:en'] || pr.name, key = `${name}|${lat.toFixed(2)}|${lon.toFixed(2)}`
-    if (!seen.has(key)) seen.set(key, [name, +lat.toFixed(5), +lon.toFixed(5), kind])
+    if (!seen.has(key)) seen.set(key, [name, +lat.toFixed(5), +lon.toFixed(5), kind, pr.script ?? ''])
   }
 }
 const rows = [...seen.values()]
