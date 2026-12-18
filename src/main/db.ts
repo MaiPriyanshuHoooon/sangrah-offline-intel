@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3-multiple-ciphers'
-import { seedSql } from './seed.ts'
+import { seedSql, indiaSql } from './seed.ts'
 
 // Each item = one schema version; appended, never edited.
 const MIGRATIONS = [
@@ -50,7 +50,8 @@ const MIGRATIONS = [
   INSERT INTO setting VALUES ('link_min','2');
   CREATE INDEX entry_live_location ON entry(location_id, date) WHERE deleted_at IS NULL;
   CREATE INDEX entry_live_formation ON entry(formation_id, date) WHERE deleted_at IS NULL;
-  `
+  `,
+  indiaSql()
 ]
 
 const keyed = (db: Database.Database, keyHex: string) => {

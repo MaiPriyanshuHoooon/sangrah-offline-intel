@@ -1,4 +1,4 @@
-// Sample master lists for the demo (North India). Div/Bde numbers are sample values.
+// Sample master lists for the demo. Div/Bde numbers are sample values.
 type Node = [string, Node[]?]
 
 const FORMATIONS: Node[] = [
@@ -52,5 +52,42 @@ export function seedSql(): string {
   for (const c of CATEGORIES) out.push(`INSERT INTO category (name) VALUES (${q(c)});`)
   for (const a of APPOINTMENTS) out.push(`INSERT INTO appointment (name) VALUES (${q(a)});`)
   for (const [n, lat, lon] of LOCATIONS) out.push(`INSERT INTO location (name, lat, lon) VALUES (${q(n)}, ${lat}, ${lon});`)
+  return out.join('\n')
+}
+
+// Added with the all-India map pack: the other commands and places across India.
+const INDIA_FORMATIONS: Node[] = [
+  ['Eastern Command', [
+    ['III Corps', [['57 Div', [['301 Bde'], ['302 Bde']]]]],
+    ['IV Corps', [['5 Div', [['303 Bde'], ['304 Bde']]]]],
+    ['XXXIII Corps', [['17 Div', [['305 Bde'], ['306 Bde']]], ['27 Div', [['307 Bde']]]]]
+  ]],
+  ['South Western Command', [['X Corps', [['18 Div', [['308 Bde'], ['309 Bde']]]]], ['I Corps', [['4 Div', [['310 Bde']]]]]]],
+  ['Southern Command', [['XII Corps', [['11 Div', [['311 Bde'], ['312 Bde']]]]], ['XXI Corps', [['36 Div', [['313 Bde']]]]], ['Dakshin Bharat Area']]]
+]
+
+const INDIA_LOCATIONS: [string, number, number][] = [
+  ['Delhi', 28.613, 77.209], ['Bahadurgarh', 28.692, 76.924], ['Jaipur', 26.912, 75.787], ['Bikaner', 28.022, 73.312],
+  ['Sri Ganganagar', 29.904, 73.877], ['Jodhpur', 26.239, 73.024], ['Jaisalmer', 26.915, 70.908], ['Barmer', 25.746, 71.392],
+  ['Bhuj', 23.253, 69.670], ['Ahmedabad', 23.023, 72.571], ['Bhopal', 23.260, 77.413], ['Jhansi', 25.448, 78.569],
+  ['Lucknow', 26.847, 80.946], ['Mumbai', 19.076, 72.878], ['Pune', 18.520, 73.857], ['Secunderabad', 17.440, 78.499],
+  ['Bengaluru', 12.972, 77.594], ['Chennai', 13.083, 80.271], ['Kochi', 9.931, 76.267], ['Kolkata', 22.573, 88.364],
+  ['Siliguri', 26.727, 88.395], ['Gangtok', 27.339, 88.607], ['Nathu La', 27.386, 88.831], ['Tawang', 27.586, 91.859],
+  ['Bomdila', 27.264, 92.424], ['Tezpur', 26.633, 92.800], ['Guwahati', 26.144, 91.736], ['Shillong', 25.578, 91.893],
+  ['Dimapur', 25.906, 93.727], ['Imphal', 24.817, 93.937], ['Agartala', 23.831, 91.287], ['Walong', 28.130, 97.000],
+  ['Port Blair', 11.623, 92.726]
+]
+
+// Parents are found by name, so every name here is new to the tree.
+export function indiaSql(): string {
+  const out: string[] = []
+  const walk = (nodes: Node[], parent: string | null) => {
+    for (const [name, kids] of nodes) {
+      out.push(`INSERT INTO formation (name, parent_id) VALUES (${q(name)}, ${parent ? `(SELECT id FROM formation WHERE name = ${q(parent)})` : 'NULL'});`)
+      if (kids) walk(kids, name)
+    }
+  }
+  walk(INDIA_FORMATIONS, null)
+  for (const [n, lat, lon] of INDIA_LOCATIONS) out.push(`INSERT OR IGNORE INTO location (name, lat, lon) VALUES (${q(n)}, ${lat}, ${lon});`)
   return out.join('\n')
 }
