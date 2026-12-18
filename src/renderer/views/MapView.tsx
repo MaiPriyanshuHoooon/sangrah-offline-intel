@@ -179,7 +179,7 @@ function MapSearch({ locs, onGo }: { locs: Loc[]; onGo: (h: Hit) => void }) {
           if (e.key === 'Escape') setOpen(false)
         }} />
       {open && !!hits.length && <ul className="msearch-list" role="listbox">{hits.map((h, i) => (
-        <li key={`${h.name}${h.lat}`} role="option" aria-selected={i === hi}><button tabIndex={-1} onMouseEnter={() => setHi(i)} onClick={() => go(h)}><b>{h.name}</b><span>{h.sub}</span></button></li>
+        <li key={`${h.name}${h.lat}`} role="option" aria-selected={i === hi}><button tabIndex={-1} onMouseEnter={() => setHi(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => go(h)}><b>{h.name}</b><span>{h.sub}</span></button></li>
       ))}</ul>}
       {open && q.trim() && !hits.length && <ul className="msearch-list"><li className="none">{places ? 'No place by that name.' : 'Loading places…'}</li></ul>}
     </div>

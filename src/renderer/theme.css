@@ -973,7 +973,7 @@ svg.map .pin.hi .pin-ring{stroke-width:3;r:9}
 @media (max-width:1000px){.rep-body{grid-template-columns:minmax(0,1fr)}.rep-page{min-height:600px}}
 
 /* Map search */
-.msearch{position:relative;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--line-2);border-radius:calc(var(--r) - 4px);background:var(--card-solid);min-width:240px}
+.msearch{position:relative;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--line-2);border-radius:calc(var(--r) - 4px);background:var(--card-solid);min-width:200px}
 .msearch svg{width:15px;height:15px;color:var(--ink-3);flex:none}
 .msearch input{flex:1;min-width:0;border:0;background:transparent;font:inherit;outline:none;height:28px;padding:0}
 .msearch-list{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:20;list-style:none;margin:0;padding:4px;background:var(--card-solid);border:1px solid var(--line);border-radius:var(--r-in);box-shadow:var(--shadow-pop);max-height:340px;overflow:auto;min-width:300px}
@@ -987,3 +987,5 @@ svg.map .found text{fill:var(--ink);font:700 12px var(--font);paint-order:stroke
 .map-hint .lnk{margin-left:8px}
 .lock-radar{position:absolute;inset:0;width:100%;height:100%}
 .lock-hud{position:absolute;left:20px;top:16px;font:600 11px var(--font-mono);letter-spacing:.06em;color:var(--ink-3)}
+/* heat is a regional cue: it fades out as you zoom to street level so the tiles stay readable */
+svg.map .heats{opacity:min(1,calc(var(--z,1) * 6));transition:opacity .3s}
