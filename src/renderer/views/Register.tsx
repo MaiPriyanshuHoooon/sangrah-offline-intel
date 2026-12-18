@@ -72,23 +72,23 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
   return (
     <div className="view-inner">
       <header className="vh"><div><h1>Search and link</h1><p className="sub">Filter on any field. Results are grouped by what they share.</p></div>
-      </header>
-
-      <section className="card">
-        {/* one line: categories and group by on the left, dates on the far right */}
-        <div className="filters fbar">
-          {lists.categories.map((c) => (
-            <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}>
-              <input type="checkbox" checked={f.category_id === c.id} onChange={() => setF((x) => ({ ...x, category_id: x.category_id === c.id ? undefined : c.id }))} /><span>{c.name}</span>
-            </label>
-          ))}
-          <span className="fb-grp"><span className="meta">Group by</span>
-            <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} /></span>
+        <div className="vh-dates">
           <span className="fb-date"><span>From</span><input type="date" aria-label="From date" value={f.from ?? ''} onChange={(e) => set('from', e.target.value)} />
             <span>to</span><input type="date" aria-label="To date" value={f.to ?? ''} onChange={(e) => set('to', e.target.value)} /></span>
           <button className="btn ghost sm" onClick={clear} disabled={!active && !text}>Clear</button>
         </div>
-      </section>
+      </header>
+
+      {/* categories and group by, straight on the page (no card) */}
+      <div className="filters fbar">
+        {lists.categories.map((c) => (
+          <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}>
+            <input type="checkbox" checked={f.category_id === c.id} onChange={() => setF((x) => ({ ...x, category_id: x.category_id === c.id ? undefined : c.id }))} /><span>{c.name}</span>
+          </label>
+        ))}
+        <span className="fb-grp"><span className="meta">Group by</span>
+          <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} /></span>
+      </div>
 
       {/* count on the left, order on the right, just above the entries */}
       {!!rows?.length && <div className="res-line">

@@ -1084,3 +1084,4 @@ div.insp-links+div.insp-links{border-top:1px solid var(--line)}
 .fbar .meta{font-size:12px;color:var(--ink-2);margin-left:8px}
 .fb-grp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.fb-date{white-space:nowrap}
 .fbar .fb-date{margin-left:auto} /* dates hug the right edge, even after wrapping */
+.vh-dates{display:flex;align-items:center;gap:8px}.view-inner>.fbar{padding:0;margin:var(--s4) 0 var(--s3)}
