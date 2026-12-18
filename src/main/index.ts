@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, dataInfo, restore } from './backup.ts'
+import { addDemo } from './demo.ts'
 import { registerMapScheme, handleMap, packName } from './mappack.ts'
 import { isFirstRun, setPassword, verifyPassword, lastLogin, hasRecovery, makeRecovery, recover } from './auth.ts'
 import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, undeleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
@@ -128,7 +129,9 @@ ipcMain.handle('backup:run', async () => {
   if (r.canceled || !r.filePaths[0]) return null
   return backup(d, dataDir, r.filePaths[0])
 })
-ipcMain.handle('data:info', () => dataInfo(need(), dataDir))
+ipcMain.handle('data:info', () => ({ ...dataInfo(need(), dataDir), dev: !app.isPackaged }))
+// Developer build only: fills the register with sample entries.
+ipcMain.handle('dev:demo', () => { if (app.isPackaged) return 0; const n = addDemo(need()); audit(need(), 'demo', undefined, undefined, { n }); return n })
 // Only the data folder or the last backup folder can be opened, never a path from the renderer.
 ipcMain.handle('data:show', (_e, which: 'data' | 'backup') => {
   const to = which === 'data' ? dataDir : dataInfo(need(), dataDir).last_backup?.to

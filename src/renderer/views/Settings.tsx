@@ -176,6 +176,7 @@ function Backup({ reload }: { reload: () => void }) {
       <div className="sb-act">
         <button className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy} disabled={busy} onClick={run}><span className="g-lbl"><Ic n="backup" />Back up now</span><span className="sb-spin" aria-hidden="true" /></button>
         <HoldButton onConfirm={restore}>Hold to restore</HoldButton>
+        {info?.dev && <button className="btn ghost" onClick={async () => { const n = await window.api.addDemo(); load(); reload(); toast(`${n} demo entries added.`) }}><Ic n="entry" />Add demo entries (dev only)</button>}
       </div>
     </section>
   )
