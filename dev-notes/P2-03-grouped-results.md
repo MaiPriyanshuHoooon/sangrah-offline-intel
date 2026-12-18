@@ -113,3 +113,5 @@ export default function Register({ lists, onOpen, onNew }: { lists: Lists; onOpe
 - Order: Newest first (default) sorts groups by their newest entry, so a new entry and a new place show on top; Most entries = old behaviour.
 - Filter card: row 1 = Arms, Priority, Clear | From–to, Newest first/Most entries; row 2 = category chips | Group by. Location/Formation filters removed: Group by + chips cover them.
 - Rows: ⋯ menu (RowMenu in ui.tsx, portalled) with Edit / Delete (+Undo). Category and status in fixed-width columns.
+- Row clicks: blankClick() in ui.tsx: ignores controls/chips/badges, and any text node whose rects contain the pointer. Only empty space selects.
+- Filter line: chips + Group by | dates + Clear (margin-left:auto keeps dates right after wrap). Count + Newest/Most above the results. Chip card, arms and priority removed.
