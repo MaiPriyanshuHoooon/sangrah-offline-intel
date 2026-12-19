@@ -391,7 +391,7 @@ export default function MapView({ lists, onSelect, reload, onShowIds, onReport }
             onClick={click} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <Base p={p} show={new Set(vis.map((e) => e.location_id!))} />
             <g className="heats">{heat(p, vis, z)}</g>
-            {z > CLUSTER_Z && <g className="clus">{[...groupBy(vis)].map(([id, es]) => { const at = p.at.get(id); return at && <Cluster key={id} x={at[0]} y={at[1]} es={es} z={z} onClick={() => { const w = W * CLUSTER_Z * 0.8; setVb(fit([at[0] - w / 2, at[1] - (w * H) / W / 2, w])) }} /> })}</g>}
+            {z > CLUSTER_Z && <g className="clus">{[...groupBy(vis)].map(([id, es]) => { const at = p.at.get(id); return at && <Cluster key={id} x={at[0]} y={at[1]} es={es} z={z} onClick={() => { if (tool) return; const w = W * CLUSTER_Z * 0.8; setVb(fit([at[0] - w / 2, at[1] - (w * H) / W / 2, w])) }} /> })}</g>}
             {z <= CLUSTER_Z && <g className="pins">{pins.map(({ e, x, y }) => {
               const hide = !vis.includes(e)
               return <g key={e.id} className={`pin ${hide ? 'off' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x} ${y}) scale(${z})`} tabIndex={hide ? -1 : 0} role="button"
