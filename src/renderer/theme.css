@@ -464,6 +464,7 @@ body.locked #shell{visibility:hidden}
 .lock-card{width:min(400px,100%);padding:32px;border-radius:calc(var(--r) + 6px);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:20px;animation:rise .6s var(--ease-out) both}
 .lock-brand{display:flex;align-items:center;gap:12px}
 .mark{width:40px;height:40px;flex:none;color:var(--accent-text,var(--accent))}
+.lock-brand .logo{width:52px;height:52px;border-radius:12px} /* chakra badge */
 .wm{display:block;font:700 20px/1.1 var(--font-head);letter-spacing:.14em}
 .tagline{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-top:2px}
 .lock-unit{font-weight:600;color:var(--ink-2);font-size:12px;border-top:1px solid var(--line);padding-top:16px}
@@ -538,7 +539,7 @@ html[data-density=compact] .vh h1{font-size:20px}
 .hy.side-collapsed .side.peek{width:248px;box-shadow:var(--shadow-pop)}
 html[data-theme=dark] .hy.side-collapsed .side.peek{background:#2c2c2e;box-shadow:none;border-right-color:var(--line-2)}
 .brand{display:flex;align-items:center;gap:var(--s3);padding:var(--s1) var(--s1) var(--s2) var(--s2);min-height:44px}
-.brand .mark{width:30px;height:32px;flex:none;color:var(--accent-text)}
+.brand .mark{width:32px;height:32px;flex:none;color:var(--accent-text);border-radius:7px}
 .brand .wl{flex:1;min-width:0;white-space:nowrap}
 .brand b{display:block;letter-spacing:.14em;font-size:14px}
 .brand .wl span{font-size:11px;font-weight:600;color:var(--ink-3)}

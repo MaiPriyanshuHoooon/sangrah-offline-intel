@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import logo from '../../build/icon.svg?url'
+import logo3d from '../../build/logo-3d.svg?url'
 import { flushSync } from 'react-dom'
 import type { AuthState, Lists } from '../preload'
 import { PW_RULES, strongPassword } from '../shared/validate'
@@ -94,7 +96,7 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
       <div className="cls-strip top">AUTHORISED ACCESS ONLY</div>
       <div className="lock-body"><div className="lock-deco" aria-hidden="true"><LockRadar /></div>
         <div key={shake} className={`lock-card ${shake ? 'shake' : ''}`}>
-          <div className="lock-brand"><Ic n="mark" cls="mark" /><div><b className="wm" id="lockWm">SANGRAH</b><span className="tagline">Input Management &amp; Analysis</span></div></div>
+          <div className="lock-brand"><img src={logo3d} className="mark logo" alt="" /><div><b className="wm" id="lockWm">SANGRAH</b><span className="tagline">Input Management &amp; Analysis</span></div></div>
           <div className="lock-clock"><span className="t num">{inTime(now)}</span><span className="d num">{inDate(now)}</span></div>
           {key ? <RecoveryKey code={key} onDone={onUnlock} /> : (
           <form key={mode} className={`lock-form reveal ${err ? 'bad' : ''}`} noValidate onSubmit={submit}>
@@ -248,7 +250,7 @@ function Shell() {
       <div className="side-cell">
         <aside className={`side ${peek ? 'peek' : ''}`} aria-label="Primary" onMouseEnter={() => collapsed && setPeek(true)} onMouseLeave={() => setPeek(false)}>
           <div className="brand">
-            <Ic n="mark" cls="mark" />
+            <img src={logo} className="mark logo" alt="" />
             <div className="wl"><b>SANGRAH</b><span>Input register</span></div>
             <button className="btn icon ghost sm side-tg" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={fold}><Ic n="panel" /></button>
           </div>
