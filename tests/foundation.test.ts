@@ -64,6 +64,8 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
   assert.equal(searchEntries(db, { text: l.categories.find((c: any) => c.id === 1).name }).length, 3) // any field: category name
   const bad = createEntry(db, { ...d, input: '', date: '2999-01-01' })
   assert.ok(!bad.ok && bad.errors.input && bad.errors.date)
+  const big = createEntry(db, { ...d, input: 'x'.repeat(2001), remarks: 'y'.repeat(501) }) // size caps hold in main, not just the form
+  assert.ok(!big.ok && big.errors.input && big.errors.remarks)
 
   deleteEntry(db, 1)
   assert.deepEqual(listEntries(db).map((e: any) => [e.sno, e.input, e.appointments]), [['SGR0003', 'Movement seen', l.appointments.slice(0, 2).map((x: any) => x.name).join(', ')], ['SGR0002', 'Movement seen', l.appointments.slice(0, 2).map((x: any) => x.name).join(', ')]])

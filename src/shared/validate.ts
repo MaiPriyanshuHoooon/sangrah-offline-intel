@@ -15,6 +15,8 @@ export function validate(d: Partial<Draft>): Record<string, string> {
   else if (d.date > today()) e.date = "Date can't be in the future."
   for (const k of ['location_id', 'formation_id', 'arm_id', 'category_id'] as const) if (!d[k]) e[k] = 'Choose one.'
   if (!d.input?.trim()) e.input = 'Describe the input.'
+  else if (d.input.length > 2000) e.input = 'Keep it under 2000 characters.'
+  for (const k of ['source', 'tags', 'grid_ref', 'remarks', 'collected_on'] as const) if (String(d[k] ?? '').length > 500) e[k] = 'Keep it under 500 characters.'
   if (d.strength != null && (!Number.isInteger(d.strength) || d.strength < 0)) e.strength = 'Whole number, 0 or more.'
   if (d.grading && !/^[A-F][1-6]$/.test(d.grading)) e.grading = 'Pick a grading like B2.'
   return e
