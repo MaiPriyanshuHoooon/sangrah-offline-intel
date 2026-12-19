@@ -513,7 +513,7 @@ body.locked #shell{visibility:hidden}
   --shadow-pop:0 1px 2px rgba(60,48,25,.08),0 24px 48px -20px rgba(60,48,25,.35);
   --sk1:#ebe7de;--sk2:#f6f3ec;--scrim:rgba(60,48,25,.22);--toast-bg:#23221f;--toast-ink:#f2efe8;
   --map-bg:#f7f4ec;--map-contour:rgba(120,100,60,.22);--map-water:oklch(.66 .07 235);--map-road:rgba(90,70,40,.45);--map-grid:rgba(40,36,28,.07);--map-label:rgba(20,22,28,.78);
-  --cls-bg:#2a2823;--cls-ink:#f2efe8;--r:14px;--pad:6px;
+  --cls-bg:#2a2823;--cls-ink:#ff453a;--r:14px;--pad:6px;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px
 }
 /* style variants (light only; dark stays graphite) */
