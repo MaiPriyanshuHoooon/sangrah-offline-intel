@@ -48,7 +48,7 @@ export function linkEntry(db: DB, id: number): Found[] {
   const down = new Set((db.prepare(`WITH RECURSIVE d(id) AS (SELECT ? UNION ALL SELECT x.id FROM formation x JOIN d ON x.parent_id = d.id) SELECT id FROM d`).all(me.formation_id) as { id: number }[]).map((r) => r.id))
   const up = new Set((db.prepare(`WITH RECURSIVE u(id, p) AS (SELECT id, parent_id FROM formation WHERE id = ? UNION ALL SELECT f.id, f.parent_id FROM formation f JOIN u ON f.id = u.p) SELECT id FROM u`).all(me.formation_id) as { id: number }[]).map((r) => r.id))
   const fname = new Map((db.prepare('SELECT id, name FROM formation').all() as { id: number; name: string }[]).map((f) => [f.id, f.name]))
-  const myAppts: string[] = JSON.parse(me.appts), myTags = tagSet(me.tags), myWords = words(me.input)
+  const myAppts = new Set<string>(JSON.parse(me.appts)), myTags = tagSet(me.tags), myWords = words(me.input)
 
   // Words: FTS5 finds entries in the window that share any word, then keep those sharing 2+.
   const wordIds = new Set<number>()
@@ -72,7 +72,7 @@ export function linkEntry(db: DB, id: number): Found[] {
     }
     if (on('arm') && o.arm_id === me.arm_id) hit(o, 'arm', `same arms (${me.arm})`)
     if (on('appointment')) {
-      const shared = (JSON.parse(o.appts) as string[]).filter((a) => myAppts.includes(a))
+      const shared = (JSON.parse(o.appts) as string[]).filter((a) => myAppts.has(a))
       if (shared.length) hit(o, 'appointment', `both identify ${shared.join(', ')}`)
     }
     if (wordIds.has(o.id)) {
