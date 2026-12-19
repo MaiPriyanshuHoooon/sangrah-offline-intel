@@ -1092,3 +1092,7 @@ div.insp-links+div.insp-links{border-top:1px solid var(--line)}
 /* footer stays at the bottom of the panel while its content scrolls */
 .insp-foot{position:sticky;bottom:calc(-1 * var(--s4));margin:auto calc(-1 * var(--s4)) calc(-1 * var(--s4));padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s2);border-top:1px solid var(--line);background:var(--panel)}
 .insp:has(.insp-foot) .insp-in{min-height:100%}
+/* filter line never wraps: chips give up width first, Group by and order keep theirs */
+.view-inner>.fbar{flex-wrap:nowrap;gap:6px}
+.view-inner>.fbar .chip-opt{flex:0 1 auto;min-width:0}.view-inner>.fbar .chip-opt>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.view-inner>.fbar .fb-grp,.view-inner>.fbar .fb-order{flex:none}
