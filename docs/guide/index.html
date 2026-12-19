@@ -30,6 +30,9 @@
   .cls { font: 600 9pt ui-monospace, Menlo, monospace; letter-spacing:.3em; color: var(--red); }
   .cover .sub { font-size: 14pt; color: var(--mute); margin: 6pt 0 26pt; }
   .cover img { width: 78%; margin: 0 auto; border:1px solid var(--line); border-radius: 8px; }
+  .cover-usp { display:grid; grid-template-columns:repeat(3,1fr); gap:8pt; margin-top:20pt; text-align:left; font-size:9.5pt; color:var(--mute); }
+  .cover-usp div { border-top: 2px solid var(--ink); padding-top:5pt; }
+  .cover-usp b { display:block; color:var(--ink); font-size:10.5pt; margin-bottom:2pt; }
   .toc { columns: 2; font-size: 10.5pt; }
   .toc li { break-inside: avoid; }
   .usp { display:grid; grid-template-columns: 1fr 1fr; gap: 8pt; margin: 8pt 0; }
@@ -48,7 +51,11 @@
   <h1 style="margin-top:14pt">SANGRAH</h1>
   <div class="sub">Input Management &amp; Analysis — User Guide</div>
   <img src="img/05-dashboard.jpg" alt="SANGRAH dashboard">
-  <p style="margin-top:22pt;color:var(--mute)">Version 0.1.0 · Offline workstation · December 2026</p>
+  <div class="cover-usp">
+    <div><b>Fully offline workstation</b>No internet, no cloud. Nothing leaves the computer.</div>
+    <div><b>Encrypted end to end</b>Register, attachments and backups unreadable without the password.</div>
+    <div><b>Map with time slider</b>See where activity happens and how it moves over time.</div>
+  </div>
 </div>
 
 <section>
