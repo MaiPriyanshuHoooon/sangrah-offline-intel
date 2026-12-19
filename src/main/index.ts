@@ -29,6 +29,10 @@ if (!app.isPackaged) {
 }
 
 let win: BrowserWindow
+// Every IPC call must come from the main window (not the hidden PDF window or anything else).
+const handle = ipcMain.handle.bind(ipcMain)
+ipcMain.handle = ((ch: string, fn: (e: Electron.IpcMainInvokeEvent, ...a: any[]) => unknown) =>
+  handle(ch, (e, ...a) => { if (e.sender !== win?.webContents) throw new Error('Refused'); return fn(e, ...a) })) as typeof ipcMain.handle
 let db: Database.Database | null = null
 let fkey: Buffer | null = null
 let dkey: string | null = null // DB key, kept only while unlocked (restore checks backups with it)
