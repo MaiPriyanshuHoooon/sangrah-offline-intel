@@ -372,7 +372,7 @@ svg.map.tooling{cursor:crosshair}
 .prof-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
 @media (min-width:1100px){.prof-grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
 .tl{list-style:none;margin:0;padding:4px 16px 16px;position:relative}
-.tl li{display:grid;grid-template-columns:56px 16px 1fr;gap:8px;padding:8px 0}
+.tl li{display:grid;grid-template-columns:56px 16px 1fr;gap:8px;padding:8px 10px}
 .tl .tl-d{font-size:12px;color:var(--ink-3);font-weight:600;padding-top:1px}
 .tl .tl-dot{position:relative}
 .tl .tl-dot::before{content:"";position:absolute;left:4px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--card-solid)}

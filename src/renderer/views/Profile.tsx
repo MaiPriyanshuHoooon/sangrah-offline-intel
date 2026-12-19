@@ -5,8 +5,8 @@ import { MiniMap } from './MapView'
 
 const KIND: [ProfileKind, string][] = [['location', 'Location'], ['formation', 'Formation'], ['appointment', 'Appointment']]
 
-export default function Profile({ lists, start, onSelect, onOpen, onReport, onNew }: {
-  lists: Lists; start?: { kind: ProfileKind; id: number; name?: string }; onSelect: (id: number) => void; onOpen: (id: number) => void
+export default function Profile({ lists, start, onSelect, onPeek, onOpen, onReport, onNew }: {
+  lists: Lists; start?: { kind: ProfileKind; id: number; name?: string }; onSelect: (id: number) => void; onPeek: (id: number) => void; onOpen: (id: number) => void
   onReport: (kind: ProfileKind, id: number, name: string) => void; onNew: () => void
 }) {
   // Report counts per place / formation / appointment, so the picker leads with what has data.
@@ -26,7 +26,7 @@ export default function Profile({ lists, start, onSelect, onOpen, onReport, onNe
     }
     return {
       location: sort('location', lists.locations.map((l) => ({ value: String(l.id), label: l.name }))),
-      formation: sort('formation', formationPaths(lists.formations).map((f) => ({ value: String(f.id), label: f.label }))),
+      formation: formationPaths(lists.formations).map((f) => { const n = counts?.formation.get(f.id); return { value: String(f.id), label: n ? `${f.name} · ${n}` : f.name, depth: f.depth, parent: f.parent_id == null ? undefined : String(f.parent_id) } }), // fold-out tree, like New entry
       appointment: sort('appointment', lists.appointments.map((a) => ({ value: String(a.id), label: a.name })))
     }
   }, [lists, counts])
@@ -36,7 +36,7 @@ export default function Profile({ lists, start, onSelect, onOpen, onReport, onNe
   const [tab, setTab] = useState<'tl' | 'en'>('tl')
   const [hi, setHi] = useState<number>(), [sel, setSel] = useState<number>()
   // Click picks an entry on the map (zoom + others fade); the details panel opens from the map card or by double-click.
-  const pick = (id: number) => setSel((s) => (s === id ? undefined : id))
+  const pick = (id: number) => { setSel((s) => (s === id ? undefined : id)); onPeek(id) } // an open details panel follows the click
   const [p, setP] = useState<P>()
   const [tl, setTl] = useState<TimelineDay[]>()
   useEffect(() => { if (start) { setKind(start.kind); setId(start.id) } }, [start])
@@ -54,7 +54,7 @@ export default function Profile({ lists, start, onSelect, onOpen, onReport, onNe
       <div className="prof-h">
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <Seg sm value={kind} onChange={changeKind} items={KIND} />
-          <div style={{ minWidth: 220 }}><Select placeholder="Choose…" label={KIND.find((k) => k[0] === kind)![1]} value={id == null ? '' : String(id)} onChange={(v) => setId(Number(v))} options={opts[kind]} /></div>
+          <div style={{ minWidth: 220 }}><Select placeholder="Choose…" label={KIND.find((k) => k[0] === kind)![1]} value={id == null ? '' : String(id)} onChange={(v) => v && setId(Number(v))} options={opts[kind]} /></div>
         </div>
         <header className="vh">
           <div>

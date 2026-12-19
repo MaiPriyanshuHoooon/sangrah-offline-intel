@@ -240,7 +240,7 @@ function Shell() {
         : view === 'audit' ? <Audit onShow={show} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
             : view === 'map' ? <MapView lists={lists} onSelect={select} reload={reload} onShowIds={(ids) => { go('search'); setOnly(ids) }} onReport={toReport} />
-              : view === 'profile' ? <Profile lists={lists} start={prof} onSelect={select} onOpen={open} onNew={() => go('entry')} onReport={(kind, id, name) => { setScope({ kind, id, name }); setPicks(undefined); go('report') }} />
+              : view === 'profile' ? <Profile lists={lists} start={prof} onSelect={select} onPeek={setSel} onOpen={open} onNew={() => go('entry')} onReport={(kind, id, name) => { setScope({ kind, id, name }); setPicks(undefined); go('report') }} />
                 : <Report lists={lists} scope={scope} ids={picks} onClearIds={() => setPicks(undefined)} />
 
   return (
