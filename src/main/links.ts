@@ -120,6 +120,24 @@ export function linkSelected(db: DB, ids: number[]) {
   return u.length * (u.length - 1) / 2
 }
 
+// Among picked entries: how many pairs exist and how many are confirmed (drives Link vs Unlink)
+const among = (n: number) => `a_id IN (${'?,'.repeat(n).slice(0, -1)}) AND b_id IN (${'?,'.repeat(n).slice(0, -1)})`
+export function selectionLinks(db: DB, ids: number[]) {
+  const u = [...new Set(ids)]
+  const { c } = db.prepare(`SELECT COUNT(DISTINCT a_id || '-' || b_id) c FROM link WHERE status = 'confirmed' AND ${among(u.length)}`).get(...u, ...u) as { c: number }
+  return { pairs: u.length * (u.length - 1) / 2, linked: c }
+}
+
+// Unlink a picked set: confirmed pairs among them become rejected (decided "not related")
+export function unlinkSelected(db: DB, ids: number[]) {
+  const u = [...new Set(ids)]
+  return db.transaction(() => {
+    const n = db.prepare(`UPDATE link SET status = 'rejected', decided_at = datetime('now') WHERE status = 'confirmed' AND ${among(u.length)}`).run(...u, ...u).changes
+    audit(db, 'link_rejected', 'link', Math.min(...u), { ids: u, manual: true })
+    return n
+  })()
+}
+
 // Decisions are per pair: every rule row of the pair moves together. 'possible' = undo.
 export function setLinkStatus(db: DB, x: number, y: number, status: Status) {
   if (!STATUSES.includes(status)) throw new Error('Unknown status.')

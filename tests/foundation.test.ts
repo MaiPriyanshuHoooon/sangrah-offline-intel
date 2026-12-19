@@ -70,7 +70,7 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
 
 test('links: rules, reasons, window, edit re-runs, decide and undo', async () => {
   const { createEntry, updateEntry, addListItem, removeListItem } = await import('../src/main/entries.ts')
-  const { linkEntry, listLinks, setLinkStatus, linkSelected } = await import('../src/main/links.ts')
+  const { linkEntry, listLinks, setLinkStatus, linkSelected, selectionLinks, unlinkSelected } = await import('../src/main/links.ts')
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
   const near = addListItem(db, 'location', { name: 'Kargil East', lat: 34.56, lon: 76.15 }) // ~2 km from Kargil (id 2)
   const base = { date: '2026-12-01', location_id: 2, formation_id: 3, arm_id: 1, category_id: 1, input: 'Convoy of trucks crossing bridge', appointment_ids: [5], tags: 'vehicles, night', source: 'SRC-7' }
@@ -108,6 +108,10 @@ test('links: rules, reasons, window, edit re-runs, decide and undo', async () =>
   // operator links a picked set: every pair confirmed, even one no rule found
   assert.equal(linkSelected(db, [c, a, b]), 3)
   assert.equal(listLinks(db, { decided: true }).filter((p) => p.status === 'confirmed').length, 3)
+  // picking the same set again reads as linked; unlinking clears every pair
+  assert.deepEqual(selectionLinks(db, [a, b, c]), { pairs: 3, linked: 3 })
+  assert.equal(unlinkSelected(db, [a, b, c]) > 0, true)
+  assert.equal(selectionLinks(db, [a, b]).linked, 0)
 })
 
 test('dashboard and profiles', async () => {
