@@ -76,14 +76,9 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
   return (
     <div className="view-inner">
       <header className="vh"><div><h1>Search and link</h1><p className="sub">Filter on any field. Results are grouped by what they share.</p></div>
-        <div className="vh-dates">
-          <span className="fb-date"><span>From</span><input type="date" aria-label="From date" value={f.from ?? ''} onChange={(e) => set('from', e.target.value)} />
-            <span>to</span><input type="date" aria-label="To date" value={f.to ?? ''} onChange={(e) => set('to', e.target.value)} /></span>
-          <button className="btn ghost sm" onClick={clear} disabled={!active && !text}>Clear</button>
-        </div>
       </header>
 
-      {/* categories and group by, straight on the page (no card) */}
+      {/* line 1: categories far left, dates far right. line 2: group by left, order right */}
       <div className="filters fbar">
         <span className="fb-cats">{lists.categories.map((c) => (
           <label key={c.id} className="chip-opt" data-cat={catKey(c.name)} title={c.name}>
@@ -91,6 +86,12 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
             <span><span className="full">{c.name}</span><span className="short">{c.name.split(/[\s/]/)[0]}</span></span>
           </label>
         ))}</span>
+        <div className="vh-dates">
+          <span className="fb-date"><span>From</span><input type="date" aria-label="From date" value={f.from ?? ''} onChange={(e) => set('from', e.target.value)} />
+            <span>to</span><input type="date" aria-label="To date" value={f.to ?? ''} onChange={(e) => set('to', e.target.value)} /></span>
+          <button className="btn ghost sm" onClick={clear} disabled={!active && !text}>Clear</button>
+        </div>
+        <span className="fb-break" />
         <span className="fb-grp"><span className="meta">Group by</span>
           <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} /></span>
         <span className="fb-order"><Seg sm value={order} onChange={setOrder} items={[['new', 'Newest first'], ['most', 'Most entries']]} /></span>

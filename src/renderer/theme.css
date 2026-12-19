@@ -1093,12 +1093,10 @@ div.insp-links+div.insp-links{border-top:1px solid var(--line)}
 /* footer stays at the bottom of the panel while its content scrolls */
 .insp-foot{position:sticky;bottom:calc(-1 * var(--s4));margin:auto calc(-1 * var(--s4)) calc(-1 * var(--s4));padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s2);border-top:1px solid var(--line);background:var(--panel)}
 .insp:has(.insp-foot) .insp-in{min-height:100%}
-/* filter line: chips, Group by, order on one line; when tight, chips take their own centred line with short names */
-.view-inner>.fbar{flex-wrap:wrap;gap:6px}
-.fb-cats{display:flex;gap:6px;flex:none}.fb-cats .short{display:none}
-.view-inner>.fbar .fb-grp,.view-inner>.fbar .fb-order{flex:none}
-@container main (max-width:1300px){
-  .fb-cats{flex:1 0 100%;justify-content:center}
-  .fb-cats .full{display:none}.fb-cats .short{display:inline}
-  .view-inner>.fbar .fb-grp .meta{margin-left:0}
-}
+/* filter lines: chips left + dates right, then group by left + order right; chips use short names when tight */
+.view-inner>.fbar{flex-wrap:wrap;gap:8px 6px;align-items:center}
+.fb-cats{display:flex;gap:6px;flex:0 1 auto;flex-wrap:wrap}.fb-cats .short{display:none}
+.view-inner>.fbar .vh-dates{margin-left:auto}.fb-break{flex-basis:100%;height:0}
+.view-inner>.fbar .fb-grp,.view-inner>.fbar .fb-order,.view-inner>.fbar .vh-dates{flex:none}
+.view-inner>.fbar .fb-grp .meta{margin-left:0}
+@container main (max-width:1100px){.fb-cats .full{display:none}.fb-cats .short{display:inline}}
