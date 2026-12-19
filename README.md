@@ -8,3 +8,5 @@ Offline, single-operator Windows desktop app that replaces paper input registers
 npm install
 npm run dev
 ```
+
+User guide: [docs/guide/SANGRAH-User-Guide.pdf](docs/guide/SANGRAH-User-Guide.pdf) (source: `docs/guide/index.html`). Security review: [docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md).

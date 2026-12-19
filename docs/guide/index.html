@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SANGRAH — User Guide</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  :root { --ink:#1c1c1e; --mute:#5f5f66; --line:#e3e1dc; --paper:#fbfaf7; --accent:#2f4fc4; --red:#d93a30; --ok:#2e7d4f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 11pt/1.55 -apple-system, "Segoe UI", Inter, system-ui, sans-serif; color:var(--ink); background:#fff; }
+  main { max-width: 182mm; margin: 0 auto; padding: 0 0 20mm; }
+  h1 { font-size: 30pt; letter-spacing:.14em; margin: 0; }
+  h2 { font-size: 17pt; margin: 0 0 6pt; padding-top: 4pt; border-bottom: 2px solid var(--ink); }
+  h3 { font-size: 12.5pt; margin: 14pt 0 4pt; }
+  p, li { margin: 0 0 5pt; }
+  ul, ol { padding-left: 18pt; margin: 0 0 8pt; }
+  section { break-before: page; padding-top: 2mm; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { width: 80%; margin: 0 auto; border: 1px solid var(--line); border-radius: 6px; display:block; }
+  figcaption { font-size: 9pt; color: var(--mute); margin-top: 3pt; text-align: center; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 10pt; break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 4pt 6pt; border-bottom: 1px solid var(--line); }
+  th { background: var(--paper); font-weight: 600; }
+  kbd { font: 9pt ui-monospace, Menlo, monospace; border: 1px solid #c9c6bf; border-bottom-width: 2px; border-radius: 4px; padding: 0 4pt; background: var(--paper); }
+  code { font: 9.5pt ui-monospace, Menlo, monospace; }
+  .note { border-left: 3px solid var(--accent); background: #f2f4fc; padding: 6pt 9pt; margin: 8pt 0; break-inside: avoid; }
+  .warn { border-left-color: var(--red); background: #fdf1f0; }
+  .ok { color: var(--ok); font-weight: 600; }
+  .cover { min-height: 225mm; display:flex; flex-direction:column; justify-content:center; text-align:center; }
+  .cls { font: 600 9pt ui-monospace, Menlo, monospace; letter-spacing:.3em; color: var(--red); }
+  .cover .sub { font-size: 14pt; color: var(--mute); margin: 6pt 0 26pt; }
+  .cover img { width: 78%; margin: 0 auto; border:1px solid var(--line); border-radius: 8px; }
+  .toc { columns: 2; font-size: 10.5pt; }
+  .toc li { break-inside: avoid; }
+  .usp { display:grid; grid-template-columns: 1fr 1fr; gap: 8pt; margin: 8pt 0; }
+  .usp div { border: 1px solid var(--line); border-radius: 6px; padding: 7pt 9pt; background: var(--paper); break-inside: avoid; }
+  .usp b { display:block; margin-bottom: 2pt; }
+  a { color: var(--accent); }
+  @media screen { body { background:#f0efea; } main { background:#fff; padding: 14mm; margin: 10mm auto; box-shadow: 0 1px 6px rgb(0 0 0 / .08); } }
+</style>
+</head>
+<body>
+<main>
+
+<div class="cover">
+  <div class="cls">AUTHORISED ACCESS ONLY</div>
+  <h1 style="margin-top:22pt">SANGRAH</h1>
+  <div class="sub">Input Management &amp; Analysis — User Guide</div>
+  <img src="img/05-dashboard.jpg" alt="SANGRAH dashboard">
+  <p style="margin-top:22pt;color:var(--mute)">Version 0.1.0 · Offline workstation · December 2026</p>
+</div>
+
+<section>
+<h2>Contents</h2>
+<ol class="toc">
+  <li><a href="#what">What SANGRAH is</a></li>
+  <li><a href="#why">Why SANGRAH (USP)</a></li>
+  <li><a href="#first">First run: password and recovery key</a></li>
+  <li><a href="#signin">Sign in, lock and forgot password</a></li>
+  <li><a href="#dash">Dashboard</a></li>
+  <li><a href="#entry">New entry</a></li>
+  <li><a href="#search">Search and link</a></li>
+  <li><a href="#map">Map</a></li>
+  <li><a href="#profiles">Profiles</a></li>
+  <li><a href="#reports">Report builder</a></li>
+  <li><a href="#audit">Audit log</a></li>
+  <li><a href="#settings">Settings, backup and master lists</a></li>
+  <li><a href="#keys">Keyboard and command palette</a></li>
+  <li><a href="#security">Security</a></li>
+  <li><a href="#faq">FAQ and troubleshooting</a></li>
+</ol>
+
+<h2 id="what" style="margin-top:18pt">1. What SANGRAH is</h2>
+<p>SANGRAH replaces the paper input register. One operator on one offline Windows computer records every input (SIGINT, HUMINT, IMINT, OBS / patrol report, OSINT, TECHINT, ELINT), and the tool then:</p>
+<ul>
+  <li><b>stores</b> each input as a numbered entry (SGR0001, SGR0002 …) in an encrypted register;</li>
+  <li><b>warns</b> when an input looks already recorded;</li>
+  <li><b>suggests links</b> between entries that share a place, formation, arm, appointment, words, tags or source; the operator confirms or rejects each one;</li>
+  <li><b>shows</b> everything on an offline map with a time slider, so you can see how activity moves over time;</li>
+  <li><b>summarises</b> on a dashboard and on profile pages for each location, formation and appointment;</li>
+  <li><b>writes reports</b> (INTSUM, consolidated, SPOTREP, INTREP) in service-writing format, as PDF or Excel;</li>
+  <li><b>records every action</b> in an audit log that can't be edited.</li>
+</ul>
+<p>The flow: <b>New entry</b> → the entry joins <b>Search and link</b> (with link suggestions) → it appears on the <b>Map</b>, <b>Dashboard</b> and <b>Profiles</b> → you pick entries for a <b>Report</b>.</p>
+</section>
+
+<section id="why">
+<h2>2. Why SANGRAH (USP)</h2>
+<div class="usp">
+  <div><b>Fully offline</b>No internet, no cloud, no CDN. The app blocks every network request, and even the map is a local file.</div>
+  <div><b>Encrypted end to end</b>The register (SQLCipher, 256-bit) and every attachment (AES-256-GCM) are encrypted on disk. A stolen laptop or backup drive gives nothing away.</div>
+  <div><b>Links found for you</b>Each save checks the entry against the register by 7 rules and shows why two entries may be related (e.g. "within 3.2 km", "shared tag 'night'").</div>
+  <div><b>Duplicate check</b>Same day ±1, same place or within 1 km, and nearly the same words: you are warned before saving twice.</div>
+  <div><b>Map with a time slider</b>Rings per place, heat, measure, draw an area to list what's inside it, and play activity between two dates.</div>
+  <div><b>Reports in service format</b>Classification top and bottom, file number, numbered paras, signature block. PDF and Excel in one click.</div>
+  <div><b>Tamper-proof audit</b>Every add, edit, link, report, backup and sign-in is logged. The database itself refuses edits to the log.</div>
+  <div><b>Fast for one operator</b>Keyboard first (<kbd>1</kbd>–<kbd>6</kbd>, <kbd>N</kbd>, <kbd>/</kbd>, <kbd>Ctrl</kbd>+<kbd>K</kbd>), formation tree pickers and army short forms.</div>
+  <div><b>Safe backup and restore</b>A backup never overwrites an older one; restore checks the copy first and keeps the current data aside.</div>
+  <div><b>Recovery key</b>A forgotten password can be reset with the paper recovery key, and no data is lost.</div>
+</div>
+</section>
+
+<section id="first">
+<h2>3. First run: password and recovery key</h2>
+<p>The first time SANGRAH opens there is no register yet, so it asks you to create the operator password.</p>
+<figure><img src="img/01-first-run.jpg" alt="First run screen"><figcaption>Fig 1. First run: create the operator password.</figcaption></figure>
+<ol>
+  <li>Type a new password. Each rule ticks green as you meet it: at least 8 characters, upper case, lower case, a number, a special character.</li>
+  <li>Type it again in <b>Confirm password</b>. <b>Both passwords match</b> ticks when they are the same.</li>
+  <li>Press <b>Create and sign in</b>.</li>
+</ol>
+<figure><img src="img/02-password-rules.jpg" alt="Password rules ticked"><figcaption>Fig 2. All rules met: the button is enabled.</figcaption></figure>
+<p>SANGRAH then shows a <b>recovery key</b> once. Write it on paper and lock it away, apart from the computer. It is the only way to reset a forgotten password.</p>
+<figure><img src="img/03-recovery-key.jpg" alt="Recovery key"><figcaption>Fig 3. The recovery key is shown once. Press <b>I have written it down</b> to continue (<b>Copy</b> puts it on the clipboard). The key shown here is from a demo register.</figcaption></figure>
+<div class="note warn">Anyone holding the recovery key can set a new password. Treat it like the password itself.</div>
+<figure><img src="img/04-empty-dashboard.jpg" alt="Empty dashboard"><figcaption>Fig 4. A new, empty register. Press <b>New entry</b> or <kbd>N</kbd> to record the first input.</figcaption></figure>
+</section>
+
+<section id="signin">
+<h2>4. Sign in, lock and forgot password</h2>
+<figure><img src="img/22-sign-in.jpg" alt="Sign in"><figcaption>Fig 5. Sign-in screen. The red <b>AUTHORISED ACCESS ONLY</b> strip is always shown.</figcaption></figure>
+<ul>
+  <li><b>Sign in:</b> type the operator password and press <kbd>Enter</kbd>. A warning shows when Caps Lock is on.</li>
+  <li><b>Wrong passwords:</b> after 5 misses SANGRAH makes you wait (30 s, then doubling, at most 15 min). Restarting the app doesn't reset this.</li>
+  <li><b>Auto lock:</b> the app locks after 10 minutes with no input on the computer, and as soon as Windows locks. <b>Log out</b> in the sidebar locks it at once.</li>
+</ul>
+<h3>Forgot password</h3>
+<figure><img src="img/23-forgot.jpg" alt="Forgot password"><figcaption>Fig 6. Forgot password: recovery key + new password.</figcaption></figure>
+<ol>
+  <li>Press <b>Forgot password?</b> on the sign-in screen.</li>
+  <li>Type the recovery key and a new password (same rules), then <b>Reset and sign in</b>.</li>
+  <li>All data and every backup keep opening; only the password changes.</li>
+</ol>
+</section>
+
+<section id="dash">
+<h2>5. Dashboard</h2>
+<figure><img src="img/05-dashboard.jpg" alt="Dashboard"><figcaption>Fig 7. Dashboard with the demo data.</figcaption></figure>
+<ul>
+  <li><b>Stat cards:</b> total entries, entries this week (vs last week), <b>Gone quiet</b> (places that stopped reporting) and possible duplicates.</li>
+  <li><b>Rising activity:</b> locations, formations and appointments reported more this week than their 4-week average.</li>
+  <li><b>Most reported:</b> top locations, formations or appointments, as a ranked list or a treemap.</li>
+  <li><b>Latest entries</b> and <b>Links to review</b> (Confirm / Reject / Later right here). Click any S No to open it.</li>
+  <li><b>Report</b> and <b>New entry</b> buttons at the top right.</li>
+</ul>
+</section>
+
+<section id="entry">
+<h2>6. New entry</h2>
+<figure><img src="img/06-new-entry.jpg" alt="New entry form"><figcaption>Fig 8. New entry. Fields marked * are required.</figcaption></figure>
+<table>
+  <tr><th>Field</th><th>How to fill it</th></tr>
+  <tr><td>Serial number</td><td>Given on save (SGR0001 …). It can't be changed.</td></tr>
+  <tr><td>Date *</td><td>Date of the input. Defaults to today.</td></tr>
+  <tr><td>Location *</td><td>Pick a place from the list, type <code>lat, long</code>, or press the map button to pick on the map.</td></tr>
+  <tr><td>Corps / Formation *</td><td>Fold-out tree: Command → Corps → Div → Bde (Fig 9).</td></tr>
+  <tr><td>Regiment / Arms *</td><td>Pick from the master list.</td></tr>
+  <tr><td>Strength</td><td>A number; mark it <b>Exact</b> or <b>Approx</b>.</td></tr>
+  <tr><td>Category *</td><td>One chip: ELINT, HUMINT, IMINT, OBS / Patrol report, OSINT, SIGINT, TECHINT.</td></tr>
+  <tr><td>Input *</td><td>What was seen or reported, where and when. Up to 2000 characters.</td></tr>
+  <tr><td>Appointment identified</td><td>Tick any appointments named (GOC, Bde Cdr, CO …).</td></tr>
+  <tr><td>Optional details</td><td>Source, source grading, grid ref (MGRS), tags, remarks, priority.</td></tr>
+  <tr><td>Attachments</td><td>After saving: photos, sketches, documents. They are stored encrypted.</td></tr>
+</table>
+<figure><img src="img/07-formation-tree.jpg" alt="Formation tree"><figcaption>Fig 9. The formation picker unfolds like the tree in Settings.</figcaption></figure>
+<h3>Duplicate warning</h3>
+<p>If the same input seems to be recorded already (same day ±1, same place or within 1 km, nearly the same words), SANGRAH stops and shows it. Choose <b>Go back and edit</b> or <b>Save anyway</b>.</p>
+<figure><img src="img/08-duplicate.jpg" alt="Duplicate warning"><figcaption>Fig 10. Duplicate warning: SGR0071 is 100% alike.</figcaption></figure>
+<figure><img src="img/09-saved.jpg" alt="Saved"><figcaption>Fig 11. Saved as SGR0091; 2 possible links found. Attach files now, or start the next entry.</figcaption></figure>
+</section>
+
+<section id="search">
+<h2>7. Search and link</h2>
+<figure><img src="img/10-search.jpg" alt="Search and link"><figcaption>Fig 12. All entries grouped by location.</figcaption></figure>
+<ul>
+  <li><b>Filter:</b> category chips (left) and a From–to date range (right). The top search box finds words, S No and places anywhere.</li>
+  <li><b>Group by:</b> Location, Formation, Appointment or None. Sort by <b>Newest first</b> or <b>Most entries</b>.</li>
+  <li><b>Status:</b> PENDING = link suggestions waiting; UNLINKED = no suggestions; LINKED = confirmed.</li>
+  <li>When the details panel is open, the chips switch to short forms (EL, HUM, IM, OBS, OS, SIG, TECH).</li>
+</ul>
+<h3>Select many</h3>
+<figure><img src="img/11-selection.jpg" alt="Selection bar"><figcaption>Fig 13. Tick rows (or press <kbd>X</kbd>) and a bar appears: Link selected, Add to report, Hold to delete.</figcaption></figure>
+<p><b>Hold to delete</b> must be held down, so one slip of the mouse doesn't delete anything. Deleted entries are logged in the audit log.</p>
+<h3>Details panel and link review</h3>
+<figure><img src="img/12-details.jpg" alt="Details panel"><figcaption>Fig 14. Click a row: its details open on the right with <b>Links to review</b> and the reason for each.</figcaption></figure>
+<p>For each suggested link press <b>Confirm</b>, <b>Reject</b> or <b>Later</b>. Confirmed links move to <b>Decided links</b> and can be undone. Use the arrows at the bottom to step through entries.</p>
+<table>
+  <tr><th>Link rule</th><th>Matches when</th></tr>
+  <tr><td>Location</td><td>Same place, or within 5 km</td></tr>
+  <tr><td>Formation</td><td>Same formation, including its sub-formations</td></tr>
+  <tr><td>Arm</td><td>Same regiment / arm</td></tr>
+  <tr><td>Appointment</td><td>Both name the same appointment</td></tr>
+  <tr><td>Words</td><td>The input texts share key words</td></tr>
+  <tr><td>Tags / Source</td><td>A shared tag, or the same source</td></tr>
+</table>
+<p>Only entries within ±7 days of each other are compared.</p>
+</section>
+
+<section id="map">
+<h2>8. Map</h2>
+<figure><img src="img/13-map.jpg" alt="Map"><figcaption>Fig 15. Each ring is one place: coloured by category, the number is the count of reports.</figcaption></figure>
+<ul>
+  <li><b>Views:</b> Pins + heat, Pins, Heat. Category chips hide or show a category.</li>
+  <li><b>Zoom:</b> scroll, the + / − buttons, or <b>Fit</b>. Zoom in to see single reports; click a pin to open its entry.</li>
+  <li><b>Find a place</b> or type <code>lat, long</code> to jump there.</li>
+  <li><b>Time bar:</b> set a From and To date, drag the slider, or press ▶ to play activity day by day.</li>
+  <li><b>Measure:</b> click two points; the distance in km is drawn on the line.</li>
+</ul>
+<h3>Draw area</h3>
+<figure><img src="img/14-map-area.jpg" alt="Draw area"><figcaption>Fig 16. A drawn area shows its size and count, and lists the entries inside it.</figcaption></figure>
+<ol>
+  <li>Press <b>Draw area</b> and click the corners. Click the first point again to close it.</li>
+  <li>The panel lists every entry inside. <b>Show in Search and link</b> opens just those entries; <b>Add to report</b> starts a report with them.</li>
+  <li>The area stays until you press <b>Clear</b>.</li>
+</ol>
+</section>
+
+<section id="profiles">
+<h2>9. Profiles</h2>
+<figure><img src="img/15-profile.jpg" alt="Profile"><figcaption>Fig 17. Profile of a location: stats, timeline, map extract and key facts.</figcaption></figure>
+<ul>
+  <li>Choose <b>Location</b>, <b>Formation</b> or <b>Appointment</b>, then pick one from the list. Formations use the same fold-out tree; counts include sub-units.</li>
+  <li><b>Timeline</b> lists every entry, newest first, with possible links. <b>Entries</b> shows them as a table.</li>
+  <li>Clicking an entry zooms the map extract to it; if the details panel is open, it follows your click.</li>
+  <li><b>Add to report</b> starts a report scoped to this profile; <b>New entry</b> starts one pre-filled.</li>
+</ul>
+</section>
+
+<section id="reports">
+<h2>10. Report builder</h2>
+<figure><img src="img/16-report.jpg" alt="Report builder"><figcaption>Fig 18. INTSUM preview, as it will print on A4.</figcaption></figure>
+<ol>
+  <li>Pick the type: <b>INTSUM</b>, <b>Consolidated</b>, <b>SPOTREP</b> or <b>INTREP</b>.</li>
+  <li>Pick the classification: Restricted, Confidential or Secret. It prints at the top and bottom of every page.</li>
+  <li>Set <b>Scope</b>: all entries or one location / formation / appointment, a date range and categories. Entries sent with <b>Add to report</b> (from a selection, a map area or a profile) arrive already chosen.</li>
+  <li>Set the <b>Letter</b> details (number, precedence), which <b>Contents</b> to include, and the <b>Summary</b>, <b>Assessment</b>, <b>Recommendations</b> and <b>Signature</b> text.</li>
+  <li>The preview updates as you type. Press <b>PDF</b> or <b>Excel</b> and choose where to save.</li>
+</ol>
+<div class="note">Paras are numbered 1, 2, 3 … with sub-paras (a), (b), as in the service-writing format. Every report generated is recorded in the audit log.</div>
+</section>
+
+<section id="audit">
+<h2>11. Audit log</h2>
+<figure><img src="img/17-audit.jpg" alt="Audit log"><figcaption>Fig 19. Every action, newest first, grouped by day.</figcaption></figure>
+<ul>
+  <li>Filter by Entries, Links, Reports, Backups, Lists or Sign-in. Click an S No to open the entry.</li>
+  <li>The log can't be edited or deleted, not even by the app: the database refuses it.</li>
+</ul>
+</section>
+
+<section id="settings">
+<h2>12. Settings, backup and master lists</h2>
+<figure><img src="img/18-settings-data.jpg" alt="Data and backup"><figcaption>Fig 20. Data and backup.</figcaption></figure>
+<h3>Back up and restore</h3>
+<ol>
+  <li><b>Back up now</b> asks for a drive or folder and makes a new <code>SANGRAH-backup-date-time</code> folder there. It never overwrites an older backup.</li>
+  <li>The copy stays encrypted; it opens only with this register's password.</li>
+  <li><b>Hold to restore</b> picks a backup folder, checks it opens with the current password and isn't damaged, then swaps it in. The current data is set aside, not deleted.</li>
+</ol>
+<div class="note">Back up to an external drive regularly, and keep the drive locked away.</div>
+<h3>Master lists</h3>
+<figure><img src="img/19-settings-formations.jpg" alt="Formations"><figcaption>Fig 21. Formations tree: Command → Corps → Div → Bde.</figcaption></figure>
+<p>Formations, Locations, Regt / Arms, Categories and Appointments are the lists every entry picks from. Add, rename or unfold items here. An item already used by an entry can't be removed, so old entries stay readable.</p>
+<h3>Password</h3>
+<figure><img src="img/20-settings-password.jpg" alt="Password settings"><figcaption>Fig 22. Change the password, or make a new recovery key.</figcaption></figure>
+<p><b>Hold to make a new key</b> replaces the recovery key; the old key stops working. Write the new one down at once.</p>
+</section>
+
+<section id="keys">
+<h2>13. Keyboard and command palette</h2>
+<figure><img src="img/21-palette.jpg" alt="Command palette"><figcaption>Fig 23. <kbd>Ctrl</kbd>+<kbd>K</kbd> opens the command palette: go anywhere, run actions, open an S No or a place.</figcaption></figure>
+<table>
+  <tr><th>Key</th><th>Does</th><th>Key</th><th>Does</th></tr>
+  <tr><td><kbd>1</kbd>–<kbd>6</kbd></td><td>Go to a view</td><td><kbd>/</kbd></td><td>Search</td></tr>
+  <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Next / previous row</td><td><kbd>N</kbd></td><td>New entry</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Open the row</td><td><kbd>X</kbd></td><td>Select the row</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Command palette</td><td><kbd>Esc</kbd></td><td>Back / close</td></tr>
+</table>
+<p>The sun / moon button at the top switches between the light and dark theme.</p>
+</section>
+
+<section id="security">
+<h2>14. Security</h2>
+<p>SANGRAH is built on the assumption that the laptop, a backup drive or a file can fall into the wrong hands. This is what protects the register.</p>
+<table>
+  <tr><th>Threat</th><th>Protection</th></tr>
+  <tr><td>Laptop or disk stolen</td><td>Whole register encrypted with SQLCipher (256-bit key). Attachments encrypted with AES-256-GCM. Without the password the files are unreadable.</td></tr>
+  <tr><td>Backup drive lost</td><td>Backups stay encrypted and open only with the register's password.</td></tr>
+  <tr><td>Password guessing at the keyboard</td><td>Strong password rules; after 5 misses a growing wait (up to 15 min) that survives a restart.</td></tr>
+  <tr><td>Stolen password file</td><td>Password stored only as a scrypt hash (memory-hard, slow to guess); the data key is sealed under it and checked in constant time.</td></tr>
+  <tr><td>Operator walks away</td><td>Locks after 10 min idle and when Windows locks; keys are dropped from memory on lock.</td></tr>
+  <tr><td>Data leaving the machine</td><td>No network at all: every outside request is blocked; no new windows or navigation.</td></tr>
+  <tr><td>Malicious text in an entry</td><td>All text is escaped; no scripts can run in the app or in reports (strict Content Security Policy).</td></tr>
+  <tr><td>Database tricks (SQL injection)</td><td>Every query is parameterised; search text is reduced to plain words.</td></tr>
+  <tr><td>Tampering with the page / devtools</td><td>The app's window is sandboxed and has no access to Windows; only a fixed list of actions can reach the data, only from the main window, and only when unlocked. Developer tools are off in the installed app.</td></tr>
+  <tr><td>Oversized input</td><td>Sizes are capped in the app's core (input 2000, other fields 500 characters).</td></tr>
+  <tr><td>Hiding an action</td><td>Append-only audit log; the database refuses edits and deletes.</td></tr>
+  <tr><td>Bad restore</td><td>Restore checks the backup's key and integrity first; current data is kept aside.</td></tr>
+</table>
+<h3>Tested by attacking it</h3>
+<p>Before release the tool was reviewed line by line and then attacked as an intruder would. Each weakness found was fixed and is covered by a test:</p>
+<table>
+  <tr><th>Attack tried</th><th>Result now</th></tr>
+  <tr><td>Open developer tools on the lock screen and guess passwords in a loop</td><td class="ok">Blocked: no dev tools; guesses throttled</td></tr>
+  <tr><td>Delete the password file to get a "first run" and set a new password</td><td class="ok">Blocked: refused while a register exists</td></tr>
+  <tr><td>Point an attachment at a file outside the app</td><td class="ok">Blocked: files resolved by name inside the app folder only</td></tr>
+  <tr><td>Send data calls from another page</td><td class="ok">Blocked: only the main window is accepted</td></tr>
+  <tr><td>Send a huge input to slow or crash the app</td><td class="ok">Blocked: size caps</td></tr>
+  <tr><td>Put markup into report dates</td><td class="ok">Blocked: dates must be YYYY-MM-DD</td></tr>
+</table>
+<p>The full report is in <code>docs/SECURITY-REVIEW.md</code>.</p>
+<div class="note warn"><b>Your part:</b> choose a strong password and never share it, keep the recovery key on paper in a locked place, lock the screen when you leave (<b>Log out</b>), and keep backups on an external drive stored safely.</div>
+</section>
+
+<section id="faq">
+<h2>15. FAQ and troubleshooting</h2>
+<h3>I forgot the password.</h3>
+<p>Use <b>Forgot password?</b> with the recovery key (section 4). Without the key the register can't be opened. This is by design.</p>
+<h3>It says "wait" when I sign in.</h3>
+<p>Too many wrong passwords. Wait for the time shown, then type carefully (check Caps Lock).</p>
+<h3>It says a register already exists but asks to restore the password file.</h3>
+<p>The password file (<code>auth.json</code>) is missing. Copy it back from your latest backup folder into the data folder (Settings → Data and backup → Show folder).</p>
+<h3>Why didn't my entry get links?</h3>
+<p>Links are only suggested for entries within ±7 days that share a place (within 5 km), formation, arm, appointment, words, tags or source. Status UNLINKED means none matched.</p>
+<h3>Can I change an entry's serial number?</h3>
+<p>No. Serial numbers are fixed so reports and the audit log always point to the same entry.</p>
+<h3>Can I remove a formation or place?</h3>
+<p>Only if no entry uses it. This keeps old entries readable.</p>
+<h3>How do I move the register to a new computer?</h3>
+<p>Back up to an external drive. Install SANGRAH on the new computer but don't open it. Copy everything in the backup folder (<code>sangrah.db</code>, <code>auth.json</code>, <code>files</code>) into <code>%APPDATA%\SANGRAH\data</code>, then open SANGRAH and sign in with the original password. (<b>Hold to restore</b> is for going back to an older backup of the same register.)</p>
+<h3>Can I extend the map area?</h3>
+<p>Yes. The map is a separate map-pack file. Drop a new <code>.pmtiles</code> pack into the maps folder; no reinstall is needed.</p>
+</section>
+
+</main>
+</body>
+</html>
