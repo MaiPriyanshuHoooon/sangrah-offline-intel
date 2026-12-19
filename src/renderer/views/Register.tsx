@@ -5,6 +5,9 @@ import { CatChip, Empty, Hl, RowMenu, blankClick, Ic, LinkBadge, Seg, Skeleton, 
 type Group = 'location' | 'formation' | 'appointments' | 'none'
 const GROUP_NOUN = { location: 'location', formation: 'formation', appointments: 'appointment', none: '' }
 
+// short chip names when space is tight (army short forms)
+const SHORT: Record<string, string> = { ELINT: 'EL', HUMINT: 'HUM', IMINT: 'IM', OBS: 'OBS', OSINT: 'OS', SIGINT: 'SIG', TECHINT: 'TECH' }
+
 export default function Register({ lists, text: topText = '', focus, onOpen, onSelect, onNew, onReport }: { lists: Lists; text?: string; focus?: { id: number; n: number }; onOpen: (id: number) => void; onSelect?: (id: number) => void; onNew: () => void; onReport?: (ids: number[]) => void }) {
   const [f, setF] = useState<Filter>({})
   const [text, setText] = useState(topText)
@@ -83,7 +86,7 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
         <span className="fb-cats">{lists.categories.map((c) => (
           <label key={c.id} className="chip-opt" data-cat={catKey(c.name)} title={c.name}>
             <input type="checkbox" checked={f.category_id === c.id} onChange={() => setF((x) => ({ ...x, category_id: x.category_id === c.id ? undefined : c.id }))} />
-            <span><span className="full">{c.name}</span><span className="short">{c.name.split(/[\s/]/)[0]}</span></span>
+            <span><span className="full">{c.name}</span><span className="short">{SHORT[c.name.split(/[\s/]/)[0].toUpperCase()] ?? c.name}</span></span>
           </label>
         ))}</span>
         <div className="vh-dates">
