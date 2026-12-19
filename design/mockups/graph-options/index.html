@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SANGRAH: link graph options</title>
+<style>
+:root{--bg:#18181a;--panel:#1f1f22;--card:#242428;--line:rgb(255 255 255/.08);--line-2:rgb(255 255 255/.14);--ink:#ececee;--ink-2:#a3a3ab;--ink-3:#74747c;--accent:oklch(.78 .1 250);--accent-soft:oklch(.78 .1 250/.16);--warn:oklch(.8 .13 75);
+  --humint:oklch(.74 .11 255);--sigint:oklch(.76 .11 165);--imint:oklch(.74 .11 330);--osint:oklch(.8 .12 85);--obs:oklch(.74 .13 45);--techint:oklch(.74 .04 230);--elint:oklch(.74 .11 295);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 var(--font);height:100dvh;display:grid;grid-template-rows:auto auto 1fr;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums slashed-zero}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line)}
+header h1{font-size:15px;margin:0}header p{margin:0;color:var(--ink-3);font-size:12px}
+.tabs{display:flex;gap:4px;padding:10px 24px;border-bottom:1px solid var(--line)}
+.tab{border:1px solid var(--line-2);background:transparent;border-radius:999px;padding:5px 12px;font-weight:600;font-size:12px;color:var(--ink-2)}
+.tab[aria-pressed=true]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent)}
+.tab b{font-family:var(--mono);margin-right:6px;color:var(--ink-3)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+.stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+.stage svg{width:100%;height:100%;display:block}
+.note{position:absolute;left:24px;top:16px;max-width:520px;color:var(--ink-2);font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.note b{color:var(--ink)}
+.legend{position:absolute;left:24px;bottom:16px;display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink-2)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.legend .ln{display:inline-block;width:18px;height:0;border-top:2px solid var(--ink-2);margin-right:5px;vertical-align:3px}
+.legend .ln.p{border-top-style:dashed;border-color:var(--warn)}
+aside{border-left:1px solid var(--line);background:var(--panel);padding:16px;overflow:auto}
+aside h2{font:700 20px var(--mono);margin:0 0 6px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid color-mix(in oklch,var(--c) 45%,transparent);color:var(--c)}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+.txt{border-left:2px solid var(--line-2);padding:6px 10px;margin:12px 0;color:var(--ink)}
+dl{display:grid;grid-template-columns:96px 1fr;gap:4px 8px;margin:0;font-size:12px}dt{color:var(--ink-3)}dd{margin:0}
+.lk{border-top:1px solid var(--line);padding:10px 0;font-size:12px}
+.lk button{border:0;background:none;padding:0;font:700 12px var(--mono);text-decoration:underline;color:var(--ink)}
+.lk .st{float:right;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.st.c{color:var(--sigint)}.st.p{color:var(--warn)}
+.why{color:var(--ink-3)}
+.empty{color:var(--ink-3)}
+.node{cursor:pointer}.node text{fill:var(--ink);font:600 10px var(--mono);pointer-events:none}
+.node.sel circle,.node.sel rect{stroke:#fff;stroke-width:2.5}
+.dim{opacity:.18}
+.edge{stroke:var(--ink-3);stroke-width:1.5;fill:none}.edge.p{stroke:var(--warn);stroke-dasharray:4 4}.edge.hot{stroke:var(--accent);stroke-width:2.5;opacity:1}
+.axis text{fill:var(--ink-3);font:10px var(--mono)}.axis line{stroke:var(--line-2)}
+.grp-label{fill:var(--ink-2);font:700 11px var(--font)}
+.cell{stroke:var(--bg);stroke-width:1;cursor:pointer}
+.mlabel{fill:var(--ink-2);font:10px var(--mono)}
+.crumb{position:absolute;bottom:16px;right:24px;display:flex;gap:6px;font:11px var(--mono);color:var(--ink-3)}
+.crumb button{border:1px solid var(--line-2);background:var(--card);border-radius:6px;padding:3px 8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div><h1>Link graph: 5 options</h1><p>Mockup only. Sample entries. Click any entry to see its data on the right. Pick one and I'll build it into Search and link as a List | Graph switch.</p></div></header>
+<nav class="tabs" id="tabs"></nav>
+<main><div class="stage" id="stage"></div><aside id="side"><p class="empty">Click an entry in the graph to see its details and links here.</p></aside></main>
+<script>
+const CAT={HUMINT:'--humint',SIGINT:'--sigint',IMINT:'--imint',OSINT:'--osint','OBS / Patrol':'--obs',TECHINT:'--techint',ELINT:'--elint'}
+const col=c=>`var(${CAT[c]})`
+// sample entries: [sno, date, place, formation, category, input]
+const E=[
+ ['SGR0072','2026-12-18','Akhnoor','303 Bde','SIGINT','Unknown net active on VHF near the post'],
+ ['SGR0019','2026-12-17','Akhnoor','99 Bde','HUMINT','Source reports movement of porters towards the ridge'],
+ ['SGR0074','2026-12-14','Akhnoor','104 Bde','OBS / Patrol','Patrol saw smoke from the forward slope'],
+ ['SGR0076','2026-11-26','Akhnoor','311 Bde','SIGINT','Increase in radio traffic, two new call signs'],
+ ['SGR0067','2026-12-18','Chushul','73 Bde','SIGINT','Increase in radio traffic, two new call signs'],
+ ['SGR0037','2026-12-18','Chushul','306 Bde','IMINT','New shelters seen on UAV imagery'],
+ ['SGR0021','2026-11-26','Chushul','121 Bde','SIGINT','Short bursts on HF after midnight'],
+ ['SGR0039','2026-11-12','Chushul','309 Bde','IMINT','Construction of a helipad seen on imagery'],
+ ['SGR0091','2026-12-01','Poonch','310 Bde','SIGINT','Short bursts on HF after midnight'],
+ ['SGR0090','2026-12-14','Poonch','93 Bde','TECHINT','Recovered drone parts identified as commercial quad'],
+ ['SGR0064','2026-11-25','Poonch','120 Bde','ELINT','New radar emission detected across the valley'],
+ ['SGR0041','2026-12-01','Poonch','93 Bde','IMINT','New shelters seen on UAV imagery'],
+ ['SGR0088','2026-11-07','Imphal','57 Mtn Div','IMINT','Fresh vehicle tracks on imagery near the pass'],
+ ['SGR0023','2026-11-20','Imphal','59 Bde','OSINT','Local media reports unusual convoy movement'],
+ ['SGR0068','2026-11-27','Imphal','57 Mtn Div','ELINT','New radar emission detected across the valley'],
+ ['SGR0026','2026-11-02','Gurez','168 Bde','OBS / Patrol','Fresh tracks on the ridge NE of post'],
+ ['SGR0044','2026-11-07','Gurez','168 Bde','HUMINT','Fresh vehicle tracks on imagery near the pass'],
+ ['SGR0087','2026-11-14','Gurez','268 Bde','ELINT','New radar emission detected across the valley'],
+].map(([sno,date,place,form,cat,text],i)=>({i,sno,date,place,form,cat,text}))
+const ix=Object.fromEntries(E.map(e=>[e.sno,e]))
+// links: [a, b, status c=confirmed p=pending, why]
+const L=[
+ ['SGR0072','SGR0019','c','same location (Akhnoor) · same source (SRC-5) · 1 day apart'],
+ ['SGR0072','SGR0076','p','same location · both mention radio traffic'],
+ ['SGR0019','SGR0074','p','same location · 3 days apart'],
+ ['SGR0067','SGR0076','p','same words: radio traffic, two new call signs'],
+ ['SGR0067','SGR0021','c','same location (Chushul) · SIGINT · same unit net'],
+ ['SGR0037','SGR0039','p','same location · both from UAV imagery'],
+ ['SGR0037','SGR0041','p','same words: new shelters seen on UAV imagery'],
+ ['SGR0091','SGR0021','p','same words: short bursts on HF after midnight'],
+ ['SGR0091','SGR0064','c','both identify OP Officer · same arms'],
+ ['SGR0090','SGR0041','p','same formation (93 Bde) · 13 days apart'],
+ ['SGR0064','SGR0068','p','same words: new radar emission'],
+ ['SGR0068','SGR0087','p','same words: new radar emission'],
+ ['SGR0088','SGR0044','p','same words: fresh vehicle tracks near the pass'],
+ ['SGR0023','SGR0068','c','same location (Imphal) · 7 days apart'],
+ ['SGR0088','SGR0068','p','same formation (57 Mtn Div)'],
+ ['SGR0026','SGR0044','c','same formation (168 Bde) · both mention tracks'],
+ ['SGR0087','SGR0026','p','same location (Gurez)'],
+].map(([a,b,s,why])=>({a:ix[a],b:ix[b],s,why}))
+const linksOf=e=>L.filter(l=>l.a===e||l.b===e)
+const other=(l,e)=>l.a===e?l.b:l.a
+let sel=null,view=0,focus=E[0]
+const ns='http://www.w3.org/2000/svg'
+const el=(t,a={},p)=>{const n=document.createElementNS(ns,t);for(const k in a)n.setAttribute(k,a[k]);p&&p.append(n);return n}
+const fmt=d=>new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})
+
+function side(e){
+  const s=document.getElementById('side')
+  if(!e){s.innerHTML='<p class="empty">Click an entry in the graph to see its details and links here.</p>';return}
+  s.innerHTML=`<h2>${e.sno}</h2><span class="chip" style="--c:${col(e.cat)}">${e.cat}</span>
+  <p class="txt">${e.text}</p>
+  <dl><dt>Date</dt><dd class="num">${fmt(e.date)} 26</dd><dt>Location</dt><dd>${e.place}</dd><dt>Formation</dt><dd>${e.form}</dd><dt>Links</dt><dd class="num">${linksOf(e).length}</dd></dl>
+  <p style="margin:16px 0 4px;font-weight:700;font-size:12px">Linked entries</p>
+  ${linksOf(e).map(l=>{const o=other(l,e);return `<div class="lk"><span class="st ${l.s}">${l.s==='c'?'Linked':'Pending'}</span><button data-go="${o.sno}">${o.sno}</button> · ${fmt(o.date)} · ${o.place}<div>${o.text}</div><div class="why">${l.why}</div></div>`}).join('')||'<p class="empty">No links.</p>'}`
+  s.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>pick(ix[b.dataset.go]))
+}
+function pick(e){sel=e;if(view===4)focus=e;render();side(e)}
+// highlight the picked entry, its links and its neighbours; dim the rest
+function mark(svg){
+  if(!sel)return
+  const near=new Set([sel,...linksOf(sel).map(l=>other(l,sel))])
+  svg.querySelectorAll('[data-e]').forEach(n=>{const e=E[n.dataset.e];n.classList.toggle('sel',e===sel);n.classList.toggle('dim',!near.has(e))})
+  svg.querySelectorAll('[data-l]').forEach(n=>{const l=L[n.dataset.l],on=l.a===sel||l.b===sel;n.classList.toggle('hot',on);n.classList.toggle('dim',!on)})
+}
+function node(g,e,x,y,r=14,label=true){
+  const n=el('g',{class:'node','data-e':e.i,transform:`translate(${x},${y})`},g)
+  el('circle',{r,fill:col(e.cat),'fill-opacity':.9},n)
+  if(label){const t=el('text',{y:r+13,'text-anchor':'middle'},n);t.textContent=e.sno}
+  n.onclick=()=>pick(e);return n
+}
+function edge(g,l,d){const p=el('path',{class:`edge ${l.s==='p'?'p':''}`,'data-l':L.indexOf(l),d},g);return p}
+function frame(note,legend=true){
+  const st=document.getElementById('stage');st.innerHTML=''
+  const svg=el('svg',{},st);const {width:W,height:H}=st.getBoundingClientRect()
+  const n=document.createElement('div');n.className='note';n.innerHTML=note;st.append(n)
+  if(legend){const lg=document.createElement('div');lg.className='legend';lg.innerHTML=Object.keys(CAT).map(c=>`<span><i style="background:${col(c)}"></i>${c}</span>`).join('')+'<span><span class="ln"></span>Linked</span><span><span class="ln p"></span>Pending</span>';st.append(lg)}
+  return {svg,W,H,st}
+}
+
+// 1 · Network: force-directed web of every entry
+function network(){
+  const {svg,W,H}=frame('<b>1 · Network.</b> Every entry is a dot, every link a line. Groups that talk to each other pull together. Best for spotting clusters at a glance.')
+  const P=E.map((e,k)=>({e,x:W/2+Math.cos(k)*200,y:H/2+Math.sin(k*1.7)*160,vx:0,vy:0}))
+  for(let t=0;t<300;t++){ // tiny force layout: repel all, pull linked, pull to centre
+    for(const a of P)for(const b of P){if(a===b)continue;const dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+.01,f=2600/d2;a.vx+=dx*f/Math.sqrt(d2);a.vy+=dy*f/Math.sqrt(d2)}
+    for(const l of L){const a=P[l.a.i],b=P[l.b.i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),f=(d-90)*.02;a.vx+=dx/d*f;a.vy+=dy/d*f;b.vx-=dx/d*f;b.vy-=dy/d*f}
+    for(const p of P){p.vx+=(W/2-p.x)*.004;p.vy+=(H/2-p.y)*.004;p.x+=p.vx*.5;p.y+=p.vy*.5;p.vx*=.6;p.vy*=.6;p.x=Math.max(40,Math.min(W-40,p.x));p.y=Math.max(90,Math.min(H-60,p.y))}
+  }
+  const g=el('g',{},svg);L.forEach(l=>edge(g,l,`M${P[l.a.i].x},${P[l.a.i].y}L${P[l.b.i].x},${P[l.b.i].y}`))
+  P.forEach(p=>node(g,p.e,p.x,p.y,8+linksOf(p.e).length*2.5));mark(svg)
+}
+
+// 2 · By location: one bubble per place, entries inside, links cross between bubbles
+function clusters(){
+  const {svg,W,H}=frame('<b>2 · By location.</b> One circle per place with its entries inside. Lines that leave a circle show a place linked to another place.')
+  const places=[...new Set(E.map(e=>e.place))],R=Math.min(W,H)*.32,pos={}
+  const g=el('g',{},svg),ge=el('g',{},svg)
+  places.forEach((p,k)=>{const a=k/places.length*Math.PI*2-Math.PI/2,cx=W/2+Math.cos(a)*R*1.25,cy=H/2+20+Math.sin(a)*R
+    const es=E.filter(e=>e.place===p),r=34+es.length*7
+    el('circle',{cx,cy,r,fill:'var(--card)',stroke:'var(--line-2)'},g);const t=el('text',{x:cx,y:cy-r-8,'text-anchor':'middle',class:'grp-label'},g);t.textContent=`${p} · ${es.length}`
+    es.forEach((e,j)=>{const b=j/es.length*Math.PI*2;pos[e.i]=[cx+Math.cos(b)*r*.55,cy+Math.sin(b)*r*.55]})})
+  L.forEach(l=>{const[a,b]=[pos[l.a.i],pos[l.b.i]],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;edge(ge,l,`M${a[0]},${a[1]}Q${(mx+W/2)/2},${(my+H/2)/2} ${b[0]},${b[1]}`)})
+  E.forEach(e=>node(ge,e,...pos[e.i],9));mark(svg)
+}
+
+// 3 · Timeline: entries on a date axis, arcs join linked entries
+function timeline(){
+  const {svg,W,H}=frame('<b>3 · Timeline.</b> Entries sit on a date line; arcs join linked entries. Tall arcs = links far apart in time. Good for seeing what built up over days.')
+  const t0=+new Date('2026-10-30'),t1=+new Date('2026-12-22'),x=d=>60+(+new Date(d)-t0)/(t1-t0)*(W-120),base=H*.62
+  const ax=el('g',{class:'axis'},svg);el('line',{x1:40,x2:W-40,y1:base,y2:base},ax)
+  for(let d=new Date('2026-11-01');d<new Date(t1);d.setDate(d.getDate()+7)){const xx=x(d);el('line',{x1:xx,x2:xx,y1:base-4,y2:base+4},ax);const t=el('text',{x:xx,y:base+22,'text-anchor':'middle'},ax);t.textContent=fmt(d)}
+  // labels go in the first row below the axis where they don't touch the previous label
+  const rows=[],pos={};E.slice().sort((a,b)=>a.date<b.date?-1:1).forEach(e=>{const xx=x(e.date);let r=rows.findIndex(last=>xx-last>64);if(r<0)r=rows.push(-1e9)-1;rows[r]=xx;pos[e.i]=[xx,base+40+r*22]})
+  const g=el('g',{},svg)
+  L.forEach(l=>{const[a,b]=[pos[l.a.i],pos[l.b.i]],h=Math.min(base-110,Math.abs(a[0]-b[0])*.6+30);edge(g,l,`M${a[0]},${base}C${a[0]},${base-h} ${b[0]},${base-h} ${b[0]},${base}`)})
+  E.forEach(e=>{const[xx,yy]=pos[e.i];el('line',{x1:xx,x2:xx,y1:base,y2:yy-8,stroke:'var(--line-2)'},g);node(g,e,xx,base,7,false);const n=node(g,e,xx,yy,0.1);n.querySelector('text').setAttribute('y',4)})
+  mark(svg)
+}
+
+// 4 · Matrix: every entry against every entry; a filled cell is a link
+function matrix(){
+  const {svg,W,H}=frame('<b>4 · Matrix.</b> Each row and column is an entry; a filled square means the two are linked (solid = linked, faint = pending). No tangled lines, scales to hundreds.',false)
+  const n=E.length,s=Math.min((H-160)/n,(W-200)/n,30),ox=(W-n*s)/2+30,oy=120
+  const g=el('g',{},svg)
+  E.forEach((e,k)=>{const t=el('text',{x:ox-6,y:oy+k*s+s/2+3,'text-anchor':'end',class:'mlabel','data-e':e.i},g);t.textContent=e.sno;t.style.cursor='pointer';t.onclick=()=>pick(e)
+    const u=el('text',{transform:`translate(${ox+k*s+s/2+3},${oy-6}) rotate(-60)`,class:'mlabel','data-e':e.i},g);u.textContent=e.sno})
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+    const l=L.find(l=>(l.a.i===r&&l.b.i===c)||(l.a.i===c&&l.b.i===r))
+    const rect=el('rect',{class:'cell',x:ox+c*s,y:oy+r*s,width:s,height:s,rx:3,fill:r===c?'var(--line)':l?(l.s==='c'?col(E[r].cat):'color-mix(in oklch,var(--warn) 35%,transparent)'):'var(--card)'},g)
+    if(l){rect.dataset.l=L.indexOf(l);const tt=el('title',{},rect);tt.textContent=`${l.a.sno} ↔ ${l.b.sno}: ${l.why}`;rect.onclick=()=>pick(E[r])}
+  }
+  if(sel){g.querySelectorAll('rect').forEach(r=>{const y=Math.round((+r.getAttribute('y')-oy)/s),x=Math.round((+r.getAttribute('x')-ox)/s);if(y!==sel.i&&x!==sel.i)r.classList.add('dim')})}
+}
+
+// 5 · Focus: one entry in the middle, its links around it, their links on the outer ring
+function ego(){
+  const {svg,W,H,st}=frame('<b>5 · Focus.</b> One entry in the centre, what it links to around it, and the next step out on the outer ring. Click any dot to make it the centre, like walking the chain.')
+  const cx=W/2,cy=H/2+20,r1=Math.min(W,H)*.2,r2=Math.min(W,H)*.38
+  const ring1=linksOf(focus).map(l=>other(l,focus)),seen=new Set([focus,...ring1]),ring2=[]
+  ring1.forEach(e=>linksOf(e).forEach(l=>{const o=other(l,e);if(!seen.has(o)){seen.add(o);ring2.push([o,e])}}))
+  el('circle',{cx,cy,r:r1,fill:'none',stroke:'var(--line)'},svg);el('circle',{cx,cy,r:r2,fill:'none',stroke:'var(--line)','stroke-dasharray':'2 6'},svg)
+  const pos={[focus.i]:[cx,cy]},g=el('g',{},svg)
+  ring1.forEach((e,k)=>{const a=k/ring1.length*Math.PI*2-Math.PI/2;pos[e.i]=[cx+Math.cos(a)*r1,cy+Math.sin(a)*r1]})
+  ring2.forEach(([e,p],k)=>{const a=Math.atan2(pos[p.i][1]-cy,pos[p.i][0]-cx)+(k%2?.35:-.35);pos[e.i]=[cx+Math.cos(a)*r2,cy+Math.sin(a)*r2]})
+  L.filter(l=>pos[l.a.i]&&pos[l.b.i]).forEach(l=>edge(g,l,`M${pos[l.a.i]}L${pos[l.b.i]}`))
+  node(g,focus,cx,cy,22);ring1.forEach(e=>node(g,e,...pos[e.i],13));ring2.forEach(([e])=>node(g,e,...pos[e.i],9))
+  const c=document.createElement('div');c.className='crumb';c.innerHTML=`centre: <b style="color:var(--ink)">${focus.sno}</b> · ${ring1.length} direct · ${ring2.length} one step further`;st.append(c)
+  sel=focus;side(focus);svg.querySelector(`[data-e="${focus.i}"]`).classList.add('sel')
+}
+
+const V=[['Network',network],['By location',clusters],['Timeline',timeline],['Matrix',matrix],['Focus',ego]]
+function render(){V[view][1]()}
+const tabs=document.getElementById('tabs')
+V.forEach(([n],k)=>{const b=document.createElement('button');b.className='tab';b.innerHTML=`<b>${k+1}</b>${n}`;b.onclick=()=>{view=k;[...tabs.children].forEach((t,j)=>t.setAttribute('aria-pressed',j===k));if(k===4&&sel)focus=sel;render()};tabs.append(b)})
+tabs.children[0].setAttribute('aria-pressed',true)
+addEventListener('resize',render);addEventListener('keydown',e=>{const n=+e.key;if(n>=1&&n<=5)tabs.children[n-1].click()})
+render()
+</script>
+</body>
+</html>
