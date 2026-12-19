@@ -34,3 +34,7 @@
   .usp b { display:block; margin-bottom: 2pt; }
   a { color: var(--accent); }
   @media screen { body { background:#f0efea; } main { background:#fff; padding: 14mm; margin: 10mm auto; box-shadow: 0 1px 6px rgb(0 0 0 / .08); } }
+  .shots.two { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt; align-items: start; }
+  .shots.two img { width: 100%; }
+  .shots.two figcaption { grid-column: 1 / -1; }
+  .shots:not(.two) img { width: 62%; }

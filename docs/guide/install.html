@@ -15,51 +15,63 @@
   <div class="sub">Installation Guide</div>
 </div>
 
-<h2>1. What you need</h2>
-<table>
-  <tr><th>Item</th><th>Requirement</th></tr>
-  <tr><td>Computer</td><td>Windows 10 or 11, 64-bit, 8 GB RAM or more</td></tr>
-  <tr><td>Disk space</td><td>About 500 MB for the app and data, plus about 2.5 GB for the India map pack</td></tr>
-  <tr><td>Rights</td><td>A Windows administrator account, only for installing</td></tr>
-  <tr><td>Files</td><td><code>SANGRAH-Setup-&lt;version&gt;.exe</code> and the map pack (<code>india.pmtiles</code>, <code>context.pmtiles</code>)</td></tr>
-  <tr><td>Backup drive</td><td>An external drive or USB stick kept only for SANGRAH backups</td></tr>
-</table>
+<h2>1. Get the installer</h2>
 <div class="note">The workstation never needs the internet. Copy the files onto it from an approved USB drive.</div>
-
-<h2>2. Get the installer</h2>
 <ol>
   <li>On a computer with internet, open the project's <b>GitHub → Releases</b> page.</li>
   <li>Download <code>SANGRAH-Setup-&lt;version&gt;.exe</code> from the latest release.</li>
-  <li>Copy it, with the map pack files, onto the approved USB drive.</li>
+  <li>On the approved USB drive, make a <b>SANGRAH</b> folder with two folders inside: <b>Installer</b> (the setup file) and <b>Maps</b> (<code>india.pmtiles</code> and <code>context.pmtiles</code>).</li>
 </ol>
 <p>The installer is built automatically on GitHub from the project's code each time a new version is tagged, so every release comes from the same source.</p>
 
-<h2>3. Install</h2>
+<h2>2. Install</h2>
+<p>The red numbers on the pictures match the steps.</p>
 <ol>
-  <li>On the workstation, double-click <code>SANGRAH-Setup-&lt;version&gt;.exe</code>.</li>
-  <li>If Windows shows <b>"Windows protected your PC"</b>: the installer isn't code-signed yet. Press <b>More info</b>, check the file name is <code>SANGRAH-Setup-…</code>, then <b>Run anyway</b>.</li>
-  <li>Windows asks to allow the installer to make changes: press <b>Yes</b> (administrator rights). SANGRAH installs for every user of the computer.</li>
-  <li>Keep the suggested folder or pick another, then press <b>Install</b>.</li>
-  <li>Press <b>Finish</b>. A <b>SANGRAH</b> shortcut appears on the desktop and in the Start menu.</li>
+  <li>Plug in the USB drive and open its <b>SANGRAH</b> folder, then the <b>Installer</b> folder.</li>
+  <li>Double-click <code>SANGRAH-Setup-&lt;version&gt;</code>.</li>
 </ol>
+<figure class="shots two"><img src="img/install/i01-folder.jpg" alt=""><img src="img/install/i02-exe.jpg" alt=""><figcaption>Steps 1–2: open Installer, then double-click the setup file.</figcaption></figure>
+<ol start="3">
+  <li>Windows shows <b>"Windows protected your PC"</b> because the installer isn't code-signed yet. Press <b>More info</b>.</li>
+  <li>Check the app is <code>SANGRAH-Setup-…</code>, then press <b>Run anyway</b>.</li>
+</ol>
+<figure class="shots two"><img src="img/install/i03-smartscreen.jpg" alt=""><img src="img/install/i04-run-anyway.jpg" alt=""><figcaption>Steps 3–4: More info, then Run anyway.</figcaption></figure>
+<ol start="5">
+  <li>Windows asks to allow the app to make changes: press <b>Yes</b> (needs administrator rights). SANGRAH installs for every user of the computer.</li>
+</ol>
+<figure class="shots"><img src="img/install/i05-uac.jpg" alt=""><figcaption>Step 5: press Yes.</figcaption></figure>
+<ol start="6">
+  <li>Keep the suggested folder <code>C:\Program Files\SANGRAH</code>, or press <b>Browse…</b> to pick another.</li>
+  <li>Press <b>Install</b> and wait for the bar to fill.</li>
+</ol>
+<figure class="shots two"><img src="img/install/i06-location.jpg" alt=""><img src="img/install/i07-installing.jpg" alt=""><figcaption>Steps 6–7: choose the folder, Install, wait.</figcaption></figure>
+<ol start="8">
+  <li>The finish page appears. A <b>SANGRAH</b> shortcut is now on the desktop and in the Start menu.</li>
+  <li>If you haven't copied the map pack yet, untick <b>Run SANGRAH</b>.</li>
+  <li>Press <b>Finish</b>.</li>
+</ol>
+<figure class="shots"><img src="img/install/i08-finish.jpg" alt=""><figcaption>Steps 9–10: untick Run SANGRAH, then Finish.</figcaption></figure>
 
-<h2>4. Copy the map pack</h2>
+<h2>3. Copy the map pack</h2>
 <ol>
-  <li>Open File Explorer and go to <code>C:\ProgramData</code> (type it into the address bar; the folder is hidden).</li>
-  <li>Create the folder <code>SANGRAH\maps</code>, so the full path is <code>C:\ProgramData\SANGRAH\maps</code>.</li>
-  <li>Copy <code>india.pmtiles</code> and <code>context.pmtiles</code> into it.</li>
+  <li>On the USB drive, open <b>SANGRAH → Maps</b>. Select <code>india.pmtiles</code> and <code>context.pmtiles</code> and copy them (Ctrl+C).</li>
+  <li>In File Explorer's address bar type <code>C:\ProgramData</code> and press Enter (the folder is hidden). Create the folder <code>SANGRAH</code>, and inside it <code>maps</code>, so the path is <code>C:\ProgramData\SANGRAH\maps</code>.</li>
+  <li>Open <code>maps</code> and paste (Ctrl+V). Both files must be there.</li>
   <li>Start (or restart) SANGRAH. The Map now shows the full map.</li>
 </ol>
+<figure class="shots two"><img src="img/install/i09-maps-source.jpg" alt=""><img src="img/install/i10-maps-dest.jpg" alt=""><figcaption>Step 1: copy both files. Steps 2–3: paste them into C:\ProgramData\SANGRAH\maps.</figcaption></figure>
 <div class="note">To cover a different area later, replace <code>india.pmtiles</code> with another <code>.pmtiles</code> pack. No reinstall is needed.</div>
 
-<h2>5. First start</h2>
+<h2>4. First start</h2>
 <ol>
-  <li>Open <b>SANGRAH</b> from the desktop.</li>
-  <li>Create the operator password and write down the recovery key (User Guide, section 3).</li>
+  <li>Double-click <b>SANGRAH</b> on the desktop.</li>
+  <li>The first-run screen asks for a new operator password. Create it and write down the recovery key (User Guide, section 3).</li>
   <li>Make the first backup at once: <b>Settings → Data and backup → Back up now</b>.</li>
 </ol>
+<figure class="shots two"><img src="img/install/i11-shortcut.jpg" alt=""><img src="img/install/i12-first-run.jpg" alt=""><figcaption>Step 1: the desktop shortcut. Step 2: the first-run password screen.</figcaption></figure>
 
-<h2>6. Where things are</h2>
+
+<h2>5. Where things are</h2>
 <table>
   <tr><th>What</th><th>Folder</th></tr>
   <tr><td>The app</td><td><code>C:\Program Files\SANGRAH</code> (or the folder chosen at install)</td></tr>
@@ -69,22 +81,22 @@
 </table>
 <p>Settings → Data and backup → <b>Show folder</b> opens the data folder.</p>
 
-<h2>7. Update to a new version</h2>
+<h2>6. Update to a new version</h2>
 <ol>
   <li>Make a backup (<b>Back up now</b>).</li>
   <li>Close SANGRAH and run the new <code>SANGRAH-Setup-&lt;version&gt;.exe</code>. It installs over the old version.</li>
   <li>Open SANGRAH and sign in with the same password. All entries, links and settings are kept.</li>
 </ol>
 
-<h2>8. Move to a new computer</h2>
+<h2>7. Move to a new computer</h2>
 <ol>
   <li>On the old computer, <b>Back up now</b> to the external drive.</li>
-  <li>On the new computer, install SANGRAH and copy the map pack (sections 3 and 4), but <b>don't open SANGRAH yet</b>.</li>
+  <li>On the new computer, install SANGRAH and copy the map pack (sections 2 and 3), but <b>don't open SANGRAH yet</b>.</li>
   <li>Copy everything from the backup folder (<code>sangrah.db</code>, <code>auth.json</code>, <code>files</code>) into <code>%APPDATA%\SANGRAH\data</code> (create the folder if needed).</li>
   <li>Open SANGRAH and sign in with the original password.</li>
 </ol>
 
-<h2>9. Uninstall</h2>
+<h2>8. Uninstall</h2>
 <ol>
   <li>Windows <b>Settings → Apps → Installed apps → SANGRAH → Uninstall</b>.</li>
   <li>The register is <b>not</b> deleted. It stays in <code>%APPDATA%\SANGRAH\data</code>, encrypted.</li>
@@ -92,10 +104,10 @@
 </ol>
 <div class="note warn">Deleting the data folder can't be undone. Without a backup the register is gone.</div>
 
-<h2>10. Troubleshooting</h2>
+<h2>9. Troubleshooting</h2>
 <table>
   <tr><th>Problem</th><th>Fix</th></tr>
-  <tr><td>"Windows protected your PC"</td><td>More info → Run anyway (section 3). Expected until the installer is code-signed.</td></tr>
+  <tr><td>"Windows protected your PC"</td><td>More info → Run anyway (section 2). Expected until the installer is code-signed.</td></tr>
   <tr><td>Map has no background</td><td>The map pack is missing or in the wrong folder. Check <code>C:\ProgramData\SANGRAH\maps</code> holds the <code>.pmtiles</code> files, then restart.</td></tr>
   <tr><td>Antivirus blocks or deletes the app</td><td>Ask IT to allow <code>C:\Program Files\SANGRAH\SANGRAH.exe</code>.</td></tr>
   <tr><td>Asks to restore the password file</td><td><code>auth.json</code> is missing from the data folder. Copy it back from the latest backup.</td></tr>
