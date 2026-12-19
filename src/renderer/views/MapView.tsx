@@ -358,7 +358,7 @@ export default function MapView({ lists, onSelect, reload, onShowIds, onReport }
       inArea = vis.filter((e) => { const c = p.at.get(e.location_id!); return c && inside(c, pts) })
       const cx = pts.reduce((t, q) => t + q[0], 0) / pts.length, cy = pts.reduce((t, q) => t + q[1], 0) / pts.length
       // result sits inside the area, like the km label on a measure line
-      shape = <><polygon points={pts.map((q) => q.join(',')).join(' ')} /><text x={cx} y={cy} textAnchor="middle">{`${(Math.abs(a / 2) * p.kmU ** 2).toFixed(1)} sq km · ${inArea.length} ${inArea.length === 1 ? 'entry' : 'entries'}`}</text></>
+      shape = <><polygon points={pts.map((q) => q.join(',')).join(' ')} /><text x={cx} y={cy} textAnchor="middle"><tspan x={cx}>{`${Math.round(Math.abs(a / 2) * p.kmU ** 2).toLocaleString('en-IN')} sq km`}</tspan><tspan x={cx} dy="1.3em">{`${inArea.length} ${inArea.length === 1 ? 'entry' : 'entries'}`}</tspan></text></>
     } else if (pts.length) shape = <polyline points={pts.map((q) => q.join(',')).join(' ')} />
   }
 
