@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell } from 'electron'
 import { join } from 'node:path'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, dataInfo, restore } from './backup.ts'
@@ -59,6 +59,8 @@ ipcMain.handle('auth:state', () => ({ firstRun: isFirstRun(AUTH), unlocked: !!db
 ipcMain.handle('auth:unlock', (_e, pw: string) => {
   if (typeof pw !== 'string' || !pw) return { ok: false, error: 'Enter your password.' }
   const first = isFirstRun(AUTH)
+  // Never set a new password over an existing register: that would replace its key file for good.
+  if (first && existsSync(DB)) return { ok: false, error: `A register already exists, but its password file is missing. Copy auth.json from your latest SANGRAH backup into ${dataDir}, then restart.` }
   // Rules apply when the password is set; existing passwords still unlock.
   if (first && !strongPassword(pw)) return { ok: false, error: 'The password does not meet all the rules.' }
   const wait = () => Math.ceil(waitMs(AUTH) / 1000)
