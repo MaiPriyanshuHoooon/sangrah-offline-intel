@@ -12,13 +12,14 @@ export default function Profile({ lists, start, onSelect, onPeek, onOpen, onRepo
   // Report counts per place / formation / appointment, so the picker leads with what has data.
   const [counts, setCounts] = useState<Record<ProfileKind, Map<number, number>>>()
   useEffect(() => {
+    const up = new Map(lists.formations.map((f) => [f.id, f.parent_id ?? undefined]))
     window.api.search({}).then((es) => {
       const c = { location: new Map<number, number>(), formation: new Map<number, number>(), appointment: new Map<number, number>() }
       const add = (m: Map<number, number>, k?: number | null) => k != null && m.set(k, (m.get(k) ?? 0) + 1)
-      for (const e of es) { add(c.location, e.location_id); add(c.formation, e.formation_id); for (const a of JSON.parse(e.appointment_ids_json || "[]") as number[]) add(c.appointment, a) }
+      for (const e of es) { add(c.location, e.location_id); for (let f: number | undefined = e.formation_id ?? undefined; f != null; f = up.get(f)) add(c.formation, f); /* counted on every parent too */ for (const a of JSON.parse(e.appointment_ids_json || "[]") as number[]) add(c.appointment, a) }
       setCounts(c)
     })
-  }, [])
+  }, [lists])
   const opts = useMemo(() => {
     const sort = (k: ProfileKind, xs: { value: string; label: string }[]) => {
       const m = counts?.[k]; if (!m) return xs

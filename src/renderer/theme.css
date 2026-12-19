@@ -1112,3 +1112,5 @@ div.insp-links+div.insp-links{border-top:1px solid var(--line)}
 .area-panel footer{display:grid;gap:6px;padding:8px;border-top:1px solid var(--line)}.area-panel footer .btn{justify-content:center}
 .map-time input[type=date]{height:30px;padding:0 6px;border-radius:calc(var(--r) - 4px);border:1px solid var(--line-2);background:var(--field);color:var(--ink);flex:none}
 .only-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--accent);background:var(--accent-soft);border-radius:var(--r-in);font-size:12px}
+.prof-map .card-h{flex-wrap:wrap;row-gap:6px}.prof-map .card-h h2{white-space:nowrap;flex:none}.prof-map .card-h .card-meta{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prof-map{container:pmap/inline-size}@container pmap (max-width:440px){.prof-map .card-h .card-meta{order:9;flex:1 0 100%}} /* narrow: S No line drops under the title */
