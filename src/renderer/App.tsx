@@ -157,6 +157,7 @@ function Shell() {
   const now = useClock()
   const [view, setView] = useState<View>('dashboard')
   const [editId, setEditId] = useState<number>()
+  const [only, setOnly] = useState<number[]>() // Search and link limited to these (from a map area)
   const [lists, setLists] = useState<Lists>()
   const [sel, setSel] = useState<number>()
   const [collapsed, setCollapsed] = useState(localStorage.side === 'collapsed')
@@ -178,7 +179,7 @@ function Shell() {
   const reload = () => window.api.lists().then(setLists)
   useEffect(() => { reload() }, [])
 
-  const go = (v: View, id?: number) => { setFocus(undefined); if (v !== view) hist.current = [...hist.current.slice(-29), view]; setEditId(id); setView(v) }
+  const go = (v: View, id?: number) => { setFocus(undefined); setOnly(undefined); if (v !== view) hist.current = [...hist.current.slice(-29), view]; setEditId(id); setView(v) }
   const back = () => { const v = hist.current.pop(); if (v) { setEditId(undefined); setView(v) } }
   const fold = () => { const c = !collapsed; setCollapsed(c); setPeek(false); localStorage.side = c ? 'collapsed' : 'open' }
   const flipInsp = () => setInsp(!insp)
@@ -234,11 +235,11 @@ function Shell() {
   }
   const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
     : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} reload={reload} />
-      : view === 'search' ? <Register lists={lists} text={q} focus={focus} onOpen={open} onSelect={select} onNew={() => go('entry')} onReport={toReport} />
+      : view === 'search' ? <Register lists={lists} text={q} focus={focus} only={only} onAll={() => setOnly(undefined)} onOpen={open} onSelect={select} onNew={() => go('entry')} onReport={toReport} />
         : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={select} onPick={select} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} q={q} />
         : view === 'audit' ? <Audit onShow={show} />
           : view === 'settings' ? <Settings lists={lists} reload={reload} />
-            : view === 'map' ? <MapView lists={lists} onSelect={select} reload={reload} />
+            : view === 'map' ? <MapView lists={lists} onSelect={select} reload={reload} onShowIds={(ids) => { go('search'); setOnly(ids) }} onReport={toReport} />
               : view === 'profile' ? <Profile lists={lists} start={prof} onSelect={select} onOpen={open} onNew={() => go('entry')} onReport={(kind, id, name) => { setScope({ kind, id, name }); setPicks(undefined); go('report') }} />
                 : <Report lists={lists} scope={scope} ids={picks} onClearIds={() => setPicks(undefined)} />
 

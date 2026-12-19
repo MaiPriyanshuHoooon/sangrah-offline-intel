@@ -267,7 +267,8 @@ export function MapSearch({ locs, onGo, value = '', placeholder = 'Find a place 
   )
 }
 
-export default function MapView({ lists, onSelect, reload }: { lists: Lists; onSelect: (id: number) => void; reload: () => void }) {
+export default function MapView({ lists, onSelect, reload, onShowIds, onReport }: { lists: Lists; onSelect: (id: number) => void; reload: () => void; onShowIds: (ids: number[]) => void; onReport: (ids: number[]) => void }) {
+  const [range, setRange] = useState<{ from?: string; to?: string }>({})
   const [all, setAll] = useState<Entry[]>()
   const [mode, setMode] = useState<'both' | 'pins' | 'heat'>('both')
   const [off, setOff] = useState<Set<string>>(new Set())
@@ -314,10 +315,11 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
   useEffect(() => { window.api.search({}).then(setAll) }, [])
   // Every calendar day from the first entry to today, so the slider ends on today, not on the last entry.
   const days = useMemo(() => {
-    const first = (all ?? []).reduce((m, e) => (e.date < m ? e.date : m), today()), out: string[] = []
-    for (let d = new Date(first + 'T00:00:00Z'); out.length < 3660; d.setUTCDate(d.getUTCDate() + 1)) { const s = d.toISOString().slice(0, 10); out.push(s); if (s >= today()) break }
+    // From–to on the time bar bound the slider and Play; default = first entry to today
+    const first = range.from ?? (all ?? []).reduce((m, e) => (e.date < m ? e.date : m), today()), last = range.to ?? today(), out: string[] = []
+    for (let d = new Date(first + 'T00:00:00Z'); out.length < 3660; d.setUTCDate(d.getUTCDate() + 1)) { const s = d.toISOString().slice(0, 10); out.push(s); if (s >= last) break }
     return out
-  }, [all])
+  }, [all, range])
   useEffect(() => setDay(days.length - 1), [days])
   // Play steps the slider one reporting day at a time.
   useEffect(() => {
@@ -328,7 +330,7 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
 
   if (!all || !p) return all && !p ? <div className="view-inner"><div className="card"><Empty title="No mapped locations" body="Add latitude and longitude to locations in Settings to see them here." /></div></div> : <Skeleton rows={6} />
   const upTo = days[day] ?? '9999'
-  const vis = all.filter((e) => e.date <= upTo && !off.has(catKey(e.category)))
+  const vis = all.filter((e) => e.date >= days[0] && e.date <= upTo && !off.has(catKey(e.category)))
   const pins = pinXY(p, all, z)
 
   const pt = (ev: React.MouseEvent) => toSvg(ev.clientX, ev.clientY)
@@ -337,26 +339,26 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
     if (!tool) return
     const q = pt(ev)
     if (tool === 'measure') return setPts((x) => (x.length >= 2 ? [q] : [...x, q]))
-    if (closed) { setClosed(false); return setPts([q]) }
+    if (closed) return // a finished area stays until Clear
     if (pts.length >= 3 && Math.hypot(q[0] - pts[0][0], q[1] - pts[0][1]) < 12 * z) return setClosed(true)
     setPts((x) => [...x, q])
   }
   const pick = (t: 'measure' | 'draw' | null) => { setTool(tool === t ? null : t); setPts([]); setClosed(false) }
 
   let hint: React.ReactNode = found ? <>{found.name} · <span className="num">{mgrs(found.lat, found.lon)}</span>{found.id == null && <button className="lnk" onClick={async () => { await window.api.addListItem('location', { name: found.name, lat: found.lat, lon: found.lon }).then(reload, () => toast('That name is already in your locations.')); setFound({ ...found, id: -1 }) }}>Add to my locations</button>}<button className="lnk" onClick={() => setFound(undefined)}>Clear</button></> : null, shape = null
+  let inArea: Entry[] = []
   if (tool === 'measure') {
-    hint = 'Click two points to measure.'
     if (pts.length === 2) {
-      const d = km(pts[0], pts[1], p); hint = `Distance ${d.toFixed(2)} km (straight line)`
+      const d = km(pts[0], pts[1], p)
       shape = <><line x1={pts[0][0]} y1={pts[0][1]} x2={pts[1][0]} y2={pts[1][1]} /><text x={(pts[0][0] + pts[1][0]) / 2 + 8} y={(pts[0][1] + pts[1][1]) / 2 - 8}>{d.toFixed(2)} km</text></>
     }
   } else if (tool === 'draw') {
-    hint = pts.length ? `${pts.length} point${pts.length > 1 ? 's' : ''}. Click the first point to close.` : 'Click to add points; click the first point to close.'
     if (closed) {
       let a = 0; for (let i = 0; i < pts.length; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length]; a += x1 * y2 - x2 * y1 }
-      const n = vis.filter((e) => { const c = p.at.get(e.location_id!); return c && inside(c, pts) }).length
-      hint = `Area ${(Math.abs(a / 2) * p.kmU ** 2).toFixed(1)} sq km, ${n} ${n === 1 ? 'entry' : 'entries'} inside`
-      shape = <polygon points={pts.map((q) => q.join(',')).join(' ')} />
+      inArea = vis.filter((e) => { const c = p.at.get(e.location_id!); return c && inside(c, pts) })
+      const cx = pts.reduce((t, q) => t + q[0], 0) / pts.length, cy = pts.reduce((t, q) => t + q[1], 0) / pts.length
+      // result sits inside the area, like the km label on a measure line
+      shape = <><polygon points={pts.map((q) => q.join(',')).join(' ')} /><text x={cx} y={cy} textAnchor="middle">{`${(Math.abs(a / 2) * p.kmU ** 2).toFixed(1)} sq km · ${inArea.length} ${inArea.length === 1 ? 'entry' : 'entries'}`}</text></>
     } else if (pts.length) shape = <polyline points={pts.map((q) => q.join(',')).join(' ')} />
   }
 
@@ -399,12 +401,20 @@ export default function MapView({ lists, onSelect, reload }: { lists: Lists; onS
             {found && (() => { const [x, y] = p.xy(found.lat, found.lon); return <g className="found" transform={`translate(${x} ${y}) scale(${z})`}><circle r={14} /><path d="M-22 0h12M10 0h12M0 -22v12M0 10v12" /><text x={18} y={-16}>{found.name}</text></g> })()}
             <g className="tool">{shape}{pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4 * z} />)}</g>
           </svg>
+          {closed && <div className="area-panel" role="region" aria-label="Entries in the drawn area">
+            <header><b>In this area</b><span className="num">{inArea.length}</span><button className="btn sm icon ghost" aria-label="Clear area" onClick={() => pick(null)}><Ic n="x" /></button></header>
+            <ul>{inArea.map((e) => <li key={e.id}><button onClick={() => onSelect(e.id)}><span className="num">{e.sno}</span><span className="num">{fmtDate(e.date)}</span><span>{e.location}</span></button></li>)}</ul>
+            {!inArea.length && <p className="area-none">No entries inside.</p>}
+            <footer><button className="btn sm" disabled={!inArea.length} onClick={() => onShowIds(inArea.map((e) => e.id))}>Show in Search and link</button><button className="btn sm" disabled={!inArea.length} onClick={() => onReport(inArea.map((e) => e.id))}>Add to report</button></footer>
+          </div>}
         </div>
       </section>
       <section className="card map-time" aria-label="Time slider">
+          <input type="date" aria-label="From date" value={range.from ?? days[0]} max={range.to ?? today()} onChange={(e) => { setPlaying(false); setRange((r) => ({ ...r, from: e.target.value || undefined })) }} />
           <button className="btn sm icon" aria-label={playing ? 'Pause time slider' : 'Play time slider'} onClick={() => { if (!playing && day >= days.length - 1) setDay(0); setPlaying(!playing) }}><Ic n={playing ? 'pause' : 'play'} /></button>
           <input type="range" min={0} max={Math.max(0, days.length - 1)} value={day} onChange={(e) => { setPlaying(false); setDay(+e.target.value) }} aria-label="Show entries up to date" />
-          <span className="num">{all.length ? `Up to ${fmtDate(upTo)} · ${vis.length} of ${all.length}` : 'No entries'}</span>
+          <input type="date" aria-label="To date" value={range.to ?? today()} min={range.from} max={today()} onChange={(e) => { setPlaying(false); setRange((r) => ({ ...r, to: e.target.value || undefined })) }} />
+          <span className="num">{all.length ? `${fmtDate(days[0])} – ${fmtDate(upTo)} · ${vis.length} of ${all.length}` : 'No entries'}</span>
       </section>
     </div>
   )

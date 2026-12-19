@@ -8,7 +8,7 @@ const GROUP_NOUN = { location: 'location', formation: 'formation', appointments:
 // short chip names when space is tight (army short forms)
 const SHORT: Record<string, string> = { ELINT: 'EL', HUMINT: 'HUM', IMINT: 'IM', OBS: 'OBS', OSINT: 'OS', SIGINT: 'SIG', TECHINT: 'TECH' }
 
-export default function Register({ lists, text: topText = '', focus, onOpen, onSelect, onNew, onReport }: { lists: Lists; text?: string; focus?: { id: number; n: number }; onOpen: (id: number) => void; onSelect?: (id: number) => void; onNew: () => void; onReport?: (ids: number[]) => void }) {
+export default function Register({ lists, text: topText = '', focus, only, onAll, onOpen, onSelect, onNew, onReport }: { lists: Lists; text?: string; focus?: { id: number; n: number }; only?: number[]; onAll?: () => void; onOpen: (id: number) => void; onSelect?: (id: number) => void; onNew: () => void; onReport?: (ids: number[]) => void }) {
   const [f, setF] = useState<Filter>({})
   const [text, setText] = useState(topText)
   useEffect(() => setText(topText), [topText])
@@ -33,8 +33,8 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
 
   // Debounce typing so each key press doesn't hit the DB.
   useEffect(() => { const t = setTimeout(() => setF((x) => ({ ...x, text: text || undefined })), 200); return () => clearTimeout(t) }, [text])
-  const reload = () => window.api.search(f).then(setRows)
-  useEffect(() => { reload(); addEventListener('links', reload); return () => removeEventListener('links', reload) }, [f])
+  const reload = () => window.api.search(f).then((r) => setRows(only ? r.filter((e) => only.includes(e.id)) : r))
+  useEffect(() => { reload(); addEventListener('links', reload); return () => removeEventListener('links', reload) }, [f, only])
 
   // Multi-select: checkboxes, X on the focused row, floating bar for bulk actions.
   const [picked, setPicked] = useState<Set<number>>(new Set())
@@ -100,6 +100,7 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
         <span className="fb-order"><Seg sm value={order} onChange={setOrder} items={[['new', 'Newest first'], ['most', 'Most entries']]} /></span>
       </div>
 
+      {only && <div className="only-bar"><span>Showing the <b className="num">{only.length}</b> entries from the area drawn on the map</span><button className="btn sm ghost" onClick={onAll}>Show all</button></div>}
       {/* count just above the entries */}
       {!!rows?.length && <div className="res-line">
         <span className="meta"><span className="num">{rows.length}</span> {active || text ? 'matching ' : ''}{rows.length === 1 ? 'entry' : 'entries'}{group !== 'none' && <> in <span className="num">{groups.length}</span> {GROUP_NOUN[group]}{groups.length === 1 ? '' : 's'}</>}</span>
