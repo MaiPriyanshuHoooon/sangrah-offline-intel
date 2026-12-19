@@ -255,14 +255,5 @@ export function RowMenu({ sno, onEdit, onDelete }: { sno: string; onEdit: () => 
   </>
 }
 
-// true only when a click hit a row's empty space: not a control, chip, badge or any text
-export function blankClick(e: { target: EventTarget; clientX: number; clientY: number }) {
-  const t = e.target as HTMLElement
-  if (t.closest('button,input,label,a,select,textarea,.chip,.badge,mark,.rm-menu')) return false
-  for (const n of t.childNodes) {
-    if (n.nodeType !== 3 || !n.textContent!.trim()) continue
-    const r = document.createRange(); r.selectNodeContents(n)
-    for (const b of r.getClientRects()) if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) return false
-  }
-  return true
-}
+// a row click opens details unless it hit the checkbox or the ⋮ menu
+export const blankClick = (e: { target: EventTarget }) => !(e.target as HTMLElement).closest('.ck,.rm-btn,.rm-menu,input,label')
