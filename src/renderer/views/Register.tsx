@@ -85,11 +85,12 @@ export default function Register({ lists, text: topText = '', focus, onOpen, onS
 
       {/* categories and group by, straight on the page (no card) */}
       <div className="filters fbar">
-        {lists.categories.map((c) => (
-          <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}>
-            <input type="checkbox" checked={f.category_id === c.id} onChange={() => setF((x) => ({ ...x, category_id: x.category_id === c.id ? undefined : c.id }))} /><span>{c.name}</span>
+        <span className="fb-cats">{lists.categories.map((c) => (
+          <label key={c.id} className="chip-opt" data-cat={catKey(c.name)} title={c.name}>
+            <input type="checkbox" checked={f.category_id === c.id} onChange={() => setF((x) => ({ ...x, category_id: x.category_id === c.id ? undefined : c.id }))} />
+            <span><span className="full">{c.name}</span><span className="short">{c.name.split(/[\s/]/)[0]}</span></span>
           </label>
-        ))}
+        ))}</span>
         <span className="fb-grp"><span className="meta">Group by</span>
           <Seg sm value={group} onChange={setGroup} items={[['location', 'Location'], ['formation', 'Formation'], ['appointments', 'Appointment'], ['none', 'None']]} /></span>
         <span className="fb-order"><Seg sm value={order} onChange={setOrder} items={[['new', 'Newest first'], ['most', 'Most entries']]} /></span>

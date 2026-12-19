@@ -643,11 +643,12 @@ html[data-theme=dark] .vh .eyebrow{background:#3a3a3c;color:var(--ink-2)}
 .dec-act{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
 /* most reported */
 .mr-tools{display:flex;gap:var(--s2);flex-wrap:wrap;padding:0 var(--s4) var(--s3)}
-.bars{list-style:none;margin:0;padding:0;display:grid;gap:var(--s1)}
-.bars button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,170px) 1fr 56px 72px;align-items:center;gap:var(--s3);width:100%;padding:var(--s2) var(--s2);border-radius:6px;cursor:pointer}
+.bars{list-style:none;margin:0;padding:0;display:grid;gap:var(--s1);grid-template-columns:minmax(0,max-content) minmax(32px,1fr) auto auto}
+.bars li{display:grid;grid-column:1/-1;grid-template-columns:subgrid} /* bar takes whatever the name and counts leave */
+.bars button{all:unset;box-sizing:border-box;display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;gap:var(--s3);width:100%;padding:var(--s2) var(--s2);border-radius:6px;cursor:pointer}
 .bars button:hover{background:var(--hover)}
 .bars button:focus-visible{outline:2px solid var(--accent)}
-.bars .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars .nm{max-width:170px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bars .fill{background:var(--accent)}
 .bars .num{text-align:right}
 .bars .wk{font-size:11px;color:var(--ink-3);font-weight:600;text-align:right}
@@ -1092,7 +1093,12 @@ div.insp-links+div.insp-links{border-top:1px solid var(--line)}
 /* footer stays at the bottom of the panel while its content scrolls */
 .insp-foot{position:sticky;bottom:calc(-1 * var(--s4));margin:auto calc(-1 * var(--s4)) calc(-1 * var(--s4));padding:var(--s3) var(--s4);display:flex;align-items:center;gap:var(--s2);border-top:1px solid var(--line);background:var(--panel)}
 .insp:has(.insp-foot) .insp-in{min-height:100%}
-/* filter line never wraps: chips give up width first, Group by and order keep theirs */
-.view-inner>.fbar{flex-wrap:nowrap;gap:6px}
-.view-inner>.fbar .chip-opt{flex:0 1 auto;min-width:0}.view-inner>.fbar .chip-opt>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+/* filter line: chips, Group by, order on one line; when tight, chips take their own centred line with short names */
+.view-inner>.fbar{flex-wrap:wrap;gap:6px}
+.fb-cats{display:flex;gap:6px;flex:none}.fb-cats .short{display:none}
 .view-inner>.fbar .fb-grp,.view-inner>.fbar .fb-order{flex:none}
+@container main (max-width:1300px){
+  .fb-cats{flex:1 0 100%;justify-content:center}
+  .fb-cats .full{display:none}.fb-cats .short{display:inline}
+  .view-inner>.fbar .fb-grp .meta{margin-left:0}
+}
