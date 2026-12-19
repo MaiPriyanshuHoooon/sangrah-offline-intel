@@ -9,4 +9,6 @@ npm install
 npm run dev
 ```
 
-User guide: [docs/guide/SANGRAH-User-Guide.pdf](docs/guide/SANGRAH-User-Guide.pdf) (source: `docs/guide/index.html`). Security review: [docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md).
+Installation guide: [docs/guide/SANGRAH-Installation-Guide.pdf](docs/guide/SANGRAH-Installation-Guide.pdf). User guide: [docs/guide/SANGRAH-User-Guide.pdf](docs/guide/SANGRAH-User-Guide.pdf) (source: `docs/guide/index.html`). Security review: [docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md).
+
+Windows installer: push a tag (`git tag v0.1.0 && git push origin v0.1.0`) or press Run workflow on the "Build Windows installer" action.
