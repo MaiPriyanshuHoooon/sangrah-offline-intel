@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, powerMonitor, session, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell } from 'electron'
 import { join } from 'node:path'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
@@ -6,7 +6,7 @@ import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, dataInfo, restore } from './backup.ts'
 import { addDemo } from './demo.ts'
 import { registerMapScheme, handleMap, packName, hasContext } from './mappack.ts'
-import { isFirstRun, setPassword, verifyPassword, lastLogin, hasRecovery, makeRecovery, recover, changePassword } from './auth.ts'
+import { isFirstRun, setPassword, verifyPassword, waitMs, lastLogin, hasRecovery, makeRecovery, recover, changePassword } from './auth.ts'
 import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, undeleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { fileKey, storeFile, decrypt } from './files.ts'
 import { reportData, reportHtml, pdfOptions, excelBuffer, type ReportOpts } from './reports.ts'
@@ -44,7 +44,7 @@ function lock(reason: string) {
 function createWindow() {
   win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 1100, minHeight: 700, show: false,
-    webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
+    webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged }
   })
   win.once('ready-to-show', () => win.show())
   if (!app.isPackaged) win.webContents.on('console-message', (e) => { if (e.level === 'error' || e.level === 'warning') console.log('[renderer]', e.message) })
@@ -61,8 +61,10 @@ ipcMain.handle('auth:unlock', (_e, pw: string) => {
   const first = isFirstRun(AUTH)
   // Rules apply when the password is set; existing passwords still unlock.
   if (first && !strongPassword(pw)) return { ok: false, error: 'The password does not meet all the rules.' }
+  const wait = () => Math.ceil(waitMs(AUTH) / 1000)
+  if (!first && wait()) return { ok: false, error: `Too many wrong passwords. Try again in ${wait()} s.` }
   const key = first ? setPassword(AUTH, pw) : verifyPassword(AUTH, pw)
-  if (!key) return { ok: false, error: 'Wrong password.' }
+  if (!key) return { ok: false, error: wait() ? `Wrong password. Too many tries: wait ${wait()} s.` : 'Wrong password.' }
   open(key)
   audit(db!, first ? 'password_set' : 'login')
   // First run hands out the recovery key once, so a forgotten password never locks the data away.
@@ -199,6 +201,8 @@ ipcMain.handle('map:pack', () => packName())
 ipcMain.handle('map:context', () => hasContext())
 
 app.whenReady().then(() => {
+  // packaged: edit + window menus only (no Reload / Developer Tools)
+  if (app.isPackaged) Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: process.platform === 'darwin' ? 'appMenu' : 'fileMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]))
   handleMap()
   if (!app.isPackaged) app.setAccessibilitySupportEnabled(true) // dev: lets UI automation see the page
 

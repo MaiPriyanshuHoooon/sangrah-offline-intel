@@ -4,7 +4,7 @@ import { encrypt, decrypt } from './files.ts'
 
 // wrap: DB key sealed by the password (absent on first-version files, where the DB key is the password-derived key itself).
 // rec: the same DB key sealed by the recovery key.
-type AuthFile = { salt: string; hash: string; keySalt: string; wrap?: string; rec?: { salt: string; wrap: string }; lastLogin?: string }
+type AuthFile = { salt: string; hash: string; keySalt: string; wrap?: string; rec?: { salt: string; wrap: string }; lastLogin?: string; fails?: number; until?: number }
 
 const read = (file: string): AuthFile => JSON.parse(readFileSync(file, 'utf8'))
 const write = (file: string, a: AuthFile) => writeFileSync(file, JSON.stringify(a))
@@ -34,10 +34,18 @@ export function setPassword(file: string, pw: string): string {
   return key.toString('hex')
 }
 
-export function verifyPassword(file: string, pw: string): string | null {
+// Wrong-password throttle: from the 5th miss each try waits 30 s, doubling up to 15 min. Kept in the file, so a restart doesn't reset it.
+export const waitMs = (file: string, now = Date.now()) => (existsSync(file) ? Math.max(0, (read(file).until ?? 0) - now) : 0)
+
+export function verifyPassword(file: string, pw: string, now = Date.now()): string | null {
   const a = read(file)
-  if (!timingSafeEqual(derive(pw, a.salt), Buffer.from(a.hash, 'hex'))) return null
-  write(file, { ...a, lastLogin: new Date().toISOString() })
+  if ((a.until ?? 0) > now) return null
+  if (!timingSafeEqual(derive(pw, a.salt), Buffer.from(a.hash, 'hex'))) {
+    const fails = (a.fails ?? 0) + 1
+    write(file, { ...a, fails, until: fails >= 5 ? now + Math.min(30_000 * 2 ** (fails - 5), 15 * 60_000) : undefined })
+    return null
+  }
+  write(file, { ...a, fails: 0, until: undefined, lastLogin: new Date().toISOString() })
   const kek = derive(pw, a.keySalt)
   return (a.wrap ? decrypt(kek, Buffer.from(a.wrap, 'hex')) : kek).toString('hex')
 }
@@ -60,7 +68,7 @@ export function recover(file: string, code: string, newPw: string): string | nul
   if (!a.rec) return null
   let key: Buffer
   try { key = decrypt(derive(norm(code), a.rec.salt), Buffer.from(a.rec.wrap, 'hex')) } catch { return null }
-  write(file, { ...seal(newPw, key, a).a, lastLogin: new Date().toISOString() })
+  write(file, { ...seal(newPw, key, a).a, fails: 0, until: undefined, lastLogin: new Date().toISOString() }) // a reset clears the wrong-password wait
   return key.toString('hex')
 }
 

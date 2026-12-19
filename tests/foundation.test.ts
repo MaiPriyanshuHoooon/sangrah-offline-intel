@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { mgrs } from '../src/shared/mgrs.ts'
-import { setPassword, verifyPassword, makeRecovery, recover, hasRecovery, changePassword } from '../src/main/auth.ts'
+import { setPassword, verifyPassword, makeRecovery, recover, hasRecovery, changePassword, waitMs } from '../src/main/auth.ts'
 import { openDb, audit, listAudit } from '../src/main/db.ts'
 import { strongPassword } from '../src/shared/validate.ts'
 
@@ -26,6 +26,13 @@ test('password, encrypted DB and append-only audit', () => {
   assert.deepEqual([verifyPassword(authFile, 'correct horse'), verifyPassword(authFile, 'New pass 1!')], [null, key])
   // change password: needs the current one, keeps the DB key
   assert.deepEqual([changePassword(authFile, 'wrong', 'Other pw 2!'), changePassword(authFile, 'New pass 1!', 'Other pw 2!'), verifyPassword(authFile, 'Other pw 2!')], [false, true, key])
+
+  // brute force: after 5 misses even the right password waits; the wait survives a restart (kept in the file)
+  for (let i = 0; i < 5; i++) verifyPassword(authFile, 'guess ' + i)
+  assert.ok(waitMs(authFile) > 0)
+  assert.equal(verifyPassword(authFile, 'Other pw 2!'), null)
+  assert.equal(verifyPassword(authFile, 'Other pw 2!', Date.now() + 60_000), key)
+  assert.equal(waitMs(authFile), 0)
 
   const db = openDb(dbFile, key)
   audit(db, 'login'); audit(db, 'entry_add', 'entry', 9, { sno: 'x' })
