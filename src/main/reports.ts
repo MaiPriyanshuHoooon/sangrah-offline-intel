@@ -155,6 +155,7 @@ export function reportHtml(d: ReportData): string {
 
   // SPOTREP / INTREP: signal-message header, then numbered paras (one SPOTREP per input).
   if (o.template === 'spotrep' || o.template === 'intrep') {
+    n = 1 // the letter body above already used the counter
     const m = o.msg ?? { precedence: 'IMMEDIATE', from: o.header.lines.slice(0, 2).join(' ') }
     const head = (subj: string) => `<div class="msg"><b>PRECEDENCE</b><span>${esc(m.precedence)}</span><b>DTG</b><span>${esc(dtg())}</span><b>FROM</b><span>${esc(m.from)}</span><b>TO</b><span>${o.addressees.map(esc).join('<br>')}</span>${m.info ? `<b>INFO</b><span>${esc(m.info)}</span>` : ''}<b>SUBJ</b><span>${esc(subj.toUpperCase())}</span></div>`
     const own = (t?: string) => (t?.trim() ? esc(t.trim()) : 'Nil.')

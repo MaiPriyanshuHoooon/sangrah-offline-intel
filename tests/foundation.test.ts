@@ -186,6 +186,9 @@ test('report: service-writing letter as a pure function', async () => {
   const spot = reportHtml({ opts: { ...opts, template: 'spotrep', assessment: 'Likely recce.', msg: { precedence: 'FLASH', from: '3 Inf Div' } }, entries: [e(1), e(2)], links: [], pending: 0 })
   assert.equal(spot.match(/class="sigmsg"/g)?.length, 2)
   for (const t of ['FLASH', 'SPOTREP : KARGIL : HUMINT', 'GR 43S', 'B2 · Usually reliable, probably true', 'Likely recce.']) assert.ok(spot.includes(t), t)
+  // every format numbers its paras from 1 (INTREP used to carry on from the letter body)
+  const intrep = reportHtml({ opts: { ...opts, template: 'intrep' }, entries: [e(1)], links: [], pending: 0 })
+  for (const h of [intsum, spot, intrep]) assert.equal(h.match(/<span>\d+\.<\/span>/)?.[0], '<span>1.</span>')
 
   // data: date range + filter, or the picked ids; formations as full paths
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
