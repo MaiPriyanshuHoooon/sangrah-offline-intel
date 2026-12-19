@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell } from 'electron'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
@@ -19,6 +19,8 @@ mkdirSync(dataDir, { recursive: true })
 const AUTH = join(dataDir, 'auth.json')
 const DB = join(dataDir, 'sangrah.db')
 const FILES = join(dataDir, 'files')
+// Attachments are found by file name in our own files/ folder: survives a restore elsewhere, and a stored path can't point outside it.
+const att = (p: string) => join(FILES, basename(p))
 
 // dev: keep painting when the window is behind others, so UI automation sees changes
 if (!app.isPackaged) {
@@ -177,7 +179,7 @@ ipcMain.handle('files:attach', async (_e, entryId: number) => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Photos, sketches, documents', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'doc', 'docx', 'txt'] }] })
   for (const src of r.filePaths) {
     const f = storeFile(FILES, fkey!, src)
-    const id = d.prepare('INSERT INTO attachment (entry_id, name, mime, path) VALUES (?, ?, ?, ?)').run(entryId, f.name, f.mime, f.path).lastInsertRowid
+    const id = d.prepare('INSERT INTO attachment (entry_id, name, mime, path) VALUES (?, ?, ?, ?)').run(entryId, f.name, f.mime, basename(f.path)).lastInsertRowid
     audit(d, 'attach', 'attachment', Number(id), { entryId, name: f.name })
   }
   return r.filePaths.length
@@ -186,14 +188,14 @@ ipcMain.handle('files:list', (_e, entryId: number) => need().prepare('SELECT id,
 // Images come back as data URLs for preview; nothing decrypted touches the disk.
 ipcMain.handle('files:preview', (_e, id: number) => {
   const a = need().prepare('SELECT mime, path FROM attachment WHERE id = ?').get(id) as { mime: string; path: string }
-  return a.mime.startsWith('image/') ? `data:${a.mime};base64,${decrypt(fkey!, readFileSync(a.path)).toString('base64')}` : null
+  return a.mime.startsWith('image/') ? `data:${a.mime};base64,${decrypt(fkey!, readFileSync(att(a.path))).toString('base64')}` : null
 })
 ipcMain.handle('files:export', async (_e, id: number) => {
   const d = need()
   const a = d.prepare('SELECT name, path FROM attachment WHERE id = ?').get(id) as { name: string; path: string }
   const r = await dialog.showSaveDialog(win, { defaultPath: a.name })
   if (r.canceled || !r.filePath) return false
-  writeFileSync(r.filePath, decrypt(fkey!, readFileSync(a.path)))
+  writeFileSync(r.filePath, decrypt(fkey!, readFileSync(att(a.path))))
   audit(d, 'export_file', 'attachment', id, { to: r.filePath })
   return true
 })
