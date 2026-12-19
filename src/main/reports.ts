@@ -38,6 +38,7 @@ export type ReportData = { opts: ReportOpts; entries: ReportEntry[]; links: Pair
 
 // Everything the report needs from the DB, oldest input first.
 export function reportData(db: DB, opts: ReportOpts): ReportData {
+  if (![opts.from, opts.to].every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) throw new Error('Pick a valid date range.') // dates go into the letter as text
   const paths = formationPaths(db)
   const { sql, args } = filterSql({ ...opts.filter, from: opts.from, to: opts.to })
   const rows = (opts.ids?.length
