@@ -44,6 +44,7 @@ type Item = { id: number; name: string }
 export type PLists = {
   stations: (Item & { parent_id: number | null; boundary: string | null })[]; categories: Item[]; mos: Item[]; sources: Item[]; teams: Item[]; gangs: Item[]
   locations: (Item & { lat: number; lon: number })[]
+  demo: boolean // sample data was loaded
 }
 
 // One spelling per value, so "+91 98765 43210" and "9876543210" are the same phone. '' = not in the right format.

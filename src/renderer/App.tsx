@@ -258,6 +258,7 @@ function Shell() {
             onChange={(e) => { setQ(e.target.value); if (view !== 'search' && view !== 'dashboard') go('search') }} /><kbd>/</kbd>
         </label>
         <span className="grow" />
+        {(lists as { demo?: boolean } | undefined)?.demo && <span className="badge pending">Sample data</span>}
         <span className="tclock num" aria-label="Current date and time">{inDate(now)}, {inTime(now)}</span>
         <button className="tbtn icon theme-btn" aria-label="Switch theme" onClick={(e) => toggleTheme(e.currentTarget)}>
           <span className="ti"><Ic n="sun" cls="i-sun" /><Ic n="moon" cls="i-moon" /></span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AuditRow } from '../../preload'
+import cfg from '@edition/config'
 import { Empty, Ic, Seg, Skeleton, fmtDate } from '../ui'
 
 const LABEL: Record<string, string> = {
@@ -7,11 +8,12 @@ const LABEL: Record<string, string> = {
   entry_add: 'Entry added', entry_edit: 'Entry edited', entry_delete: 'Entry deleted', entry_restore: 'Entry restored',
   attach: 'File attached', export_file: 'File copy saved', list_add: 'List item added', list_remove: 'List item removed',
   link_confirmed: 'Link confirmed', link_rejected: 'Link rejected', link_later: 'Link set for later', link_undo: 'Link decision undone',
-  report_pdf: 'Report saved as PDF', report_xlsx: 'Report saved as Excel', backup: 'Backup made', restore: 'Backup restored'
+  report_pdf: 'Report saved as PDF', report_xlsx: 'Report saved as Excel', backup: 'Backup made', restore: 'Backup restored',
+  entry_draft: 'Draft saved', action_add: 'Action assigned', action_close: 'Action closed', action_reopen: 'Action opened again', entity_edit: 'Profile details changed', list_limits: 'Station limits loaded'
 }
-type Kind = 'all' | 'entry' | 'link' | 'report' | 'backup' | 'list' | 'login'
-const KINDS: [Kind, string][] = [['all', 'All'], ['entry', 'Entries'], ['link', 'Links'], ['report', 'Reports'], ['backup', 'Backups'], ['list', 'Lists'], ['login', 'Sign-in']]
-const ICON: Record<string, string> = { entry: 'entry', link: 'link', report: 'report', backup: 'download', restore: 'reset', list: 'layers', login: 'lock', lock: 'lock', password: 'shield', recovery: 'shield', attach: 'entry', export: 'download' }
+type Kind = 'all' | 'action' | 'entry' | 'link' | 'report' | 'backup' | 'list' | 'login'
+const KINDS: [Kind, string][] = [['all', 'All'], ['entry', 'Entries'], ...(cfg.id === 'police' ? [['action', 'Actions'] as [Kind, string]] : []), ['link', 'Links'], ['report', 'Reports'], ['backup', 'Backups'], ['list', 'Lists'], ['login', 'Sign-in']]
+const ICON: Record<string, string> = { entry: 'entry', link: 'link', report: 'report', backup: 'download', restore: 'reset', list: 'layers', login: 'lock', lock: 'lock', password: 'shield', recovery: 'shield', attach: 'entry', export: 'download', action: 'check', entity: 'user' }
 
 // One line of context from the stored JSON detail.
 function note(r: AuditRow) {

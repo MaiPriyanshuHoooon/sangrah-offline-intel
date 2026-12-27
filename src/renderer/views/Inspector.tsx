@@ -6,26 +6,16 @@ import { ui } from '@edition/ui'
 // Right panel: the selected entry, links waiting for a decision, and decided links.
 export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, onClose }: { id?: number; onShow: (id: number) => void; onEdit: (id: number) => void; onStep: (d: 1 | -1) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
   const [e, setE] = useState<Entry>()
-  const [links, setLinks] = useState<LinkPair[]>([]), [open, setOpen] = useState<LinkPair[]>([])
   const load = () => {
     if (!id) return setE(undefined)
     window.api.entry(id).then(setE)
-    window.api.links({ entry_id: id, decided: true }).then(setLinks)
-    window.api.links({ entry_id: id }).then(setOpen)
   }
   useEffect(() => { load(); addEventListener('links', load); return () => removeEventListener('links', load) }, [id])
-  // Every view showing links listens for this event and reloads.
-  const decide = async (l: LinkPair, st: Exclude<LinkStatus, 'possible'>) => {
-    await window.api.setLinkStatus(l.a.id, l.b.id, st); dispatchEvent(new Event('links'))
-    toast(`${l.a.sno} and ${l.b.sno} ${st === 'confirmed' ? 'linked' : st === 'rejected' ? 'marked unrelated' : 'set for later'}.`, ['Undo', async () => { await window.api.undoLink(l.a.id, l.b.id); dispatchEvent(new Event('links')) }])
-  }
-
   const tools = <>
     <button className={`btn sm icon ghost ${dock ? 'on' : ''}`} aria-pressed={dock} title={dock ? 'Float over the page' : 'Keep open beside the page'} aria-label={dock ? 'Float over the page' : 'Keep open beside the page'} onClick={onDock}><Ic n="dock" /></button>
     <button className="btn sm icon ghost" aria-label="Close details" title="Close" onClick={onClose}><Ic n="x" /></button>
   </>
   if (!e) return <div className="insp-in"><div className="insp-h"><p className="eyebrow">Inspector</p>{tools}</div><p className="insp-none">Select an entry to see its details and links here.</p></div>
-  const other = (l: LinkPair) => (l.a.id === e.id ? l.b : l.a)
   return (
     <div className="insp-in reveal">
       {/* S No is the heading; panel controls sit beside it */}
@@ -35,6 +25,31 @@ export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, on
       <dl className="insp-dl">
         {ui.details(e)}
       </dl>
+      <EntryLinks id={e.id} onShow={onShow} />
+      <div className="insp-foot">
+        <button className="btn sm" onClick={() => onEdit(e.id)}>Edit</button>
+        <button className="btn sm danger" onClick={async () => { await window.api.deleteEntry(e.id); onClose(); dispatchEvent(new Event('links'))
+          toast(`${e.sno} deleted.`, ['Undo', async () => { await window.api.undeleteEntry(e.id); dispatchEvent(new Event('links')) }]) }}>Delete</button>
+        <span className="spacer" />
+        <button className="btn sm icon ghost insp-up" aria-label="Previous entry" title="Previous entry" onClick={() => onStep(-1)}><Ic n="chevron" /></button>
+        <button className="btn sm icon ghost insp-down" aria-label="Next entry" title="Next entry" onClick={() => onStep(1)}><Ic n="chevron" /></button>
+      </div>
+    </div>
+  )
+}
+
+// Links of one entry: those waiting for a decision, then the decided ones.
+export function EntryLinks({ id, onShow }: { id: number; onShow: (id: number) => void }) {
+  const [links, setLinks] = useState<LinkPair[]>([]), [open, setOpen] = useState<LinkPair[]>([])
+  const load = () => { window.api.links({ entry_id: id, decided: true }).then(setLinks); window.api.links({ entry_id: id }).then(setOpen) }
+  useEffect(() => { load(); addEventListener('links', load); return () => removeEventListener('links', load) }, [id])
+  const other = (l: LinkPair) => (l.a.id === id ? l.b : l.a)
+  // Every view showing links listens for this event and reloads.
+  const decide = async (l: LinkPair, st: Exclude<LinkStatus, 'possible'>) => {
+    await window.api.setLinkStatus(l.a.id, l.b.id, st); dispatchEvent(new Event('links'))
+    toast(`${l.a.sno} and ${l.b.sno} ${st === 'confirmed' ? 'linked' : st === 'rejected' ? 'marked unrelated' : 'set for later'}.`, ['Undo', async () => { await window.api.undoLink(l.a.id, l.b.id); dispatchEvent(new Event('links')) }])
+  }
+  return <>
       <p className="insp-sec"><span>Links to review</span><span className="num">{open.length}</span></p>
       {open.length ? open.map((l) => (
         <div key={`${l.a.id}-${l.b.id}`} className="insp-links">
@@ -55,14 +70,5 @@ export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, on
           <p className="insp-none">{l.why}</p>
         </div>
       )) : <p className="insp-none">No confirmed or rejected links for this entry yet.</p>}
-      <div className="insp-foot">
-        <button className="btn sm" onClick={() => onEdit(e.id)}>Edit</button>
-        <button className="btn sm danger" onClick={async () => { await window.api.deleteEntry(e.id); onClose(); dispatchEvent(new Event('links'))
-          toast(`${e.sno} deleted.`, ['Undo', async () => { await window.api.undeleteEntry(e.id); dispatchEvent(new Event('links')) }]) }}>Delete</button>
-        <span className="spacer" />
-        <button className="btn sm icon ghost insp-up" aria-label="Previous entry" title="Previous entry" onClick={() => onStep(-1)}><Ic n="chevron" /></button>
-        <button className="btn sm icon ghost insp-down" aria-label="Next entry" title="Next entry" onClick={() => onStep(1)}><Ic n="chevron" /></button>
-      </div>
-    </div>
-  )
+  </>
 }

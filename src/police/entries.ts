@@ -22,7 +22,8 @@ export function getLists(db: DB) {
     stations: db.prepare('SELECT id, name, parent_id, boundary FROM station ORDER BY name').all(),
     locations: db.prepare('SELECT id, name, lat, lon FROM location ORDER BY name').all(),
     categories: db.prepare('SELECT id, name FROM category ORDER BY id').all(), mos: all('mo'), sources: all('source_type'), teams: all('team'),
-    gangs: db.prepare(`SELECT id, name FROM entity WHERE kind = 'gang' ORDER BY name`).all()
+    gangs: db.prepare(`SELECT id, name FROM entity WHERE kind = 'gang' ORDER BY name`).all(),
+    demo: !!db.prepare(`SELECT 1 FROM setting WHERE key = 'demo'`).get()
   } as PLists
 }
 

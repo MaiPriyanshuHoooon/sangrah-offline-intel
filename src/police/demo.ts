@@ -8,7 +8,7 @@ import type { EntRef, PDraft } from './shared.ts'
 // Made-up town, people and numbers, as in the proposal's screens. No real station or person.
 const LAT = 30.2, LON = 76.9
 const PLACES: [string, number, number][] = [['Bus stand', 0, 0], ['Market Road', .012, .008], ['Town Square', -.004, .022], ['Rail Yard', -.016, -.014], ['Warehouse 7', -.006, .05], ['Highway KM 34', .02, .046], ['River Ghat', -.028, .034], ['Forest Camp Rd', .034, -.03], ['Village C', -.036, -.034]]
-const ring = (w: number, s: number, e: number, n: number) => JSON.stringify([[LON + w, LAT + s], [LON + e, LAT + s], [LON + e, LAT + n], [LON + w, LAT + n], [LON + w, LAT + s]])
+const ring = (w: number, s: number, e: number, n: number) => JSON.stringify([[[LON + w, LAT + s], [LON + e, LAT + s], [LON + e, LAT + n], [LON + w, LAT + n], [LON + w, LAT + s]]])
 const STATIONS: [string, string][] = [['PS Town A', ring(-.02, -.05, .03, .045)], ['PS East Gate', ring(.03, -.05, .08, .045)], ['PS Hillside', ring(-.07, -.05, -.02, .045)]]
 const AT: Record<string, string> = { 'Warehouse 7': 'PS East Gate', 'Highway KM 34': 'PS East Gate', 'River Ghat': 'PS East Gate', 'Forest Camp Rd': 'PS Hillside', 'Village C': 'PS Hillside' }
 
