@@ -350,7 +350,7 @@ export default function MapView({ lists, onSelect, reload, onShowIds, onReport }
   if (tool === 'measure') {
     if (pts.length === 2) {
       const d = km(pts[0], pts[1], p)
-      shape = <><line x1={pts[0][0]} y1={pts[0][1]} x2={pts[1][0]} y2={pts[1][1]} /><text x={(pts[0][0] + pts[1][0]) / 2 + 8} y={(pts[0][1] + pts[1][1]) / 2 - 8}>{d.toFixed(2)} km</text></>
+      shape = <><line x1={pts[0][0]} y1={pts[0][1]} x2={pts[1][0]} y2={pts[1][1]} /><text x={(pts[0][0] + pts[1][0]) / 2} y={(pts[0][1] + pts[1][1]) / 2} dy="-1.2em">{d.toFixed(2)} km</text></>
     }
   } else if (tool === 'draw') {
     if (closed) {
