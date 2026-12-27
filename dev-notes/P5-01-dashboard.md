@@ -86,3 +86,9 @@ export function dashboard(db: DB, o: { now?: string; top?: number; quietDays?: n
 - The "Links to review" figure tile became "Gone quiet" (count + first names); the queue header already shows the review count.
 
 - Top search on the Dashboard stays there: Latest entries becomes "Matches for …" and Links to review keeps only pairs touching a match.
+
+## Fix: Rising activity card (b40c3d5)
+- Cause: `.ins .nm` was an inline span, so `text-overflow` never applied and long formation paths ran over the sparkline and %. The grid also stretched rows when there were few.
+- Fix in the shared `.ins` styles (Gone quiet too): name and subtitle are blocks with an ellipsis, `align-content:start`, tighter rows, card height 260 px = 4 full rows.
+- Formations show the last two levels (`3 Div / 102 Bde`); the full path is the tooltip.
+- Debug: change a name to a long path in DevTools; it must cut with "…", never touch the chart.
