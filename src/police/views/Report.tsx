@@ -10,6 +10,7 @@ import { KINDS, profileFilter, type PKind } from '../profiles'
 import type { Part, ReportOpts, Template } from '../reports'
 import type { PLists } from '../shared'
 import { stationOpts } from './parts'
+import { shot } from './Map'
 import { useSubjects } from './Profile'
 
 export type Scope = { kind: PKind; id: number; name: string }
@@ -28,11 +29,12 @@ export default function Report({ lists, scope, ids, onClearIds }: { lists: PList
   const [kind, setKind] = useState<PKind>(scope && scope.kind !== 'station' ? scope.kind : 'person'), [who, setWho] = useState(scope && scope.kind !== 'station' ? String(scope.id) : ''), [area, setArea] = useState(scope?.kind === 'station' ? String(scope.id) : '')
   const [from, setFrom] = useState(() => (scope ? '2000-01-01' : addDays(today(), -29))), [to, setTo] = useState(today), [cats, setCats] = useState<number[]>([])
   const [mask, setMask] = useState(true), [no, setNo] = useState('SGR/RPT/'), [remarks, setRemarks] = useState(''), [open, setOpen] = useState(''), [html, setHtml] = useState<string>(), [pack, setPack] = useState<string | null>(null)
-  useEffect(() => { api.mapPack().then(setPack) }, [])
+  const [view, setView] = useState(shot.image)
+  useEffect(() => { if (view) setParts((x) => ({ ...x, map: true })); api.mapPack().then(setPack) }, [])
   useEffect(() => { localStorage.prep = JSON.stringify(r) }, [r])
   const subjects = useSubjects(kind, lists), stations = stationOpts(lists)
   useEffect(() => { if (!who && subjects?.length) setWho(subjects[0].value) }, [subjects, who])
-  const set = (x: Partial<typeof DEF>) => setR({ ...r, ...x }), pickTpl = (t: Template) => { setTpl(t); setParts(START[t]) }
+  const set = (x: Partial<typeof DEF>) => setR({ ...r, ...x }), pickTpl = (t: Template) => { setTpl(t); setParts({ ...START[t], ...(view && { map: true }) }) }
   const clean = (l?: string) => l?.replace(/ · \d+$/, '')
   const subject = tpl === 'profile' && who ? { kind, id: Number(who) } : undefined
   const scopeName = ids?.length ? 'Selected entries' : tpl === 'profile' ? clean(subjects?.find((s) => s.value === who)?.label) ?? scope?.name ?? '' : area ? stations.find((s) => s.value === area)?.label ?? '' : cats.length ? lists.categories.filter((c) => cats.includes(c.id)).map((c) => c.name).join(', ') : 'All entries'
@@ -40,7 +42,8 @@ export default function Report({ lists, scope, ids, onClearIds }: { lists: PList
   const opts = async (): Promise<ReportOpts> => {
     const filter: Filter = { ...(subject ? profileFilter(kind, subject.id) : area && tpl !== 'profile' ? { station_id: Number(area) } : {}), ...(cats.length ? { category_ids: cats } : {}) }
     let map_image: string | undefined
-    if (parts.map) {
+    if (parts.map && view) map_image = view
+    else if (parts.map) {
       const es = (await api.search(ids?.length ? {} : { ...filter, from, to })).filter((e) => !ids?.length || ids.includes(e.id)), css = getComputedStyle(document.documentElement), used = new Set(es.map((e) => e.location_id))
       const pins = es.filter((e) => e.lat != null && e.lon != null).map((e) => ({ lat: e.lat!, lon: e.lon!, name: e.location, colour: css.getPropertyValue(`--cat-${catKey(e.category)}`).trim() || '#333' }))
       if (pins.length) map_image = (pack && (await mapExtract(pack, pins))) || mapImage(lists.locations.filter((l) => used.has(l.id)) as never, es as never)
@@ -52,7 +55,7 @@ export default function Report({ lists, scope, ids, onClearIds }: { lists: PList
     let off = false
     const t = setTimeout(async () => { const h = await api.reportHtml(await opts()); if (!off) setHtml(h) }, 250)
     return () => { off = true; clearTimeout(t) }
-  }, [r, tpl, parts, kind, who, area, from, to, cats, mask, no, remarks, ids, lists, pack, scopeName])
+  }, [r, tpl, parts, kind, who, area, from, to, cats, mask, no, remarks, ids, lists, pack, scopeName, view])
   const out = async (k: 'pdf' | 'xlsx') => { const o = await opts(); if (k === 'pdf' ? await api.savePdf(o) : await api.saveExcel(o)) toast(`Report saved as ${k === 'pdf' ? 'PDF' : 'Excel'}.`) }
 
   const inp = (label: string, v: string, f: (v: string) => void, cls = '') => <input className={cls} aria-label={label} placeholder={label} value={v} onChange={(e) => f(e.target.value)} />
@@ -76,6 +79,7 @@ export default function Report({ lists, scope, ids, onClearIds }: { lists: PList
         <button className="btn" onClick={() => out('xlsx')}><Ic n="sheet" />Excel</button><button className="btn primary" onClick={() => out('pdf')}><Ic n="download" />PDF</button></header>
       <div className="card rep-bar"><div className="rb-tabs" role="tablist" aria-label="Report settings">{tabs.map(([k, l, m]) => <button key={k} role="tab" aria-selected={open === k} className="rb-tab" onClick={() => setOpen(open === k ? '' : k)}><span>{l}</span>{m && <span className="rb-meta">{m}</span>}<Ic n="chevron" /></button>)}</div>
         {!!ids?.length && <p className="tag rep-picks">{ids.length} selected {ids.length > 1 ? 'entries' : 'entry'} from search are in this report.<button type="button" className="lnk" onClick={onClearIds}>Use scope instead</button></p>}
+        {view && <p className="tag rep-picks">The map view you added is in this report.<button type="button" className="lnk" onClick={() => { shot.image = undefined; setView(undefined) }}>Use the map of the entries instead</button></p>}
         {open && <div className="rb-panel reveal" role="tabpanel">{panel()}</div>}</div>
       <div className="rep-body"><A4Preview html={html} /></div>
     </div>
