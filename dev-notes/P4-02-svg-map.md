@@ -50,3 +50,4 @@ export function useProjection(locs: Loc[]) {
 
 - Bug fixed: pin/ring positions were written with `toFixed(1)`. At zoom 14 the whole view is a fraction of one map unit wide, so pins snapped hundreds of px off (vanished) or onto each other (merged). Positions now go in unrounded.
 - Bug fixed (c6f9a90): place labels sat a fixed 12 map units from the pin, so they drifted off when zoomed in. The offset is now `dx/dy` in `em`, so it scales with the label font.
+- Same fix for the Measure km label (67fd6dc): centred on the line, lifted by `dy` in `em`.
