@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Lists, ReportOpts } from '../../preload'
 import { Ic, Seg, Select, catKey, formationPaths, toast } from '../ui'
+import A4Preview from './A4Preview'
 import { mapImage } from './MapView'
 import { mapExtract } from './Basemap'
 
@@ -62,17 +63,6 @@ export default function Report({ lists, scope: start, ids, onClearIds }: { lists
     const o = await opts(), ok = kind === 'pdf' ? await window.api.savePdf(o) : await window.api.saveExcel(o)
     if (ok) toast(`Report saved as ${kind === 'pdf' ? 'PDF' : 'Excel'}.`)
   }
-
-  // The A4 page is drawn at full size and scaled to the pane width; its height follows the content.
-  const pane = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null)
-  const [k, setK] = useState(1), [ph, setPh] = useState(1123)
-  useEffect(() => {
-    const p = pane.current; if (!p) return
-    const ro = new ResizeObserver(() => setK(Math.min(1, (p.clientWidth - 48) / 794))); ro.observe(p)
-    return () => ro.disconnect()
-  }, [])
-  // Page height = bottom of the last block (appendices sit after the letter); scrollHeight can't shrink below the frame.
-  const measure = () => { const d = frame.current?.contentDocument; if (d) setPh(Math.max(1123, Math.ceil(Math.max(0, ...[...d.body.children].map((c) => c.getBoundingClientRect().bottom)) + 24))) }
 
   const text = (key: 'comments' | 'assessment' | 'recommendations', hint: string) => <textarea className="rb-text" aria-label={hint} rows={4} value={r[key]} placeholder={hint} onChange={(e) => set(key, e.target.value)} autoFocus />
   const sig = SIGNAL(r.template)
@@ -138,13 +128,7 @@ export default function Report({ lists, scope: start, ids, onClearIds }: { lists
         {open && <div className="rb-panel reveal" role="tabpanel">{panel()}</div>}
       </div>
       <div className="rep-body">
-        <div className="rep-page" ref={pane}>
-          {/* Report HTML comes from main; no scripts may run in it */}
-          {html ? <div style={{ width: 794 * k, height: ph * k }}>
-            <iframe ref={frame} className="a4-frame" title="A4 report preview" sandbox="allow-same-origin" srcDoc={html} onLoad={() => { measure(); const d = frame.current?.contentDocument; if (d) new ResizeObserver(() => requestAnimationFrame(measure)).observe(d.body) /* images decode after load */ }}
-              style={{ width: 794, height: ph, transform: `scale(${k})`, transformOrigin: '0 0' }} />
-          </div> : <div className="sk" style={{ width: 794 * k, aspectRatio: '1/1.414' }} />}
-        </div>
+        <A4Preview html={html} />
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Entry, Filter, Lists } from '../../preload'
-import { CatChip, Empty, Hl, RowMenu, blankClick, Ic, LinkBadge, Seg, Skeleton, catKey, fmtDate, HoldButton, toast } from '../ui'
+import { CatChip, Empty, Hl, RowMenu, blankClick, Ic, LinkBadge, Seg, Skeleton, catKey, fmtDate, toast } from '../ui'
+import SelBar, { usePicked } from './SelBar'
 
 type Group = 'location' | 'formation' | 'appointments' | 'none'
 const GROUP_NOUN = { location: 'location', formation: 'formation', appointments: 'appointment', none: '' }
@@ -36,29 +37,7 @@ export default function Register({ lists, text: topText = '', focus, only, onAll
   const reload = () => window.api.search(f).then((r) => setRows(only ? r.filter((e) => only.includes(e.id)) : r))
   useEffect(() => { reload(); addEventListener('links', reload); return () => removeEventListener('links', reload) }, [f, only])
 
-  // Multi-select: checkboxes, X on the focused row, floating bar for bulk actions.
-  const [picked, setPicked] = useState<Set<number>>(new Set())
-  const flip = (ids: number[], on: boolean) => setPicked((p) => { const n = new Set(p); ids.forEach((i) => (on ? n.add(i) : n.delete(i))); return n })
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if ((e.key !== 'x' && e.key !== 'X') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName) || e.metaKey || e.ctrlKey) return
-      const id = Number((document.activeElement as HTMLElement)?.closest<HTMLElement>('.row[data-id]')?.dataset.id)
-      if (id) { e.preventDefault(); setPicked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n }) }
-    }
-    addEventListener('keydown', key); return () => removeEventListener('keydown', key)
-  }, [])
-  const ids = [...picked].filter((i) => rows?.some((r) => r.id === i))
-  const snoOf = (i: number) => rows?.find((r) => r.id === i)?.sno ?? ''
-  // Link vs Unlink follows what the picked entries already are
-  const [ls, setLs] = useState({ pairs: 0, linked: 0 })
-  useEffect(() => { if (ids.length > 1) window.api.selectionLinks(ids).then(setLs); else setLs({ pairs: 0, linked: 0 }) }, [ids.join(), rows])
-  const unlinkAll = async () => { await window.api.unlinkSelected(ids); toast(`${ids.length} entries unlinked.`); setPicked(new Set()); reload(); dispatchEvent(new Event('links')) }
-  const linkAll = async () => { const n = await window.api.linkSelected(ids); toast(`${ids.length} entries linked (${n} pair${n > 1 ? 's' : ''}).`); setPicked(new Set()); reload() }
-  const delAll = async () => {
-    const gone = ids
-    await Promise.all(gone.map((i) => window.api.deleteEntry(i))); setPicked(new Set()); reload()
-    toast(`${gone.length} ${gone.length > 1 ? 'entries' : 'entry'} deleted.`, ['Undo', async () => { await Promise.all(gone.map((i) => window.api.undeleteEntry(i))); reload() }])
-  }
+  const { picked, flip, ids, clear: unpick } = usePicked((i) => !!rows?.some((r) => r.id === i))
 
   const set = (k: keyof Filter, v: string) => setF((x) => ({ ...x, [k]: v === '' ? undefined : k === 'from' || k === 'to' || k === 'priority' ? v : Number(v) }))
   const active = Object.values(f).some((v) => v != null)
@@ -128,15 +107,7 @@ export default function Register({ lists, text: topText = '', focus, only, onAll
             </section>
           ))}</div>
         )}
-      <div className={`selbar ${ids.length ? 'show' : ''}`} role="toolbar" aria-label="Selection actions" inert={!ids.length}>
-        <span className="stack" aria-hidden="true">{Array.from({ length: Math.min(ids.length, 4) }, (_, k) => <i key={k} style={{ ['--k' as string]: k }} />)}<b><span key={ids.length}>{ids.length}</span></b></span>
-        <span className="lbl" aria-live="polite">{ids.length} selected</span><span className="sel-sep" />
-        {(ids.length < 2 || ls.linked < ls.pairs) && <button className="btn sm" disabled={ids.length < 2} onClick={linkAll} title={ids.length < 2 ? 'Pick at least two entries' : undefined}><Ic n="link" />Link selected</button>}
-        {ls.linked > 0 && <button className="btn sm" onClick={unlinkAll}><Ic n="x" />Unlink selected</button>}
-        <button className="btn sm" onClick={() => onReport?.(ids)}><Ic n="report" />Add to report</button>
-        <HoldButton cls="sm danger" onConfirm={delAll}><Ic n="trash" />Hold to delete</HoldButton>
-        <button className="btn sm icon ghost" aria-label="Clear selection" onClick={() => setPicked(new Set())}><Ic n="x" /></button>
-      </div>
+      <SelBar ids={ids} clear={unpick} reload={reload} onReport={onReport} version={rows} />
     </div>
   )
 }

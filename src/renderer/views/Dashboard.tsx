@@ -17,7 +17,7 @@ const spark = (v: number[], avg: number) => {
   return <svg viewBox="0 0 80 24" aria-hidden="true"><path className="base" d={`M0 ${y(avg)}H80`} /><polyline points={v.map((x, i) => `${((i * 80) / (v.length - 1)).toFixed(1)},${y(x)}`).join(' ')} /></svg>
 }
 
-function Links({ onSelect, refresh, only }: { onSelect: (id: number) => void; refresh: () => void; only?: Set<number> }) {
+export function Links({ onSelect, refresh, only }: { onSelect: (id: number) => void; refresh: () => void; only?: Set<number> }) {
   const [tab, setTab] = useState<'review' | 'decided'>('review')
   const [rev, setRev] = useState<LinkPair[]>([]), [dec, setDec] = useState<LinkPair[]>([])
   const load = () => { window.api.links().then(setRev); window.api.links({ decided: true, limit: 20 }).then(setDec) }

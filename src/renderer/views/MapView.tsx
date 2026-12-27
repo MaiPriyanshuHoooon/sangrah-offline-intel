@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Entry, Lists } from '../../preload'
 import { Empty, Ic, Seg, Skeleton, catKey, fmtDate, toast } from '../ui'
@@ -6,6 +6,7 @@ import { mgrs } from '../../shared/mgrs'
 import Basemap, { style as mapStyle } from './Basemap'
 import { Map as MlMap, Marker } from 'maplibre-gl'
 import { today } from '../../shared/validate'
+import cfg from '@edition/config'
 
 const W = 1000, H = 600, PAD = 70
 type Loc = Lists['locations'][number]
@@ -79,11 +80,11 @@ function pinXY(p: Proj, es: Entry[], z = 1) {
     return [{ e, x: c[0] + Math.cos(k * 2.4) * r, y: c[1] + Math.sin(k * 2.4) * r }]
   })
 }
-// Heat = how many reports fall at each place: a fixed 25 km halo (never less than ~10 px), darker where more reports sit.
-export const HEAT_KM = 25
-const heat = (p: Proj, es: Entry[], z = 1) => {
+// Heat = how many reports fall at each place: a fixed halo (never less than ~10 px), darker where more reports sit.
+const HEAT_KM = cfg.heatKm, HEAT_TXT = HEAT_KM < 1 ? `${HEAT_KM * 1000} m` : `${HEAT_KM} km`
+const heat = (p: Proj, es: Entry[], z = 1, cap = Infinity) => {
   const n = new Map<number, number>(); for (const e of es) n.set(e.location_id!, (n.get(e.location_id!) ?? 0) + 1)
-  const max = Math.max(1, ...n.values()), r = Math.max(HEAT_KM / p.kmU, 10 * z)
+  const max = Math.max(1, ...n.values()), r = Math.min(cap, Math.max(HEAT_KM / p.kmU, 10 * z))
   return [...n].flatMap(([id, c]) => { const at = p.at.get(id); return at ? [<circle key={id} className="heat" cx={at[0]} cy={at[1]} r={r * (1 + c / max)} style={{ opacity: 0.25 + 0.75 * (c / max) }} />] : [] })
 }
 
@@ -129,7 +130,7 @@ export function MiniMap({ locs, entries, focus, hi, sel, onPick }: { locs: Loc[]
     <div className={`map-stage mini-stage ${tiles ? 'tiled' : ''}`}>
       {pack && <Basemap pack={pack} p={p} vb={box} onReady={() => setTiles(true)} />}
       <svg ref={ref} className={`map mini minimap ${hi != null ? 'focusing' : ''}`} role="img" aria-label="Map extract" style={{ ['--z' as string]: z }}>
-        <Base p={p} show={new Set(entries.map((e) => e.location_id!))} /><g className="heats">{heat(p, entries)}</g>
+        <Base p={p} show={new Set(entries.map((e) => e.location_id!))} /><g className="heats">{heat(p, entries, z, W / 12)}</g>
         <g className="pins">{pinXY(p, entries, z).map(({ e, x, y }) => <g key={e.id} className={`pin ${e.id === hi ? 'hi' : ''}`} data-cat={catKey(e.category)} transform={`translate(${x} ${y}) scale(${z})`} onClick={() => onPick?.(e.id)}><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>)}</g>
       </svg>
     </div>
@@ -215,7 +216,7 @@ const km = (a: [number, number], b: [number, number], p: Proj) => {
   const h = Math.sin(((la2 - la1) * r) / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(((lo2 - lo1) * r) / 2) ** 2
   return 12742 * Math.asin(Math.sqrt(h))
 }
-const inside = ([x, y]: [number, number], P: [number, number][]) => {
+export const inside = ([x, y]: [number, number], P: [number, number][]) => {
   let c = false
   for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c }
   return c
@@ -267,7 +268,10 @@ export function MapSearch({ locs, onGo, value = '', placeholder = 'Find a place 
   )
 }
 
-export default function MapView({ lists, onSelect, reload, onShowIds, onReport }: { lists: Lists; onSelect: (id: number) => void; reload: () => void; onShowIds: (ids: number[]) => void; onReport: (ids: number[]) => void }) {
+// What an edition can add to the map: shapes under the pins, and its own controls beside the category filter.
+export type MapExtra = { shapes: (p: Proj, visible: Entry[], z: number) => ReactNode; controls: (all: Entry[]) => ReactNode }
+
+export default function MapView({ lists, onSelect, reload, onShowIds, onReport, extra }: { extra?: MapExtra; lists: Pick<Lists, 'locations' | 'categories'>; onSelect: (id: number) => void; reload: () => void; onShowIds: (ids: number[]) => void; onReport: (ids: number[]) => void }) {
   const [range, setRange] = useState<{ from?: string; to?: string }>({})
   const [all, setAll] = useState<Entry[]>()
   const [mode, setMode] = useState<'both' | 'pins' | 'heat'>('both')
@@ -285,8 +289,17 @@ export default function MapView({ lists, onSelect, reload, onShowIds, onReport }
   const [pack, setPack] = useState<string | null>(null), [tiles, setTiles] = useState(false), [mz, setMz] = useState<number>()
   useEffect(() => { window.api.mapPack().then(setPack) }, [])
   const z = vb[2] / W, zoomed = z < 1
+  // A town-sized register opens on its entries, not on the whole country; Fit goes back to that view.
+  const home = useMemo<[number, number, number, number]>(() => {
+    const at = cfg.fitEntries && p ? (all ?? []).flatMap((e) => p.at.get(e.location_id!) ?? []) : []
+    if (!at.length) return [0, 0, W, H]
+    const xs = (all ?? []).flatMap((e) => p!.at.get(e.location_id!)?.[0] ?? []), ys = (all ?? []).flatMap((e) => p!.at.get(e.location_id!)?.[1] ?? [])
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], w = Math.min(W, Math.max(2 / p!.kmU, (x1 - x0) * 1.35, ((y1 - y0) * 1.35 * W) / H))
+    return [(x0 + x1 - w) / 2, (y0 + y1 - (w * H) / W) / 2, w, (w * H) / W]
+  }, [all, p])
+  useEffect(() => setVb(home), [home])
   // with tiles the view can go ~12 levels past the overview (street level); the plain SVG stops at 12×
-  const fit = ([x, y, w]: number[]): [number, number, number, number] => { w = Math.min(W, Math.max(tiles ? W / 4096 : W / 12, w)); const h = (w * H) / W; return [Math.min(W - w, Math.max(0, x)), Math.min(H - h, Math.max(0, y)), w, h] }
+  const fit = ([x, y, w]: number[]): [number, number, number, number] => { w = Math.min(W, Math.max(tiles || cfg.fitEntries ? W / 4096 : W / 12, w)); const h = (w * H) / W; return [Math.min(W - w, Math.max(0, x)), Math.min(H - h, Math.max(0, y)), w, h] }
   const zoomAt = (f: number, cx: number, cy: number) => setVb((v) => fit([cx - (cx - v[0]) * f, cy - (cy - v[1]) * f, v[2] * f]))
   const goTo = (h: Hit) => { if (!p) return; const [x, y] = p.xy(h.lat, h.lon), w = W / 48; setFound(h); setVb(fit([x - w / 2, y - (w * H) / W / 2, w])) }
   const toSvg = (cx: number, cy: number): [number, number] => { const s = svg.current!, q = s.createSVGPoint(); q.x = cx; q.y = cy; const r = q.matrixTransform(s.getScreenCTM()!.inverse()); return [r.x, r.y] }
@@ -364,7 +377,7 @@ export default function MapView({ lists, onSelect, reload, onShowIds, onReport }
 
   return (
     <div className="view-inner map-view">
-      <header className="vh"><div><h1>Map</h1><p className="sub">Each ring is one place: colours split by category, number = reports. Zoom in for single reports. Heat: a {HEAT_KM} km halo per place, darker = more reports.</p></div></header>
+      <header className="vh"><div><h1>Map</h1><p className="sub">Each ring is one place: colours split by category, number = reports. Zoom in for single reports. Heat: a {HEAT_TXT} halo per place, darker = more reports.</p></div></header>
       <section className="card map-wrap">
         <div className="map-tools">
           <div className="map-q"><MapSearch locs={lists.locations} onGo={goTo} /></div>
@@ -378,18 +391,20 @@ export default function MapView({ lists, onSelect, reload, onShowIds, onReport }
             {tiles && mz != null && <span className="zoom-lvl num" title="Map zoom level">Zoom {mz.toFixed(1)}</span>}
             <button className="btn sm icon" aria-label="Zoom in" onClick={() => zoomAt(1 / 2, vb[0] + vb[2] / 2, vb[1] + vb[3] / 2)}>+</button>
             <button className="btn sm icon" aria-label="Zoom out" onClick={() => zoomAt(2, vb[0] + vb[2] / 2, vb[1] + vb[3] / 2)}>−</button>
-            <button className="btn sm ghost" disabled={z === 1} onClick={() => setVb([0, 0, W, H])}>Fit</button>
+            <button className="btn sm ghost" disabled={vb === home} onClick={() => setVb(home)}>Fit</button>
           </div>
         </div>
         <div className="legend" style={{ padding: '0 12px 12px' }}>{lists.categories.map((c) => (
           <label key={c.id} className="chip-opt" data-cat={catKey(c.name)}><input type="checkbox" checked={!off.has(catKey(c.name))}
             onChange={() => setOff((s) => { const n = new Set(s); n.has(catKey(c.name)) ? n.delete(catKey(c.name)) : n.add(catKey(c.name)); return n })} /><span>{c.name} <span className="num">{all.filter((e) => e.category === c.name).length}</span></span></label>
         ))}</div>
+        {extra?.controls(all)}
         <div className={`map-stage ${tiles ? 'tiled' : ''}`}>
           {pack && <Basemap pack={pack} p={p} vb={vb} onReady={() => setTiles(true)} onZoom={setMz} />}
           <svg ref={svg} className={`map mode-${mode} ${tool ? 'tooling' : ''} ${z < 1 ? 'zoomed' : ''}`} viewBox={vb.join(' ')} style={{ ['--z' as string]: z }} role="img" aria-label="Map of entry locations. Pinch to zoom, drag to pan."
             onClick={click} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
             <Base p={p} show={new Set(vis.map((e) => e.location_id!))} />
+            {extra?.shapes(p, vis, z)}
             <g className="heats">{heat(p, vis, z)}</g>
             {z > CLUSTER_Z && <g className="clus">{[...groupBy(vis)].map(([id, es]) => { const at = p.at.get(id); return at && <Cluster key={id} x={at[0]} y={at[1]} es={es} z={z} onClick={() => { if (tool) return; const w = W * CLUSTER_Z * 0.8; setVb(fit([at[0] - w / 2, at[1] - (w * H) / W / 2, w])) }} /> })}</g>}
             {z <= CLUSTER_Z && <g className="pins">{pins.map(({ e, x, y }) => {
