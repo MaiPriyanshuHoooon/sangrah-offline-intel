@@ -24,14 +24,14 @@ test('police entry: number formats, codes only, extra fields, drafts, actions', 
   assert.ok(validate({ ...base, entities: [{ kind: 'phone', name: '123' }] }).entities && validate({ ...base, action: { task: '', due: '2026-12-18' } }).action)
 
   const db = fresh()
-  const r = createEntry(db, { ...base, extra: { substance: 'Ganja', leader: 'not a narcotics field' }, entities: [{ kind: 'phone', name: '+91 98765 43210' }, { kind: 'person', name: 'Person  K', role: 'Victim' }], action: { task: 'Trace', due: '2026-12-05' } })
+  const r = createEntry(db, { ...base, grading: 'B2', persons: 7, shared_with: 'Excise dept', extra: { substance: 'Ganja', leader: 'not a narcotics field' }, entities: [{ kind: 'phone', name: '+91 98765 43210' }, { kind: 'person', name: 'Person  K', role: 'Victim' }], action: { task: 'Trace', due: '2026-12-05' } })
   assert.ok(r.ok && r.sno === 'SGR-0001')
   const e = getEntry(db, 1)
   assert.deepEqual([e.extra, entitiesOf(e).map((x) => [x.name, x.protect])], ['{"substance":"Ganja"}', [['9876543210', 0], ['Person K', 1]]])
   assert.ok(!createEntry(db, base).ok) // very similar input: warned
   // search: part of a number, the extra details, a name
-  for (const f of [{ text: '98765 4' }, { phone: '4321' }, { text: 'ganja' }, { person: 'son k' }]) assert.equal(searchEntries(db, f).length, 1, JSON.stringify(f))
-  assert.equal(searchEntries(db, { vehicle: '4321' }).length, 0)
+  for (const f of ['98765 4', '4321', 'ganja', 'son k', 'victim', 'b2', '7', 'excise', 'person k, narcotics']) assert.equal(searchEntries(db, { text: f }).length, 1, f)
+  assert.equal(searchEntries(db, { text: 'person k, organised' }).length, 0) // every term has to match
 
   // a draft may be incomplete, stays out of the register, and becomes a normal entry when saved in full
   const d = createEntry(db, { date: '2026-12-06', input: '', draft: true } as PDraft)
@@ -69,7 +69,7 @@ test('police dashboard, profiles and sample data', () => {
   const id = listEntities(db, 'person', 'person a')[0].id, p = profile(db, 'person', id)
   assert.deepEqual([p.total, p.entity?.status, p.roles, p.seen.some((s) => s.kind === 'vehicle')], [3, 'On bail', ['Courier'], true])
   updateEntity(db, id, { alias: 'B, Bee', protect: true })
-  assert.deepEqual([searchEntries(db, { person: 'bee' }).length, timeline(db, { entity_id: id }).length], [3, 3])
+  assert.deepEqual([searchEntries(db, { text: 'bee' }).length, timeline(db, { entity_id: id }).length], [3, 3])
   const x = db.prepare(`SELECT id FROM station WHERE name = 'District X'`).get() as { id: number }
   assert.equal(profile(db, 'station', x.id).total, 15) // a district covers its stations
   // station limits: known name updated, new one added under its district, shapeless one skipped

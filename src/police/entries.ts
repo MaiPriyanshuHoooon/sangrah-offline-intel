@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { audit } from '../main/db.ts'
 import { findDuplicates, ftsQuery, linkedWith, deleteEntry, undeleteEntry } from '../main/entries.ts'
-import { ENTITY, PROTECTED, EXTRA, keyOf, validate, type Action, type EntRef, type EntityKind, type NewAction, type PDraft, type PEntry, type PLists } from './shared.ts'
+import { PROTECTED, EXTRA, keyOf, validate, type Action, type EntRef, type EntityKind, type NewAction, type PDraft, type PEntry, type PLists } from './shared.ts'
 import { today } from '../shared/validate.ts'
 
 type DB = Database.Database
@@ -149,7 +149,7 @@ export type Filter = {
   text?: string; from?: string; to?: string; location_id?: number; station_id?: number; category_id?: number; category_ids?: number[]; mo_id?: number; source_type_id?: number
   verification?: string; priority?: string; entity_id?: number
   drafts?: boolean; review?: boolean // instead of the normal register: drafts, or entries due for review
-} & Partial<Record<EntityKind, string>> // part of a name, alias or number
+}
 
 // Part of a name, an alias, or a phone / vehicle number typed with or without spaces.
 const likeEntity = `(x.name LIKE ? OR x.alias LIKE ? OR ee.alias LIKE ? OR x.key LIKE ?)`
@@ -159,11 +159,17 @@ const likeArgs = (v: string) => { const t = v.trim(), k = t.toLowerCase().replac
 export function filterSql(f: Filter) {
   const w: string[] = [], a: unknown[] = []
   const add = (sql: string, ...v: unknown[]) => { w.push(sql); a.push(...v) }
-  const t = f.text?.trim(), q = t && ftsQuery(t)
-  if (t && q) {
+  // Every field is searched. Commas separate terms that must all match: "Person A, narcotics".
+  for (const t of (f.text ?? '').split(',').map((x) => x.trim())) {
+    const q = t && ftsQuery(t); if (!q) continue
     const has = `%${t}%`, name = (tbl: string, col: string) => `e.${col} IN (SELECT id FROM ${tbl} WHERE name LIKE ?)`
-    add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR e.sno LIKE ? OR replace(e.sno, '-', '') LIKE ? OR e.date LIKE ? OR ${name('location', 'location_id')} OR ${name('station', 'station_id')} OR ${name('category', 'category_id')} OR ${name('mo', 'mo_id')}
-      OR e.id IN (SELECT ee.entry_id FROM entry_entity ee JOIN entity x ON x.id = ee.entity_id WHERE ${likeEntity}))`, q, `${t}%`, `${t}%`, `${t}%`, has, has, has, has, ...likeArgs(t))
+    add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR e.sno LIKE ? OR replace(e.sno, '-', '') LIKE ? OR e.date LIKE ? OR e.occurred_on LIKE ?
+      OR e.grading = upper(?) OR e.priority LIKE ? OR e.verification LIKE ? OR e.case_stage LIKE ? OR e.shared_with LIKE ? OR CAST(e.persons AS TEXT) = ?
+      OR ${name('location', 'location_id')} OR ${name('category', 'category_id')} OR ${name('mo', 'mo_id')} OR ${name('source_type', 'source_type_id')}
+      OR e.station_id IN (SELECT s.id FROM station s LEFT JOIN station d ON d.id = s.parent_id WHERE s.name LIKE ? OR d.name LIKE ?)
+      OR e.id IN (SELECT ac.entry_id FROM action ac LEFT JOIN team tm ON tm.id = ac.team_id WHERE ac.task LIKE ? OR ac.outcome LIKE ? OR ac.result LIKE ? OR tm.name LIKE ?)
+      OR e.id IN (SELECT ee.entry_id FROM entry_entity ee JOIN entity x ON x.id = ee.entity_id WHERE ${likeEntity} OR ee.role LIKE ? OR x.status LIKE ? OR x.notes LIKE ?))`,
+      q, `${t}%`, `${t}%`, `${t}%`, `${t}%`, t, t, `${t}%`, has, has, t, has, has, has, has, has, has, has, has, has, has, ...likeArgs(t), t, has, has)
   }
   if (f.from) add('e.date >= ?', f.from)
   if (f.to) add('e.date <= ?', f.to)
@@ -171,7 +177,6 @@ export function filterSql(f: Filter) {
   if (f.station_id) add('e.station_id IN (SELECT id FROM station WHERE id = ? OR parent_id = ?)', f.station_id, f.station_id) // a district covers its stations
   if (f.category_ids?.length) add('e.category_id IN (SELECT value FROM json_each(?))', JSON.stringify(f.category_ids))
   if (f.entity_id) add('e.id IN (SELECT entry_id FROM entry_entity WHERE entity_id = ?)', f.entity_id)
-  for (const k of Object.keys(ENTITY) as EntityKind[]) if (f[k]?.trim()) add(`e.id IN (SELECT ee.entry_id FROM entry_entity ee JOIN entity x ON x.id = ee.entity_id WHERE x.kind = ? AND ${likeEntity})`, k, ...likeArgs(f[k]!))
   if (f.review) add('(e.review_on <= ? OR e.expires_on <= ?)', today(), today())
   return { sql: w.map((x) => ` AND ${x}`).join(''), args: a }
 }

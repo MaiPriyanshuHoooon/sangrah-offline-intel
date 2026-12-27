@@ -255,7 +255,7 @@ function Shell() {
       <header className="top">
         <label className="tsearch"><Ic n="search" /><span className="sr">Search entries</span>
           <input id="topq" type="search" placeholder={cfg.searchHint} autoComplete="off" value={q}
-            onChange={(e) => { setQ(e.target.value); if (view !== 'search' && view !== 'dashboard') go('search') }} /><kbd>/</kbd>
+            onChange={(e) => { setQ(e.target.value); if (!['search', 'all', 'dashboard'].includes(view)) go('search') }} /><kbd>/</kbd>
         </label>
         <span className="grow" />
         {(lists as { demo?: boolean } | undefined)?.demo && <span className="badge pending">Sample data</span>}

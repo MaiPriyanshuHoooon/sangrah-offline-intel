@@ -3,7 +3,7 @@ import type { EditionUi } from '../renderer/edition'
 import { fmtDate, toast } from '../renderer/ui'
 import { gradingText, today } from '../shared/validate'
 import { api } from './api'
-import { ENTITY, EXTRA, entitiesOf, type Action, type PEntry, type PLists } from './shared'
+import { ENTITY, ENTITY_KINDS, EXTRA, entitiesOf, type Action, type PEntry, type PLists } from './shared'
 import Actions from './views/Actions'
 import Dashboard from './views/Dashboard'
 import EntryForm from './views/EntryForm'
@@ -38,7 +38,7 @@ export const ui: EditionUi = {
   details: (e: PEntry) => {
     const extra = JSON.parse(e.extra ?? '{}') as Record<string, string>
     const rows: [string, string | null | undefined][] = [
-      ['Received', fmtDate(e.date)], ['Occurred', e.occurred_on && fmtDate(e.occurred_on)], ['Location', e.location], ['Station', [e.station, e.district].filter(Boolean).join(', ')],
+      ['Received', fmtDate(e.date)], ['Occurred', e.occurred_on && fmtDate(e.occurred_on)], ['Location', e.location], ['Lat, long', e.lat != null && e.lon != null ? `${e.lat.toFixed(4)}, ${e.lon.toFixed(4)}` : null], ['Station', [e.station, e.district].filter(Boolean).join(', ')],
       ...entitiesOf(e).map((x) => [ENTITY[x.kind], `${x.name}${x.alias ? ` (alias ${x.alias})` : ''}${x.role ? `, ${x.role.toLowerCase()}` : ''}`] as [string, string]),
       ...(EXTRA[e.category] ?? []).map(([k, l]) => [l, extra[k]] as [string, string | undefined]),
       ['Modus operandi', e.mo], ['Persons', e.persons == null ? null : `${e.persons_approx ? 'about ' : ''}${e.persons}`], ['Source', [e.source_type, e.source_code].filter(Boolean).join(' ')], ['Grading', e.grading && gradingText(e.grading)],
@@ -47,8 +47,10 @@ export const ui: EditionUi = {
     return <>{rows.filter(([, v]) => v).map(([k, v], i) => <span key={i} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></span>)}<EntryActions id={e.id} /></>
   },
   badges: (e: PEntry) => <>{e.draft ? <span className="badge">Draft</span> : <VerBadge v={e.verification} />}{[e.review_on, e.expires_on].some((d) => d && d <= today()) && <span className="badge false">Review due</span>}</>,
+  // people, numbers and groups come from the register, by name, alias or part of a number
+  find: async (text) => (await Promise.all(ENTITY_KINDS.map((k) => api.entities(k, text, 5)))).flat().map((x) => ({ kind: x.kind, id: x.id, label: `${x.name}${x.alias ? ` (${x.alias})` : ''} · ${ENTITY[x.kind]}`, icon: x.kind === 'person' ? 'user' : 'link' })),
   profiles: (l: PLists) => [
-    ...l.gangs.map((g) => ({ kind: 'gang', id: g.id, label: g.name, icon: 'layers' })), ...l.locations.map((x) => ({ kind: 'location', id: x.id, label: x.name, icon: 'pin' })), ...l.stations.map((s) => ({ kind: 'station', id: s.id, label: s.name, icon: 'shield' }))
+    ...l.locations.map((x) => ({ kind: 'location', id: x.id, label: x.name, icon: 'pin' })), ...l.stations.map((s) => ({ kind: 'station', id: s.id, label: s.name, icon: 'shield' }))
   ],
   settingsExtra: ({ kind, reload }) => kind === 'station' && <section className="card entry-form"><div><h3>Police station limits</h3><p className="hint">Choose a GeoJSON file with one area per police station. It needs a name and, if possible, a district for each. Matching stations get their limits; others are added.</p></div>
     <div><button className="btn" onClick={async () => { const r = await api.importLimits(); if (!r) return; if ('error' in r) return toast(r.error); reload(); toast(`Limits set for ${r.set} stations${r.added ? `, ${r.added} new` : ''}${r.skipped ? `. ${r.skipped} areas had no name or shape` : ''}.`) }}>Load limits from file</button></div></section>

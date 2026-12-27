@@ -15,6 +15,7 @@ export type EditionUi = {
   details: (e: any) => ReactNode // <dt>/<dd> rows of the details panel
   badges?: (e: any) => ReactNode
   profiles: (lists: any) => { kind: string; id: number; label: string; icon: string }[] // for the command palette
+  find?: (text: string) => Promise<{ kind: string; id: number; label: string; icon: string }[]> // profiles that aren't in the lists
   settingsExtra?: (c: { lists: any; reload: () => void; kind: string }) => ReactNode
 }
 export type { Lists }
