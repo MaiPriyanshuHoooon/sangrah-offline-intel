@@ -10,6 +10,7 @@ import { keyOf, validate, entitiesOf, type PDraft } from '../src/police/shared.t
 import { createEntry, updateEntry, searchEntries, getEntry, listEntities, listActions, closeAction, updateEntity } from '../src/police/entries.ts'
 import { linkEntry } from '../src/police/links.ts'
 import { dashboard, profile, timeline } from '../src/police/insight.ts'
+import { importLimits } from '../src/police/stations.ts'
 import { addDemo } from '../src/police/demo.ts'
 
 const fresh = () => openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32), MIGRATIONS)
@@ -71,6 +72,12 @@ test('police dashboard, profiles and sample data', () => {
   assert.deepEqual([searchEntries(db, { person: 'bee' }).length, timeline(db, { entity_id: id }).length], [3, 3])
   const x = db.prepare(`SELECT id FROM station WHERE name = 'District X'`).get() as { id: number }
   assert.equal(profile(db, 'station', x.id).total, 15) // a district covers its stations
+  // station limits: known name updated, new one added under its district, shapeless one skipped
+  const ring = [[76, 30], [77, 30], [77, 31], [76, 30]], f = (properties: object, geometry: object | null) => ({ type: 'Feature', properties, geometry })
+  const r = importLimits(db, JSON.stringify({ features: [f({ PS_NAME: 'ps town a' }, { type: 'Polygon', coordinates: [ring] }), f({ name: 'PS New', District: 'District Y' }, { type: 'MultiPolygon', coordinates: [[ring]] }), f({ name: 'PS None' }, null)] }))
+  assert.deepEqual(r, { set: 2, added: 1, skipped: 1 })
+  assert.equal((db.prepare(`SELECT p.name FROM station s JOIN station p ON p.id = s.parent_id WHERE s.name = 'PS New'`).get() as { name: string }).name, 'District Y')
+  assert.throws(() => importLimits(db, 'not json'), /GeoJSON/)
 })
 
 test('police reports: four templates, names of victims withheld everywhere', async () => {
