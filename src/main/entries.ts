@@ -122,7 +122,7 @@ export type Filter = {
 }
 
 // Each word becomes a quoted prefix term, so typed text can never break FTS5 syntax.
-const ftsQuery = (t: string) => t.match(/[\p{L}\p{N}]+/gu)?.map((w) => `"${w}"*`).join(' ')
+export const ftsQuery = (t: string) => t.match(/[\p{L}\p{N}]+/gu)?.map((w) => `"${w}"*`).join(' ')
 
 // Filter → extra `AND …` clauses for a query over `entry e`, plus the FTS query (if any) for ranking.
 export function filterSql(f: Filter) {
@@ -184,7 +184,7 @@ export const near = (x: Place, y: Place, maxKm = 1) => x.location_id === y.locat
 type Cand = { id: number; sno: string; date: string; input: string; location_id: number; location: string; lat: number | null; lon: number | null }
 
 // Duplicate = date within 1 day AND same place (or within 1 km) AND input text 80%+ alike.
-export function findDuplicates(db: DB, d: Draft, excludeId = 0) {
+export function findDuplicates(db: DB, d: Pick<Draft, 'date' | 'location_id' | 'input'>, excludeId = 0) {
   const here = db.prepare('SELECT lat, lon FROM location WHERE id = ?').get(d.location_id) as { lat: number | null; lon: number | null } | undefined
   const rows = db.prepare(`SELECT e.id, e.sno, e.date, e.input, e.location_id, l.name location, l.lat, l.lon FROM entry e
     LEFT JOIN location l ON l.id = e.location_id
