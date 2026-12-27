@@ -36,3 +36,7 @@ export function listAudit(db: Database.Database, q: AuditQuery = {}) {
 ## How to debug
 - Check: `tests/foundation.test.ts` (action filter + paging).
 - A new action with no label shows its raw code: add it to `LABEL` in `Audit.tsx`.
+
+## Fix: "entries undefined and undefined" (0d6b5ce)
+- Linking selected entries stores `{ ids }` in the audit detail, one link stores `{ a, b }`; `note()` in `Audit.tsx` only read `a`/`b`. It now lists either.
+- Restored entries read "Entry restored" instead of the raw action name.
