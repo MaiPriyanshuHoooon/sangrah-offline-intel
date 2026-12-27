@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SANGRAH Police Edition — Installation Guide</title>
+<link rel="stylesheet" href="../guide.css">
+<style>h2 { break-after: avoid; } li { break-inside: avoid; } .brk { break-before: page; } @media print { main { padding-bottom: 0; } }</style>
+</head>
+<body>
+<main>
+
+<div class="cover" style="min-height:66mm">
+  <div class="cls">AUTHORISED ACCESS ONLY</div>
+  <img src="../img/logo-3d.svg" alt="SANGRAH logo" style="width:24mm;border:0;margin:10pt auto 0">
+  <h1 style="margin-top:8pt">SANGRAH</h1>
+  <div class="sub" style="margin-bottom:10pt">Police Edition — Installation Guide</div>
+</div>
+
+<h2>1. Get the installer</h2>
+<div class="note">The workstation never needs the internet. Copy the files onto it from an approved USB drive or SSD.</div>
+<ol>
+  <li>Take the approved USB drive or SSD with the <b>SANGRAH Police Edition</b> folder you were given.</li>
+  <li>Check that it holds <code>SANGRAH-Police-Setup-0.1.0.exe</code> (the installer) and a <b>Maps</b> folder with <code>india.pmtiles</code> and <code>context.pmtiles</code>. The guides are in the same folder as PDF files.</li>
+</ol>
+<table>
+  <tr><th>The computer needs</th><th></th></tr>
+  <tr><td>Windows</td><td>Windows 10 or 11, 64-bit</td></tr>
+  <tr><td>Free disk space</td><td>About 4 GB: 2.6 GB for the map, 0.5 GB for the app, the rest for your register</td></tr>
+  <tr><td>Rights</td><td>An administrator account, for the installation only</td></tr>
+</table>
+
+<h2>2. Install</h2>
+<p>The red numbers on the pictures match the steps.</p>
+<ol>
+  <li>Plug in the drive, open the <b>SANGRAH Police Edition</b> folder and double-click <code>SANGRAH-Police-Setup-0.1.0</code>.</li>
+</ol>
+<figure class="shots"><img src="img/install/01-folder.jpg" alt="" style="width:52%"><figcaption>Step 1: double-click the installer.</figcaption></figure>
+<ol class="brk" start="2">
+  <li>Windows may show <b>"Windows protected your PC"</b>, because the installer isn't code-signed yet. Press <b>More info</b>. If you don't see this page, go to step 4.</li>
+  <li>Check the app is <code>SANGRAH-Police-Setup-0.1.0.exe</code>, then press <b>Run anyway</b>.</li>
+</ol>
+<div class="note">The pictures for steps 2 to 4 were taken with the army edition installer, so they say <code>SANGRAH.exe</code>. On your screen the name is <code>SANGRAH-Police-Setup-0.1.0.exe</code>. The buttons are the same.</div>
+<figure class="shots two"><img src="../img/install/i03-smartscreen.jpg" alt=""><img src="../img/install/i04-run-anyway.jpg" alt=""><figcaption>Steps 2–3: More info, then Run anyway.</figcaption></figure>
+<ol start="4">
+  <li>Windows asks to allow the app to make changes: press <b>Yes</b> (needs administrator rights). SANGRAH installs for every user of the computer.</li>
+</ol>
+<figure class="shots"><img src="../img/install/i05-uac.jpg" alt=""><figcaption>Step 4: press Yes.</figcaption></figure>
+<ol class="brk" start="5">
+  <li>Keep the suggested folder <code>C:\Program Files\SANGRAH Police Edition</code>, or press <b>Browse…</b> to pick another.</li>
+  <li>Press <b>Install</b> and wait for the bar to fill. It took about a minute and a half on our test computer.</li>
+</ol>
+<figure class="shots two"><img src="img/install/02-location.jpg" alt=""><img src="img/install/03-installing.jpg" alt=""><figcaption>Steps 5–6: choose the folder, Install, wait.</figcaption></figure>
+<ol start="7">
+  <li>The finish page appears. A <b>SANGRAH Police Edition</b> shortcut is now on the desktop and in the Start menu, for every user of the computer.</li>
+  <li>If you haven't copied the map pack yet, untick <b>Run SANGRAH Police Edition</b>.</li>
+  <li>Press <b>Finish</b>.</li>
+</ol>
+<figure class="shots"><img src="img/install/04-finish.jpg" alt=""><figcaption>Steps 8–9: untick Run SANGRAH Police Edition, then Finish.</figcaption></figure>
+
+<h2 class="brk">3. Copy the map pack</h2>
+<ol>
+  <li>On the drive, open <b>SANGRAH Police Edition → Maps</b>. Select <code>india.pmtiles</code> and <code>context.pmtiles</code> and copy them (Ctrl+C).</li>
+  <li>In File Explorer's address bar type <code>C:\ProgramData</code> and press Enter (the folder is hidden). Create the folder <code>SANGRAH</code>, and inside it <code>maps</code>, so the path is <code>C:\ProgramData\SANGRAH\maps</code>. If the army edition is already installed, these folders may be there; use them.</li>
+  <li>Open <code>maps</code> and paste (Ctrl+V). Both files must be there.</li>
+  <li>Start (or restart) SANGRAH. The Map now shows the full map.</li>
+</ol>
+<figure class="shots two"><img src="../img/install/i09-maps-source.jpg" alt=""><img src="../img/install/i10-maps-dest.jpg" alt=""><figcaption>Step 1: copy both files. Steps 2–3: paste them into C:\ProgramData\SANGRAH\maps.</figcaption></figure>
+<div class="note">These two pictures were taken with the army edition, so the first folder is called <b>SANGRAH</b>. On your drive it is <b>SANGRAH Police Edition</b>. The map files and the <code>C:\ProgramData\SANGRAH\maps</code> folder are the same.</div>
+<div class="note">To cover a different area later, remove <code>india.pmtiles</code> from the <code>maps</code> folder, put the new <code>.pmtiles</code> pack there and restart SANGRAH. Keep <code>context.pmtiles</code>. No reinstall is needed.</div>
+
+<h2 class="brk">4. First start</h2>
+<ol>
+  <li>Double-click <b>SANGRAH Police Edition</b> on the desktop.</li>
+  <li>The first-run screen asks for a new operator password. Create it and write down the recovery key (User Guide, section 3).</li>
+  <li>Make the first backup at once: <b>Settings → Data and backup → Back up now</b>, then choose an external drive.</li>
+  <li>Add your police stations, teams and other lists (User Guide, section 14).</li>
+</ol>
+<figure><img src="img/install/05-first-run.jpg" alt=""><figcaption>Step 2: the first-run password screen.</figcaption></figure>
+
+
+<h2>5. Where things are</h2>
+<table>
+  <tr><th>What</th><th>Folder</th></tr>
+  <tr><td>The app</td><td><code>C:\Program Files\SANGRAH Police Edition</code> (or the folder chosen at install)</td></tr>
+  <tr><td>Register and attachments (encrypted), and the password file (it does not hold the password itself)</td><td><code>%APPDATA%\SANGRAH Police Edition\data</code> (for the Windows user who runs it)</td></tr>
+  <tr><td>Map pack</td><td><code>C:\ProgramData\SANGRAH\maps</code></td></tr>
+  <tr><td>Backups</td><td>On the drive or folder you choose, in <code>SANGRAH-backup-date-time</code> folders</td></tr>
+</table>
+<p>Settings → Data and backup → <b>Show folder</b> opens the data folder.</p>
+
+<div class="note">The army edition and the police edition can be on the same computer. Each has its own register and password; only the map pack is shared.</div>
+
+<h2 class="brk">6. Update to a new version</h2>
+<ol>
+  <li>Make a backup (<b>Back up now</b>).</li>
+  <li>Close SANGRAH and run the new <code>SANGRAH-Police-Setup</code> file you were given. It installs over the old version.</li>
+  <li>Open SANGRAH and sign in with the same password. All entries, links and settings are kept.</li>
+</ol>
+
+<h2>7. Move to a new computer</h2>
+<ol>
+  <li>On the old computer, <b>Back up now</b> to the external drive.</li>
+  <li>On the new computer, install SANGRAH and copy the map pack (sections 2 and 3), but <b>don't open SANGRAH yet</b>: untick <b>Run SANGRAH Police Edition</b> on the finish page.</li>
+  <li>Sign in to Windows as the person who will use SANGRAH. Copy everything from the backup folder (<code>sangrah.db</code>, <code>auth.json</code> and, if you have attachments, <code>files</code>) into <code>%APPDATA%\SANGRAH Police Edition\data</code> (create the folder if needed).</li>
+  <li>Open SANGRAH and sign in with the same password as on the old computer.</li>
+</ol>
+
+<h2>8. Uninstall</h2>
+<ol>
+  <li>Windows <b>Settings → Apps → Installed apps → SANGRAH Police Edition → Uninstall</b>.</li>
+  <li>The register is <b>not</b> deleted. It stays in <code>%APPDATA%\SANGRAH Police Edition\data</code>, encrypted.</li>
+  <li>To remove it for good, make a final backup if it may be needed, then delete <code>%APPDATA%\SANGRAH Police Edition</code>. Delete <code>C:\ProgramData\SANGRAH</code> (the maps) only if no other SANGRAH edition is installed.</li>
+</ol>
+<div class="note warn">Deleting the data folder can't be undone. Without a backup the register is gone.</div>
+
+<h2>9. Troubleshooting</h2>
+<table>
+  <tr><th style="width:36%">Problem</th><th>Fix</th></tr>
+  <tr><td>"Windows protected your PC"</td><td>More info → Run anyway (section 2). Expected until the installer is code-signed.</td></tr>
+  <tr><td>Map has no background</td><td>The map pack is missing or in the wrong folder. Do section 3 again, then restart.</td></tr>
+  <tr><td>Antivirus blocks or deletes the app</td><td>Ask IT to allow <code>C:\Program Files\SANGRAH Police Edition\SANGRAH Police Edition.exe</code>.</td></tr>
+  <tr><td>"A register already exists, but its password file is missing"</td><td><code>auth.json</code> is missing from the data folder. Copy it back from the latest backup, then restart SANGRAH.</td></tr>
+  <tr><td>Forgot the password</td><td>Use <b>Forgot password?</b> with the recovery key (User Guide, section 4).</td></tr>
+</table>
+
+</main>
+</body>
+</html>
