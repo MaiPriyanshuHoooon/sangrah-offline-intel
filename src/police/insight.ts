@@ -3,13 +3,14 @@ import { listLinks } from '../main/links.ts'
 import { timelineOf } from '../main/insight.ts'
 import { addDays, today } from '../shared/validate.ts'
 import { LIVE, filterSql, listActions, listEntries, searchEntries, type Filter } from './entries.ts'
+import { profileFilter, type PKind } from './profiles.ts'
 import { ENTITY_KINDS, entitiesOf, type EntityKind, type PEntry } from './shared.ts'
 
 type DB = Database.Database
-export type Kind = EntityKind | 'location' | 'station'
+export type Kind = PKind
 type Count = { id: number; name: string; n: number }
 
-export function dashboard(db: DB, o: { now?: string } = {}) {
+export function dashboard(db: DB, o: { now?: string; quietDays?: number } = {}) {
   const now = o.now ?? today(), w0 = addDays(now, -6), l0 = addDays(now, -13), m0 = now.slice(0, 8) + '01', d30 = addDays(now, -29)
   const one = (sql: string, ...a: unknown[]) => (db.prepare(sql).get(...a) as { n: number }).n
   const count = (cond: string, ...a: unknown[]) => one(`SELECT count(*) n FROM entry e WHERE ${LIVE} AND ${cond}`, ...a)
@@ -43,8 +44,6 @@ export function dashboard(db: DB, o: { now?: string } = {}) {
     last_backup: (db.prepare(`SELECT value FROM setting WHERE key = 'last_backup'`).get() as { value: string } | undefined)?.value ?? null
   }
 }
-
-export const profileFilter = (kind: Kind, id: number): Filter => (kind === 'location' ? { location_id: id } : kind === 'station' ? { station_id: id } : { entity_id: id })
 
 type EntityRow = { id: number; kind: EntityKind; name: string; alias: string | null; status: string | null; previous_cases: number | null; review_on: string | null; notes: string | null; protect: number }
 
