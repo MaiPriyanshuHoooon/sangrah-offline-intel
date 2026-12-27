@@ -80,7 +80,7 @@ body { margin: 0; font: 10.5pt/1.45 'Segoe UI', Arial, sans-serif; color: #111; 
 .hd { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; border-bottom: 1.5pt solid #111; padding-bottom: 2.5mm; margin-top: 5mm; }
 h1 { font-size: 15pt; margin: 0; overflow-wrap: anywhere; } .hd small { font-size: 9pt; color: #444; display: block; } .hd .r { text-align: right; white-space: nowrap; }
 h2 { font-size: 11.5pt; margin: 6mm 0 1.5mm; break-after: avoid; } p { margin: 0 0 1.5mm; }
-table { width: 100%; border-collapse: collapse; font-size: 9pt; } th { text-align: left; color: #444; } th, td { padding: 1.2mm 1.6mm; border-bottom: .5pt solid #bbb; vertical-align: top; overflow-wrap: anywhere; } tr { break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; font-size: 9pt; } th { text-align: left; color: #444; } th, td { padding: 1.2mm 1.6mm; border-bottom: .5pt solid #bbb; vertical-align: top; overflow-wrap: break-word; } td.w { overflow-wrap: anywhere; } tr { break-inside: avoid; }
 td.n { white-space: nowrap; } .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; } .late { font-weight: 700; color: #a11; }
 img { max-width: 100%; border: .5pt solid #999; } .sig { margin: 14mm 0 0 auto; width: 65mm; } .more { font-size: 8.5pt; color: #444; }`
 
@@ -90,7 +90,7 @@ export function reportHtml(d: ReportData): string {
   let n = 1
   const h = (t: string) => `<h2>${n++}. ${esc(t)}</h2>`
   const table = (head: string[], rows: unknown[][], raw: number[] = []) => rows.length
-    ? `<table><thead><tr>${head.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i === 0 || /date|due|closed|seen|entries|grade/i.test(head[i]) ? ' class="n"' : ''}>${raw.includes(i) ? c : esc(c || '–')}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p>Nil.</p>'
+    ? `<table><thead><tr>${head.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i === 0 || /date|due|closed|seen|entries|grade/i.test(head[i]) ? ' class="n"' : /^(input|action|outcome|what|detail|recorded|confirmed)/i.test(head[i]) ? ' class="w"' : ''}>${raw.includes(i) ? c : esc(c || '–')}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p>Nil.</p>'
   const counts = (head: string, xs: [string, Row[]][]) => table([head, 'Entries', 'Last seen'], xs.map(([k, v]) => [k, v.length, longDate(v.at(-1)!.date)]))
   const ents = (kinds: EntityKind[]) => table(['Detail', 'Type', 'Entries', 'Last seen', 'Link'], tally(es, (e) => e.ents.filter((x) => kinds.includes(x.kind)).map((x) => `${x.kind}|${x.name}`)).map(([k, v]) => {
     const [kind, name] = [k.slice(0, k.indexOf('|')), k.slice(k.indexOf('|') + 1)], ids = new Set(v.map((e) => e.id))
