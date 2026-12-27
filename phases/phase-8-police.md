@@ -13,12 +13,16 @@ Goal: a separate app for police departments from the same code. Based on the sen
 | P8-07 | Station limits and suspected route | ✅ | d701c0c | [P8-07-map-limits-route.md](../dev-notes/P8-07-map-limits-route.md) |
 | P8-08 | Reports with masked names | ✅ | 13741b3 | [P8-08-reports-masking.md](../dev-notes/P8-08-reports-masking.md) |
 | P8-09 | Sample data | ✅ | 3df832f | [P8-09-sample-data.md](../dev-notes/P8-09-sample-data.md) |
-| P8-10 | Windows installer for both editions, tested on a VM | 🟨 VM test left | — | — |
+| P8-10 | Windows installer for both editions, tested on a VM | ✅ | 83fc5a2 | [P8-10-windows-test.md](../dev-notes/P8-10-windows-test.md) |
 | P8-11 | One search, Ctrl K over everything | ✅ | 0f3722c | [P8-11-one-search.md](../dev-notes/P8-11-one-search.md) |
 | P8-12 | Full text on hover | ✅ | 0e9cded | [P8-12-hover-text.md](../dev-notes/P8-12-hover-text.md) |
 | P8-13 | Full map, kept view, click for place | ✅ | b820f6d | [P8-13-map-view-mark.md](../dev-notes/P8-13-map-view-mark.md) |
 | P8-14 | Map view in a report | ✅ | 0c6c818 | [P8-14-map-view-report.md](../dev-notes/P8-14-map-view-report.md) |
 | P8-15 | Rejected links in search | ✅ | 5233168 | [P8-15-rejected-links.md](../dev-notes/P8-15-rejected-links.md) |
 | P8-16 | Dashboard layout and insight cards | ✅ | be56ee9 | [P8-16-dashboard-insight.md](../dev-notes/P8-16-dashboard-insight.md) |
+| P8-17 | User guide | ✅ | 0d450b9 | [P8-17-guides-brochure.md](../dev-notes/P8-17-guides-brochure.md) |
+| P8-18 | Installation guide | ✅ | 23fd178 | [P8-17-guides-brochure.md](../dev-notes/P8-17-guides-brochure.md) |
+| P8-19 | Brochure | ✅ | d1dfd43 | [P8-17-guides-brochure.md](../dev-notes/P8-17-guides-brochure.md) |
+| P8-20 | Heat visible at street level | ✅ | 83fc5a2 | [P8-20-heat-zoom.md](../dev-notes/P8-20-heat-zoom.md) |
 
-Not built: a direct Print button (reports print from the PDF), satellite images, police user guide. Real station limits, station list and report format are still to come from the department.
+Not built: a direct Print button (reports print from the PDF), satellite images. Real station limits, station list and report format are still to come from the department.

@@ -14,4 +14,6 @@ Two editions come from this one codebase: what differs lives in `src/army` and `
 
 Installation guide: [docs/guide/SANGRAH-Installation-Guide.pdf](docs/guide/SANGRAH-Installation-Guide.pdf). User guide: [docs/guide/SANGRAH-User-Guide.pdf](docs/guide/SANGRAH-User-Guide.pdf) (source: `docs/guide/index.html`). Security review: [docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md).
 
+Police edition: [installation guide](docs/guide/police/SANGRAH-Police-Installation-Guide.pdf), [user guide](docs/guide/police/SANGRAH-Police-User-Guide.pdf), [brochure](docs/guide/police/SANGRAH-Police-Brochure.pdf).
+
 Windows installer: push a tag (`git tag v0.1.0 && git push origin v0.1.0`) or press Run workflow on the "Build Windows installer" action.

@@ -37,3 +37,6 @@
 | P8-14 | The map as it is on screen can go into any report | `src/renderer/views/MapView.tsx` | [P8-14-map-view-report.md](P8-14-map-view-report.md) |
 | P8-15 | Search and link marks every link confirmed, possible or rejected | `src/police/views/Chart.tsx` | [P8-15-rejected-links.md](P8-15-rejected-links.md) |
 | P8-16 | Links to review fills the right side; cards for rising activity and names seen in more than one station | `src/police/insight.ts` | [P8-16-dashboard-insight.md](P8-16-dashboard-insight.md) |
+| P8-10 | The police installer, tested on Windows 11 | `build/police.cjs` | [P8-10-windows-test.md](P8-10-windows-test.md) |
+| P8-17–19 | User guide, installation guide and brochure as PDFs | `docs/guide/police/` | [P8-17-guides-brochure.md](P8-17-guides-brochure.md) |
+| P8-20 | Heat on the map stays visible at street level | `src/renderer/views/MapView.tsx` | [P8-20-heat-zoom.md](P8-20-heat-zoom.md) |
