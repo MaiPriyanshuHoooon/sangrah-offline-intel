@@ -8,3 +8,6 @@ maps/*.pmtiles
 .DS_Store
 .claude/settings.local.json
 maps/places.json
+
+# demo videos stay on this computer
+*.mp4
