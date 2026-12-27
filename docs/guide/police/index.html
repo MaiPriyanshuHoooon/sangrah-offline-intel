@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SANGRAH Police Edition — User Guide</title>
+<link rel="stylesheet" href="../guide.css">
+<style>
+  @page { @bottom-center { content: counter(page); font: 9pt "Segoe UI", system-ui, sans-serif; color: #5f5f66; } }
+  @page :first { @bottom-center { content: none; } }
+  section { break-before: auto; padding-top: 5mm; }
+  .new { break-before: page; }
+  h2, h3 { break-after: avoid; }
+  ol, ul, p { break-inside: avoid; }
+  table.flow { break-inside: auto; }
+  tr { break-inside: avoid; }
+  figure img { width: 88%; }
+  figure.s img { width: 74%; }
+  /* Pictures with a lot of empty space are cropped, so the text in them stays large. */
+  figure.card img { width: 100%; aspect-ratio: 640 / 790; object-fit: cover; }
+  figure.t60 img { width: 88%; aspect-ratio: 1456 / 500; object-fit: cover; object-position: top; }
+  figure.t75 img { width: 88%; aspect-ratio: 1456 / 640; object-fit: cover; object-position: top; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; width: 78%; margin: 0 auto; break-inside: avoid; }
+  .side { display: grid; grid-template-columns: 1fr 66mm; gap: 8mm; align-items: center; break-inside: avoid; }
+  .side figure { margin: 4pt 0; }
+</style>
+</head>
+<body>
+<main>
+<div class="cover">
+  <div class="cls">AUTHORISED ACCESS ONLY</div>
+  <img src="../img/logo-3d.svg" alt="SANGRAH logo" style="width:34mm;border:0;margin:20pt auto 0">
+  <h1 style="margin-top:14pt">SANGRAH</h1>
+  <div class="sub">Police Edition — User Guide</div>
+  <img src="img/07-dashboard.jpg" alt="Dashboard">
+  <div class="cover-usp">
+    <div><b>Fully offline workstation</b>No internet, no cloud. The app sends nothing out.</div>
+    <div><b>Links found for you</b>Shared persons, phones, vehicles, accounts and gangs.</div>
+    <div><b>From input to result</b>Every action tracked, from the task to the outcome.</div>
+  </div>
+</div>
+<section><h2>Contents</h2><ol class="toc"><li><a href="#what">What SANGRAH Police Edition is</a></li><li><a href="#why">What it gives you</a></li><li><a href="#first">First run: password and recovery key</a></li><li><a href="#signin">Sign in, lock and forgot password</a></li><li><a href="#dash">Dashboard</a></li><li><a href="#entry">New entry</a></li><li><a href="#all">All entries</a></li><li><a href="#search">Search and link</a></li><li><a href="#profiles">Profiles</a></li><li><a href="#map">Map view</a></li><li><a href="#actions">Actions</a></li><li><a href="#reports">Reports</a></li><li><a href="#audit">Audit log</a></li><li><a href="#settings">Settings, backup and lists</a></li><li><a href="#keys">Keyboard and quick search</a></li><li><a href="#security">Security</a></li><li><a href="#faq">Questions and problems</a></li></ol></section>
+
+<section id="what">
+<h2>1. What SANGRAH Police Edition is</h2>
+<p>SANGRAH Police Edition replaces the paper input register. One operator on one offline Windows computer records every input received from informers, beat staff, other units or open sources. The tool then:</p>
+<ul><li><b>stores</b> each input as a numbered entry (SGR-0001, SGR-0002 …) in an encrypted register;</li><li><b>recognises</b> a person, phone, vehicle, account or gang that is already recorded;</li><li><b>suggests links</b> between entries and says why; the operator confirms or rejects each one;</li><li><b>shows</b> entries on an offline map with police station limits, a suspected route and a time slider;</li><li><b>keeps a profile</b> for every person, gang, place, phone, vehicle, account and police station;</li><li><b>tracks action</b>: who was told to do what, by when, and what came of it;</li><li><b>writes reports</b> as PDF or Excel;</li><li><b>records every action</b> in an audit log that can't be edited.</li></ul>
+<p>The flow: <b>New entry</b> → links to review → <b>Search and link</b>, <b>Map</b> and <b>Profiles</b> → <b>Actions</b> → <b>Reports</b>.</p>
+<div class="note">All names, numbers and places in the pictures are made-up sample data. The background map is real, but the places marked on it are not.</div>
+</section>
+
+<section id="why">
+<h2>2. What it gives you</h2>
+<div class="usp"><div><b>Fully offline</b>No internet and no cloud. The app blocks every network request; even the map is a local file.</div><div><b>Encrypted</b>The register, every attachment and every backup are unreadable without the password or the recovery key.</div><div><b>Links found for you</b>A shared phone, vehicle, person, account or gang is found when you save, however old the earlier entry is.</div><div><b>Across stations</b>The dashboard shows persons, gangs and numbers recorded under more than one police station.</div><div><b>You decide</b>The tool only suggests. A link counts as confirmed only when the operator confirms it.</div><div><b>Source protection</b>Only a source code such as S-014 is asked for, never a name.</div><div><b>Action with a result</b>A task can have a team and a due date. It closes with a result: seizure, arrest, prevented or no result.</div><div><b>Victims and minors</b>Their names are masked in reports by default.</div><div><b>Offline map</b>Police station limits, suspected route, heat, distance, area and a day-by-day time slider.</div><div><b>Recovery key</b>A forgotten password can be reset with the paper recovery key, and no data is lost.</div></div>
+</section>
+
+<section id="first" class="new">
+<h2>3. First run: password and recovery key</h2>
+<p>The first time the app opens it asks you to create the operator password.</p>
+<ol><li>Type a new password. Each rule ticks green as you meet it: at least 8 characters, a capital letter, a small letter, a number and a special character such as @ or #.</li><li>Type it again in <b>Confirm password</b>.</li><li>Press <b>Create and sign in</b>. The button works only when every rule is met.</li></ol>
+<div class="pair"><figure class="card"><img src="img/01-first-run.jpg" alt=""><figcaption>Fig 1. First run: create the operator password.</figcaption></figure><figure class="card"><img src="img/02-password-rules.jpg" alt=""><figcaption>Fig 2. All rules met: the button works.</figcaption></figure></div>
+<div class="side"><div><h3>The recovery key</h3><p>The app then shows a <b>recovery key</b>, one time only. Write it on paper, press <b>I have written it down</b>, and lock the paper away, apart from the computer. It is the only way to reset a forgotten password.</p>
+<div class="note warn">Anyone holding the recovery key can set a new password. Treat it like the password itself.</div></div>
+<figure class="card"><img src="img/03-recovery-key.jpg" alt=""><figcaption>Fig 3. The recovery key. This one is from a demo register.</figcaption></figure></div>
+<figure class="s"><img src="img/04-empty-dashboard.jpg" alt=""><figcaption>Fig 4. A new, empty register. Press <b>New entry</b> or <kbd>N</kbd> to record the first input.</figcaption></figure>
+<h3>Try it with sample data</h3><p>While the register is empty the dashboard offers <b>Load sample data</b>: 15 made-up entries to practise with, and the stations, teams and places they use. A <b>SAMPLE DATA</b> badge then shows at the top. The samples can't be removed in one go, so load them only on a trial computer, never on the real register.</p>
+</section>
+
+<section id="signin">
+<h2>4. Sign in, lock and forgot password</h2>
+<div class="side"><ul><li><b>Sign in:</b> type the operator password and press <kbd>Enter</kbd>.</li><li><b>Wrong passwords:</b> from the 5th wrong password the app makes you wait: 30 seconds, then double each time, up to 15 minutes. Restarting doesn't remove the wait.</li><li><b>Auto lock:</b> the app locks after 10 minutes with no keyboard or mouse use, and when Windows locks.</li><li><b>Log out</b> at the bottom of the sidebar locks it at once.</li></ul>
+<figure class="card"><img src="img/05-sign-in.jpg" alt=""><figcaption>Fig 5. Sign-in screen.</figcaption></figure></div>
+<div class="note warn">An entry you haven't saved is lost when the app locks. Press <b>Save entry</b> or <b>Save draft</b> before you leave the computer.</div>
+<div class="side"><div><h3>Forgot password</h3>
+<ol><li>Press <b>Forgot password?</b> on the sign-in screen.</li><li>Type the recovery key, then a new password twice.</li><li>Press <b>Reset and sign in</b>. Only the password changes. All data is kept, and the recovery key still works.</li></ol></div>
+<figure class="card"><img src="img/06-forgot.jpg" alt=""><figcaption>Fig 6. Forgot password: recovery key and a new password.</figcaption></figure></div>
+</section>
+
+<section id="dash">
+<h2>5. Dashboard</h2>
+<figure class="s"><img src="img/07-dashboard.jpg" alt=""><figcaption>Fig 7. Dashboard, Overview tab.</figcaption></figure>
+<table class="flow"><thead><tr><th style="width:22%">Card</th><th>What it shows</th></tr></thead><tr><td>Number cards</td><td>Total entries, this week, links to confirm, unverified this month, overdue actions. Click one to open that screen; it shows the full list, not only the counted ones.</td></tr><tr><td>By category</td><td>This month's entries in each category.</td></tr><tr><td>Rising activity</td><td>Persons, gangs, places, phones, vehicles and accounts with 2 or more entries this week, and more than their average for the 4 weeks before.</td></tr><tr><td>Latest entries</td><td>The 8 newest entries. Point at any cut text to read it in full.</td></tr><tr><td>Links to review</td><td>Entries that may belong together, with the reason. <b>Confirm</b>, <b>Reject</b> or <b>Later</b> right here. The <b>Decided</b> tab holds your last 20 decisions; each can be changed or undone.</td></tr><tr><td>Map, last 7 days</td><td>Where the entries of the last 7 days are.</td></tr><tr><td>Seen in more than one station</td><td>A person, gang, phone, vehicle or account recorded under two or more police stations.</td></tr></table>
+<figure class="s"><img src="img/08-dashboard-actions.jpg" alt=""><figcaption>Fig 8. Actions and results tab: open work by team, results, verification and what needs attention.</figcaption></figure>
+</section>
+
+<section id="entry">
+<h2>6. New entry</h2>
+<figure><img src="img/09-new-entry.jpg" alt=""><figcaption>Fig 9. New entry. Choosing a category opens its own fields. Fields marked * are required.</figcaption></figure>
+<table class="flow"><thead><tr><th style="width:27%">Field</th><th>How to fill it</th></tr></thead><tr><td>Entry number</td><td>Given on save (SGR-0001 …). It can't be changed.</td></tr><tr><td>Date received *</td><td>Today is filled in; change it if needed. It can't be in the future. <b>Date of occurrence</b> is optional.</td></tr><tr><td>Category *</td><td>Organised crime, Narcotics, Extremism and terrorism, Law and order, or Other.</td></tr><tr><td>Input *</td><td>What was reported, where and when. Up to 2000 characters.</td></tr><tr><td>Location *</td><td>Type a place name and pick it, type <code>lat, long</code>, or pick on the map. The <b>police station</b> fills in by itself if its limits are loaded (section 14).</td></tr><tr><td>Persons, groups, phones, vehicles, accounts</td><td>Press the button for each one. If it is already recorded, the form says so. For a person, add aliases and a role. The role <b>Victim</b> or <b>Minor</b> hides the name in masked reports.</td></tr><tr><td>Modus operandi, number of persons</td><td>Pick the method from the list; mark the number <b>Exact</b> or <b>Approx</b>.</td></tr><tr><td>Source</td><td>Type, code such as S-014 (<b>never a name</b>) and grading: A–F for how reliable the source is, 1–6 for how likely the information is true.</td></tr><tr><td>Verification, priority</td><td>Unverified, Verified or Found false; None, Low, Med or High.</td></tr><tr><td>Action</td><td>What is to be done, the team, and the due date.</td></tr><tr><td>Attachments</td><td>Photos and sketches (PNG, JPG, GIF, WEBP), PDF, Word or text files. They are stored encrypted. Click a saved file to save a copy; that copy is not encrypted.</td></tr><tr><td>Case details</td><td>FIR or GD number, act and section, case stage, seized items.</td></tr><tr><td>Review, sharing and remarks</td><td>Review and expiry dates, who it was shared with, tags, remarks.</td></tr></table>
+<h3>Extra fields of each category</h3>
+<table><tr><th>Category</th><th>Extra fields</th></tr><tr><td>Organised crime</td><td>Leader, area of influence, rival and allied groups, wanted or bail status, previous cases</td></tr><tr><td>Narcotics</td><td>Substance, quantity and unit, route, suspected origin, seizure memo number</td></tr><tr><td>Extremism and terrorism</td><td>Outfit, weapons seen, camp or hideout type, direction of movement</td></tr><tr><td>Law and order</td><td>Event, organiser, expected and actual crowd, permission, force deployed</td></tr></table>
+<figure><img src="img/10-entry-details.jpg" alt=""><figcaption>Fig 10. A known vehicle is recognised; the source, action and attachments are filled in.</figcaption></figure>
+<table><tr><th>Number</th><th>Format</th></tr><tr><td>Phone</td><td>10 digits, or a 15-digit IMEI. In a phone number, type X for a digit you don't know (not the first one).</td></tr><tr><td>Vehicle</td><td>The full number, for example PB01AB1234. If you know only part of it, write that part in <b>Input</b>.</td></tr><tr><td>Account</td><td>9 to 18 digits, or a UPI ID such as name@bank.</td></tr></table>
+<p>Two entries link on a number only when it is typed the same way in both. 98XXXXXX10 doesn't match 9812345610.</p>
+<div class="note">Two people with the same name are treated as one person. If it is someone else, add a word such as the village to the name.</div>
+<div class="note warn">Do not enter Aadhaar numbers, religion, caste or community anywhere in the register.</div>
+<p><b>Save draft</b> keeps an unfinished entry under All entries → <b>Drafts</b>. A draft isn't linked, counted or put in a report until you open it and press <b>Save entry</b>.</p>
+<figure><img src="img/11-saved.jpg" alt=""><figcaption>Fig 11. After saving, possible links are listed with the reason for each.</figcaption></figure>
+<h3>Duplicate warning</h3><p>If the same input seems to be recorded already (same day ±1, same place or within 1 km, nearly the same words), the app stops and shows it. Choose <b>Go back and edit</b> or <b>Save anyway</b>.</p>
+<figure><img src="img/12-duplicate.jpg" alt=""><figcaption>Fig 12. Duplicate warning before a second save.</figcaption></figure>
+</section>
+
+<section id="all">
+<h2>7. All entries</h2>
+<figure><img src="img/13-all-entries.jpg" alt=""><figcaption>Fig 13. The register, newest first. Two entries are selected.</figcaption></figure>
+<ul><li><b>Search:</b> the box at the top searches every field, even part of a number. Use commas to match all of several terms: <code>bus stand, van</code>.</li><li><b>Filter</b> by police station, modus operandi, source type, verification, priority, category and dates. <b>Clear</b> removes the filters.</li><li><b>Due for review</b> lists entries whose review or expiry date has come. <b>Drafts</b> lists unfinished ones.</li><li><b>Select</b> entries with the tick box, then press <b>Link selected</b> (two or more), <b>Add to report</b> or <b>Hold to delete</b>.</li><li><b>Status:</b> LINKED = has a confirmed link; PENDING = has a possible link to review; UNLINKED = neither.</li><li>The list shows the newest 500 entries. For older ones, search or set the dates.</li></ul>
+<figure><img src="img/14-details.jpg" alt=""><figcaption>Fig 14. Click an entry: its details open on the right, with its links. Edit or delete it from here.</figcaption></figure>
+<div class="note warn">After you delete, <b>Undo</b> shows for about 6 seconds. After that the entry can't be brought back in the app.</div>
+</section>
+
+<section id="search">
+<h2>8. Search and link</h2>
+<figure><img src="img/15-link-chart.jpg" alt=""><figcaption>Fig 15. Search for a person, number or place and see what it is connected to.</figcaption></figure>
+<table><tr><th>Line</th><th>Meaning</th></tr><tr><td>Solid</td><td>In the same entry, or joined by a confirmed link</td></tr><tr><td>Dashed</td><td>A possible link nobody has confirmed yet</td></tr><tr><td>Dotted</td><td>Only through a link that was rejected</td></tr></table>
+<p>Click any box to put it in the middle. The links behind the chart are listed below it, each with its reason. <b>Open profile</b> shows everything known about the one in the middle.</p>
+<h3>When a link is suggested</h3>
+<table><tr><th>Rule</th><th>Entries match when</th></tr><tr><td>One is enough, whatever the dates</td><td>They share a person or alias, phone, vehicle, account or gang.</td></tr><tr><td>Two are needed, within 30 days</td><td>Same place or within 500 m, same modus operandi, two or more of the same words, a shared tag, the same source code.</td></tr></table>
+<div class="note">A suggestion is not a finding. Read both entries, then <b>Confirm</b> or <b>Reject</b>. Every decision is logged. To undo one, use <b>Decided</b> on the dashboard (section 5).</div>
+</section>
+
+<section id="profiles">
+<h2>9. Profiles</h2>
+<figure><img src="img/16-profile.jpg" alt=""><figcaption>Fig 16. Profile of a person: facts at a glance, and who and what they were seen with.</figcaption></figure>
+<ul><li>Choose <b>Person</b>, <b>Gang</b>, <b>Place</b>, <b>Phone</b>, <b>Vehicle</b>, <b>Account</b> or <b>Station</b>, then pick one from the list.</li><li><b>Seen with</b> lists others named in the same entries. Click one to open its profile.</li><li><b>Edit details</b> sets the alias, review date and notes. For a person it also sets the status and previous cases, and can mark a victim or minor. Places and stations have no details to edit.</li><li><b>Report</b> starts a report on this profile; <b>New entry</b> opens an empty entry form.</li></ul>
+<figure><img src="img/17-profile-timeline.jpg" alt=""><figcaption>Fig 17. Timeline, newest first, and every place on a small map.</figcaption></figure>
+</section>
+
+<section id="map">
+<h2>10. Map view</h2>
+<figure class="s"><img src="img/18-map.jpg" alt=""><figcaption>Fig 18. Entries on the offline map. The colour is the category; heat is darker where there are more reports.</figcaption></figure>
+<ul><li>The map first opens on all of India, then stays where you left it. The number in a ring is its count of entries. Click a ring to zoom in to them; <b>Full map</b> goes back to all of India.</li><li><b>Click anywhere</b> on the map for the nearest place name, latitude and longitude.</li><li><b>Views:</b> Pins + heat, Pins, or Heat. The category chips hide or show a category.</li><li><b>Time slider:</b> set the dates and press play to watch activity build up day by day.</li><li><b>Measure:</b> click two points for the distance.</li><li><b>Draw area</b> (Fig 20): the entries inside are listed. <b>Show in Search and link</b> opens them; <b>Add to report</b> puts them in a report.</li><li><b>Add view to report</b> puts the map, as you see it, into the report.</li><li>If the map has no background, the map pack is missing. See the Installation Guide, section 3.</li></ul>
+<figure class="s"><img src="img/19-map-limits-route.jpg" alt=""><figcaption>Fig 19. Police station limits (blue) and a suspected route (orange), numbered in date order.</figcaption></figure>
+<p><b>Suspected route</b> joins the places where a person, gang, phone, vehicle or account was recorded, in date order. The list holds only those recorded at two or more places. The line is not the road taken: the road between the places is not known.</p>
+<figure class="s"><img src="img/20-map-area.jpg" alt=""><figcaption>Fig 20. Draw area: click the corners, then the first corner again to close the area.</figcaption></figure>
+</section>
+
+<section id="actions">
+<h2>11. Actions</h2>
+<figure><img src="img/21-actions.jpg" alt=""><figcaption>Fig 21. Closing an action with its result.</figcaption></figure>
+<ol><li>Assign work in the entry form, or here with <b>Assign action</b>: click the entry box and pick the entry, write what is to be done, choose the team and due date, then press <b>Assign</b>.</li><li>Overdue actions come first, in red. Filter by state or team.</li><li>Press <b>Close</b>, write what came of it (optional), pick the result (No result, Seizure, Arrest, Prevented) and press <b>Close action</b>.</li><li>Closed one by mistake? Choose <b>Closed</b> at the top, then <b>Open again</b>. This clears its result and what you wrote.</li></ol>
+</section>
+
+<section id="reports">
+<h2>12. Reports</h2>
+<figure><img src="img/22-report.jpg" alt=""><figcaption>Fig 22. Input summary: the page updates as you change it.</figcaption></figure>
+<table><tr><th>Report</th><th>Use it for</th></tr><tr><td>Input summary</td><td>Everything received in a period, by category, source, place and person</td></tr><tr><td>Profile</td><td>One person, gang, place, phone, vehicle or account</td></tr><tr><td>Area</td><td>One police station, or all of them</td></tr><tr><td>Action taken</td><td>Work assigned, and its results</td></tr></table>
+<ol><li>Pick the report and the classification (Restricted, Confidential or Secret).</li><li>Set the <b>Scope</b>: dates, categories, and the police station or profile. A new report covers the last 30 days; one started from a profile covers all dates. If you sent entries with <b>Add to report</b>, only those are used; press <b>Use scope instead</b> to go back.</li><li>Tick the <b>Contents</b> you want, and fill in <b>Heading</b>, <b>Remarks</b> and <b>Signature</b>.</li><li>Press <b>PDF</b> or <b>Excel</b> and choose where to save. Excel always has three sheets: entries, actions and confirmed links. The <b>Contents</b> ticks change only the PDF.</li></ol>
+<div class="note warn">Keep <b>Mask victims and minors</b> ticked for anything that leaves the office. It hides the name and alias of every person marked as a victim or minor. If a name was only typed in the Input text and never added as a person, the app can't hide it, so read the report before you share it. A saved PDF or Excel file is <b>not</b> encrypted.</div>
+</section>
+
+<section id="audit">
+<h2>13. Audit log</h2>
+<figure><img src="img/23-audit.jpg" alt=""><figcaption>Fig 23. Every action, newest first, grouped by day.</figcaption></figure>
+<ul><li>Filter by Entries, Actions, Links, Reports, Backups, Lists or Sign-in. <b>Load older</b> at the bottom shows more.</li><li>The log can't be edited or deleted, not even by the app.</li></ul>
+</section>
+
+<section id="settings">
+<h2>14. Settings, backup and lists</h2>
+<h3>Set up before first use</h3>
+<ol><li><b>Police stations:</b> press <b>Add district</b>, then the <b>+</b> on its row to add each police station.</li><li><b>Police station limits</b> (optional): press <b>Load limits from file</b> and choose a GeoJSON map file with one named area per station. Ask your IT or mapping cell for it. The app then draws the limits on the map and fills in the station for a new entry.</li><li><b>Locations, Gangs and groups, Modus operandi, Source types, Teams:</b> add your own. Some common ones, and the main Indian cities, are already there. A category you add yourself has no extra fields.</li></ol>
+<figure class="t75"><img src="img/24-settings-stations.jpg" alt=""><figcaption>Fig 24. Districts, police stations and their limits.</figcaption></figure>
+<p>An item already used by an entry can't be removed, so old entries stay readable.</p>
+<h3>Back up and restore</h3>
+<figure class="t60"><img src="img/26-settings-backup.jpg" alt=""><figcaption>Fig 25. Data and backup.</figcaption></figure>
+<ol><li><b>Back up now</b> asks for a drive or folder and makes a new <code>SANGRAH-backup-date-time</code> folder. It never overwrites an older backup.</li><li>The copy stays encrypted; it opens only with this register's password or recovery key.</li><li><b>Hold to restore</b> picks a backup folder, checks that it opens, then puts it in place of the current register. Anything entered after that backup won't be in it. The current data is set aside, not deleted.</li></ol>
+<div class="note">Back up to an external drive regularly, and keep the drive locked away.</div>
+<h3>Password</h3>
+<figure class="t75"><img src="img/25-settings-password.jpg" alt=""><figcaption>Fig 26. Change the password, or make a new recovery key.</figcaption></figure>
+<p>To change the password, type the current one and a new one twice. The recovery key still works. <b>Hold to make a new key</b> replaces the recovery key; the old one stops working. Write the new one down at once.</p>
+</section>
+
+<section id="keys">
+<h2>15. Keyboard and quick search</h2>
+<figure class="t60"><img src="img/27-ctrl-k.jpg" alt=""><figcaption>Fig 27. <kbd>Ctrl</kbd>+<kbd>K</kbd> then two or more letters finds a person, number, place, gang, station, entry or screen.</figcaption></figure>
+<table><tr><th>Key</th><th>Does</th><th>Key</th><th>Does</th></tr><tr><td><kbd>1</kbd>–<kbd>8</kbd></td><td>Go to a screen, in sidebar order</td><td><kbd>/</kbd></td><td>Go to the search box</td></tr><tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Next / previous row</td><td><kbd>N</kbd></td><td>New entry</td></tr><tr><td><kbd>Enter</kbd></td><td>Open the marked entry to edit it</td><td><kbd>X</kbd></td><td>Tick the marked row</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Quick search</td><td><kbd>Esc</kbd></td><td>Go back, or close</td></tr></table>
+<p>The single-letter keys don't work while you type in a box. Press <kbd>Esc</kbd> first to leave the box.</p>
+<figure class="t60"><img src="img/28-dark.jpg" alt=""><figcaption>Fig 28. The sun and moon button at the top switches between the light and dark theme.</figcaption></figure>
+</section>
+
+<section id="security">
+<h2>16. Security</h2>
+<p>A laptop, a backup drive or a file can fall into the wrong hands. This is what protects the register.</p>
+<table>
+  <tr><th style="width:27%">Risk</th><th>Protection</th></tr>
+  <tr><td>Laptop or disk stolen</td><td>The register is encrypted (SQLCipher, 256-bit key), and so is every attachment (AES-256-GCM). The files can't be read without the password or the recovery key.</td></tr>
+  <tr><td>Backup drive lost</td><td>Backups are encrypted in the same way.</td></tr>
+  <tr><td>Someone guesses the password</td><td>Strong password rules. From the 5th wrong password the wait grows, up to 15 minutes, even after a restart.</td></tr>
+  <tr><td>Password file stolen</td><td>The password itself is never stored, only a scrambled form of it (scrypt) that is very slow to guess.</td></tr>
+  <tr><td>Operator walks away</td><td>Locks after 10 minutes without use and when Windows locks. The keys are then removed from memory.</td></tr>
+  <tr><td>Data sent out</td><td>The app has no network use at all: every outside request is blocked.</td></tr>
+  <tr><td>Harmful text in an entry</td><td>Whatever is typed is treated as plain text. It can't run as a program or change the database.</td></tr>
+  <tr><td>Tampering with the app</td><td>The window can't reach Windows or the data directly, only through a fixed list of actions, and only while signed in. Developer tools are off in the installed app.</td></tr>
+  <tr><td>Hiding an action</td><td>The audit log can only be added to. The database refuses edits and deletes.</td></tr>
+  <tr><td>Bad backup restored</td><td>The backup is checked first, and the current data is kept aside.</td></tr>
+</table>
+<div class="note warn"><b>Your part:</b> choose a strong password and never share it, keep the recovery key on paper in a locked place, press <b>Log out</b> when you leave, and keep backups on an external drive locked away. Reports and copies of attachments you save outside the app are not encrypted: protect them yourself.</div>
+</section>
+
+<section id="faq">
+<h2>17. Questions and problems</h2>
+<h3>I forgot the password.</h3><p>Use <b>Forgot password?</b> with the recovery key (section 4). Without the key the register can't be opened. This is by design.</p>
+<h3>It says "wait" when I sign in.</h3><p>Too many wrong passwords. Wait for the time shown, then type carefully and check Caps Lock.</p>
+<h3>It says a register already exists, but its password file is missing.</h3><p>Copy <code>auth.json</code> from your latest backup into <code>%APPDATA%\SANGRAH Police Edition\data</code> and restart the app. Sign in with the password you had when that backup was made.</p>
+<h3>Why did my entry get no links?</h3><p>No earlier entry shares a person, phone, vehicle, account or gang with it, and none within 30 days matches on two of the other rules (section 8). Drafts get no links.</p>
+<h3>Why doesn't the police station fill in?</h3><p>Its limits aren't loaded, or the place has no latitude and longitude. Pick the station by hand, or load the limits in Settings (section 14). A station you picked yourself is not changed.</p>
+<h3>Can two people use the same register?</h3><p>No. It is one register on one computer with one password.</p>
+<h3>How do I print a report?</h3><p>Save it as PDF, open the PDF and print it.</p>
+<h3>How do I move to a new computer?</h3><p>See the Installation Guide, section 7.</p>
+</section>
+
+</main>
+</body>
+</html>
