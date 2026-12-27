@@ -44,15 +44,15 @@ export default function Actions({ lists, onSelect }: { lists: PLists; onSelect: 
   )
 }
 
-// Type an entry number, name or word; matching entries drop down under the box.
+// Click to see the entries, type to narrow them. After a pick, clicking lists every entry again.
 function EntryPick({ onPick }: { onPick: (id?: number) => void }) {
-  const [q, setQ] = useState(''), [hits, setHits] = useState<PEntry[]>(), [open, setOpen] = useState(false), [hi, setHi] = useState(0)
-  useEffect(() => { let off = false; const t = setTimeout(() => api.search({ text: q || undefined }).then((r) => { if (!off) { setHits(r.slice(0, 30)); setHi(0) } }), 150); return () => { off = true; clearTimeout(t) } }, [q])
-  const go = (e: PEntry) => { onPick(e.id); setQ(`${e.sno} · ${e.input}`); setOpen(false) }
+  const [q, setQ] = useState(''), [picked, setPicked] = useState(''), [hits, setHits] = useState<PEntry[]>(), [open, setOpen] = useState(false), [hi, setHi] = useState(0)
+  useEffect(() => { let off = false; const t = setTimeout(() => api.search({ text: q === picked ? undefined : q || undefined }).then((r) => { if (!off) { setHits(r.slice(0, 30)); setHi(0) } }), 150); return () => { off = true; clearTimeout(t) } }, [q, picked])
+  const go = (e: PEntry) => { const t = `${e.sno} · ${e.input}`; onPick(e.id); setQ(t); setPicked(t); setOpen(false) }
   return (
     <div className="msearch" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}><Ic n="search" />
-      <input id="ae" autoFocus autoComplete="off" role="combobox" aria-expanded={open} placeholder="Type an entry number, name, place or word" value={q} onFocus={() => setOpen(true)}
-        onChange={(e) => { setQ(e.target.value); onPick(undefined); setOpen(true) }}
+      <input id="ae" autoFocus autoComplete="off" role="combobox" aria-expanded={open} placeholder="Type an entry number, name, place or word" value={q} onClick={(e) => { setOpen(true); if (q === picked) e.currentTarget.select() }}
+        onChange={(e) => { setQ(e.target.value); setPicked(''); onPick(undefined); setOpen(true) }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); setHi((i) => Math.max(0, Math.min((hits?.length ?? 1) - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))) }
           if (e.key === 'Enter' && open) { e.preventDefault(); if (hits?.[hi]) go(hits[hi]) }
@@ -69,7 +69,7 @@ function Assign({ lists, onDone }: { lists: PLists; onDone: () => void }) {
   const [entry, setEntry] = useState<number>(), [task, setTask] = useState(''), [team, setTeam] = useState(''), [due, setDue] = useState('')
   const save = async (e: React.FormEvent) => { e.preventDefault(); if (!entry || !task.trim()) return; await api.addAction(entry, { task, team_id: team ? Number(team) : null, due: due || null }); toast('Action assigned.'); onDone() }
   return (
-    <form className="card entry-form reveal" onSubmit={save}>
+    <form className="card entry-form reveal p-assign" onSubmit={save}>
       <div className="field p-find"><label htmlFor="ae">Entry *</label><EntryPick onPick={setEntry} /></div>
       <div className="act-row"><input aria-label="Action to be taken" maxLength={300} placeholder="What is to be done *" value={task} onChange={(e) => setTask(e.target.value)} />
         <Select label="Assigned to" placeholder="Assign to" value={team} onChange={setTeam} options={opts(lists.teams)} /><input type="date" aria-label="Due date" value={due} onChange={(e) => setDue(e.target.value)} />
