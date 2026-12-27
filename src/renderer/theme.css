@@ -1138,8 +1138,6 @@ html[data-theme=dark]{--cat-organisedcrime:oklch(.74 .11 295);--cat-narcotics:ok
 .p-stack{display:grid;gap:12px}.p-pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.p-subj{min-width:220px}
 .p-notes{padding-top:12px;display:grid;gap:4px}.p-seen{display:grid;gap:12px}.p-seen>div{display:grid;gap:6px}
 .p-check{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px;color:var(--ink-2);cursor:pointer}
-.p-in{height:32px;width:150px;padding:0 10px;border:1px solid var(--field-line);border-radius:var(--r-in);background:var(--field)}
-.p-in:focus{outline:none;border-color:var(--field-line-on)}
 .ent-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:8px}
 .ent-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ent-row>input,.ent-row>.sel{flex:1 1 150px;min-width:0}.ent-row>.hint{flex-basis:100%;margin-left:118px}
 .ent-k{flex:0 0 110px;font-size:12px;font-weight:600;color:var(--ink-2)}.field .ent-row input.bad{border-color:var(--crit)}
@@ -1163,3 +1161,5 @@ html[data-theme=dark]{--cat-organisedcrime:oklch(.74 .11 295);--cat-narcotics:ok
 .limits polygon{fill:none;stroke:var(--accent-text,var(--accent));stroke-width:1.5px;stroke-dasharray:7 5;vector-effect:non-scaling-stroke}
 .limits text{font:600 calc(12px*var(--z)) var(--font);fill:var(--accent-text,var(--accent));text-anchor:middle;paint-order:stroke;stroke:var(--card-solid);stroke-width:calc(3px*var(--z))}
 .route polyline{fill:none;stroke:var(--alert);stroke-width:2.5px;stroke-dasharray:8 6;vector-effect:non-scaling-stroke}.route circle{fill:var(--alert)}.route text{fill:var(--card-solid);font:700 10px var(--font);text-anchor:middle}
+.p-find .msearch{height:34px;background:var(--field);border-color:var(--field-line)}.p-find .msearch:focus-within{border-color:var(--field-line-on)}
+.p-find .msearch input{height:32px;min-height:0;border:0!important;padding:0!important;background:transparent!important}.p-find .msearch-list{max-height:260px;overflow:auto}

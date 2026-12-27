@@ -44,17 +44,33 @@ export default function Actions({ lists, onSelect }: { lists: PLists; onSelect: 
   )
 }
 
+// Type an entry number, name or word; matching entries drop down under the box.
+function EntryPick({ onPick }: { onPick: (id?: number) => void }) {
+  const [q, setQ] = useState(''), [hits, setHits] = useState<PEntry[]>(), [open, setOpen] = useState(false), [hi, setHi] = useState(0)
+  useEffect(() => { let off = false; const t = setTimeout(() => api.search({ text: q || undefined }).then((r) => { if (!off) { setHits(r.slice(0, 30)); setHi(0) } }), 150); return () => { off = true; clearTimeout(t) } }, [q])
+  const go = (e: PEntry) => { onPick(e.id); setQ(`${e.sno} · ${e.input}`); setOpen(false) }
+  return (
+    <div className="msearch" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}><Ic n="search" />
+      <input id="ae" autoFocus autoComplete="off" role="combobox" aria-expanded={open} placeholder="Type an entry number, name, place or word" value={q} onFocus={() => setOpen(true)}
+        onChange={(e) => { setQ(e.target.value); onPick(undefined); setOpen(true) }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); setHi((i) => Math.max(0, Math.min((hits?.length ?? 1) - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))) }
+          if (e.key === 'Enter' && open) { e.preventDefault(); if (hits?.[hi]) go(hits[hi]) }
+          if (e.key === 'Escape') setOpen(false)
+        }} />
+      {open && hits && <ul className="msearch-list" role="listbox">{hits.map((e, i) => <li key={e.id} role="option" aria-selected={i === hi} ref={(el) => { if (i === hi) el?.scrollIntoView({ block: 'nearest' }) }}>
+        <button type="button" tabIndex={-1} onMouseDown={(k) => k.preventDefault()} onClick={() => go(e)}><b><span className="num">{e.sno}</span> · {e.location}</b><span>{e.input}</span></button></li>)}
+        {!hits.length && <li className="none">No entry matches.</li>}</ul>}
+    </div>
+  )
+}
+
 function Assign({ lists, onDone }: { lists: PLists; onDone: () => void }) {
-  const [q, setQ] = useState(''), [hits, setHits] = useState<PEntry[]>([]), [entry, setEntry] = useState('')
-  const [task, setTask] = useState(''), [team, setTeam] = useState(''), [due, setDue] = useState('')
-  useEffect(() => { const t = setTimeout(() => api.search({ text: q || undefined }).then((r) => { const s = r.slice(0, 50); setHits(s); setEntry((x) => (s.some((e) => String(e.id) === x) ? x : '')) }), 150); return () => clearTimeout(t) }, [q])
-  const save = async (e: React.FormEvent) => { e.preventDefault(); if (!entry || !task.trim()) return; await api.addAction(Number(entry), { task, team_id: team ? Number(team) : null, due: due || null }); toast('Action assigned.'); onDone() }
+  const [entry, setEntry] = useState<number>(), [task, setTask] = useState(''), [team, setTeam] = useState(''), [due, setDue] = useState('')
+  const save = async (e: React.FormEvent) => { e.preventDefault(); if (!entry || !task.trim()) return; await api.addAction(entry, { task, team_id: team ? Number(team) : null, due: due || null }); toast('Action assigned.'); onDone() }
   return (
     <form className="card entry-form reveal" onSubmit={save}>
-      <div className="f-row">
-        <div className="field"><label htmlFor="aq">Find the entry</label><input id="aq" autoFocus placeholder="Entry number, person or word" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-        <div className="field"><label htmlFor="ae">Entry *</label><Select id="ae" placeholder="Select…" value={entry} onChange={setEntry} options={hits.map((e) => ({ value: String(e.id), label: `${e.sno} · ${e.input.slice(0, 60)}` }))} /></div>
-      </div>
+      <div className="field p-find"><label htmlFor="ae">Entry *</label><EntryPick onPick={setEntry} /></div>
       <div className="act-row"><input aria-label="Action to be taken" maxLength={300} placeholder="What is to be done *" value={task} onChange={(e) => setTask(e.target.value)} />
         <Select label="Assigned to" placeholder="Assign to" value={team} onChange={setTeam} options={opts(lists.teams)} /><input type="date" aria-label="Due date" value={due} onChange={(e) => setDue(e.target.value)} />
         <button className="btn primary" disabled={!entry || !task.trim()}>Assign</button></div>
