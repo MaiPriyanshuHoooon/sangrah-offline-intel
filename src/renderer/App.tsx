@@ -4,7 +4,7 @@ import logo3d from '../../build/logo-3d.svg?url'
 import { flushSync } from 'react-dom'
 import type { AuthState, Lists } from '../preload'
 import { PW_RULES, strongPassword } from '../shared/validate'
-import { Ic, RecoveryKey, Skeleton, Toasts, toast } from './ui'
+import { Ic, RecoveryKey, Skeleton, Tips, Toasts, toast } from './ui'
 import LockRadar from './views/LockRadar'
 import cfg from '@edition/config'
 import { ui } from '@edition/ui'
@@ -269,7 +269,7 @@ function Shell() {
       <footer className="keybar" aria-label="Keyboard shortcuts">
         {KEYS.map(([ks, l]) => <span key={l}>{ks.map((k) => <kbd key={k}>{k}</kbd>)} {l}</span>)}
       </footer>
-      <Toasts />
+      <Toasts /><Tips />
       {pal && lists && <Palette lists={lists} onClose={() => setPal(false)} onEntry={show} onProfile={(k, id, name) => toProfile(k, id, name)} base={[
         ...NAV.map(([v, icon, label], i) => ({ g: 'Go to', t: label, ic: icon, k: String(i + 1), run: () => go(v) })),
         { g: 'Go to', t: 'Audit log', ic: 'clock', run: () => go('audit') },

@@ -93,6 +93,14 @@ export function Seg<T extends string>({ items, value, onChange, sm }: { items: [
   )
 }
 
+// State that outlives its page: coming back to a module finds it as it was left. Kept in memory only.
+const kept = new Map<string, unknown>()
+export function useKept<T>(key: string, init: T) {
+  const [v, set] = useState<T>(kept.has(key) ? (kept.get(key) as T) : init)
+  useEffect(() => { kept.set(key, v) }, [key, v])
+  return [v, set] as const
+}
+
 export const catKey = (c: string) => c.replace(/[^a-z]/gi, '').toLowerCase()
 export const CatChip = ({ c }: { c: string }) => <span className="chip" data-cat={catKey(c)}>{c}</span>
 export const LinkBadge = ({ l }: { l: 'linked' | 'pending' | 'none' }) =>
@@ -257,3 +265,34 @@ export function RowMenu({ sno, onEdit, onDelete }: { sno: string; onEdit: () => 
 
 // a row click opens details unless it hit the checkbox or the ⋮ menu
 export const blankClick = (e: { target: EventTarget }) => !(e.target as HTMLElement).closest('.ck,.rm-btn,.rm-menu,input,label')
+
+// Text cut short with "…" anywhere in the app shows in full on hover. data-tip gives an element its own text.
+export function Tips() {
+  const [tip, setTip] = useState<{ text: string; x: number; y: number; up: boolean; end: boolean }>()
+  useEffect(() => {
+    let t = 0, on: Element | null = null
+    const hide = () => { clearTimeout(t); on = null; setTip(undefined) }
+    const cut = (el: HTMLElement) => {
+      if (el instanceof HTMLInputElement) return el.type === 'text' || el.type === 'search' ? el.scrollWidth > el.clientWidth + 1 : false
+      const c = getComputedStyle(el); if (c.overflowX === 'visible') return false
+      return (c.textOverflow === 'ellipsis' || c.whiteSpace === 'nowrap') ? el.scrollWidth > el.clientWidth + 1 : c.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1
+    }
+    const over = (e: PointerEvent) => {
+      let el = e.target instanceof HTMLElement ? e.target : null, text = ''
+      for (let i = 0; el && i < 4; i++, el = el.parentElement) {
+        if (el.dataset.tip) { text = el.dataset.tip; break }
+        if (cut(el)) { text = el instanceof HTMLInputElement ? el.value : el.innerText; break }
+      }
+      if (el && el === on) return
+      hide(); if (!el || !text.trim()) return
+      on = el; const at = el, x = e.clientX
+      t = window.setTimeout(() => {
+        const r = at.getBoundingClientRect(), own = !!at.dataset.tip, up = own ? r.top > 80 : innerHeight - r.bottom < 120, end = own && x > innerWidth / 2 // grows away from the nearer edge
+        setTip({ text: text.trim().slice(0, 600), x: end ? Math.max(8, innerWidth - x - 40) : Math.max(8, own ? x - 40 : Math.min(innerWidth - 372, r.left)), y: up ? innerHeight - r.top + 6 : r.bottom + 6, up, end })
+      }, at.dataset.tip ? 60 : 250)
+    }
+    addEventListener('pointerover', over); addEventListener('scroll', hide, true); addEventListener('pointerdown', hide); addEventListener('keydown', hide); document.documentElement.addEventListener('pointerleave', hide)
+    return () => { hide(); removeEventListener('pointerover', over); removeEventListener('scroll', hide, true); removeEventListener('pointerdown', hide); removeEventListener('keydown', hide); document.documentElement.removeEventListener('pointerleave', hide) }
+  }, [])
+  return tip ? createPortal(<div className="tip" role="tooltip" style={{ [tip.end ? 'right' : 'left']: tip.x, [tip.up ? 'bottom' : 'top']: tip.y }}>{tip.text}</div>, document.body) : null
+}
