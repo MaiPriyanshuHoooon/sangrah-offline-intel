@@ -136,8 +136,8 @@ export default function Dashboard(go: Go) {
         <section className="w w-rising card">
           <header className="card-h"><h2>Rising activity</h2><span className="card-meta">This week vs 4-week avg</span></header>
           {d.rising.length ? <ul className="ins">{d.rising.map((r) => (
-            <li key={r.kind + r.id}><button onClick={(ev) => go.onProfile(r.kind, r.id, r.name, ev.currentTarget)}>
-              <span><span className="nm ent-name">{r.name}</span><span className="sub">{KIND[r.kind]} · {r.week} this week, avg {r.avg}</span></span>
+            <li key={r.kind + r.id}><button title={r.name} onClick={(ev) => go.onProfile(r.kind, r.id, r.name, ev.currentTarget)}>
+              <span><span className="nm ent-name">{r.name.split(' / ').slice(-2).join(' / ')}</span><span className="sub">{KIND[r.kind]} · {r.week} this wk, avg {r.avg}</span></span>
               {spark(Array.from({ length: 5 }, (_, w) => r.daily.slice(w * 7, w * 7 + 7).reduce((a, b) => a + b, 0)), r.avg)}
               <span className="pct">{r.pct == null ? 'new' : `+${r.pct}%`}</span></button></li>
           ))}</ul> : <Empty title="Nothing rising" body="Places, formations and appointments reporting above their usual rate show here." />}
@@ -147,7 +147,7 @@ export default function Dashboard(go: Go) {
           <header className="card-h"><h2>Gone quiet</h2><Seg sm value={qn} onChange={setQn} items={[['3', '3 days'], ['5', '5 days'], ['7', '7 days']]} /></header>
           <p className="lk-explain">Places that usually report every week but have sent nothing recently.</p>
           {d.quiet.length ? <ul className="ins quiet">{d.quiet.map((q) => (
-            <li key={q.id}><button onClick={(ev) => go.onProfile('location', q.id, q.name, ev.currentTarget)}>
+            <li key={q.id}><button title={q.name} onClick={(ev) => go.onProfile('location', q.id, q.name, ev.currentTarget)}>
               <span><span className="nm ent-name">{q.name}</span><span className="sub">Usually {q.avg} inputs / week · last input {fmtDate(q.last)}</span></span>
               <span className="quiet-ago">{q.days} days</span></button></li>
           ))}</ul> : <Empty title="Nothing has gone quiet" body={`Every regular source has reported in the last ${qn} days.`} />}

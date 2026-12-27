@@ -610,7 +610,7 @@ html[data-theme=dark] .vh .eyebrow{background:#3a3a3c;color:var(--ink-2)}
   /* height:0 + min-height:100% = fill the rows it spans without making them taller */
   .dash>.w-links6{grid-area:links;height:0;min-height:100%;display:flex;flex-direction:column}
   .dash>.w-links6 .lk6-list{flex:1;min-height:0;max-height:none}
-  .dash>.w-rising,.dash>.w-most6{height:250px;display:flex;flex-direction:column}
+  .dash>.w-rising,.dash>.w-most6{height:260px;display:flex;flex-direction:column}
   .dash>.w-rising .ins,.dash>.w-most6 .card-b{flex:1;min-height:0;overflow:auto}
   .dash>.w-latest .rows{max-height:300px;overflow:auto}
 }
@@ -659,13 +659,14 @@ html[data-theme=dark] .vh .eyebrow{background:#3a3a3c;color:var(--ink-2)}
 .tree .nm{font-weight:600;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tree .num{font-size:15px;font-weight:600}
 /* rising / quiet */
-.ins{list-style:none;margin:0;padding:0;display:grid}
+.ins{list-style:none;margin:0;padding:0;display:grid;align-content:start}
 .ins li+li{border-top:1px solid var(--line)}
-.ins button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 80px auto;align-items:center;gap:var(--s3);width:100%;padding:var(--s3) var(--s4);cursor:pointer}
+.ins button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 80px auto;align-items:center;gap:var(--s3);width:100%;padding:var(--s2) var(--s4);cursor:pointer}
 .ins button:hover{background:var(--hover)}
 .ins button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.ins .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ins .sub{display:block;font-size:11px;font-weight:600;color:var(--ink-3);margin-top:2px}
+.ins .nm,.ins .sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ins .nm{font-weight:600}
+.ins .sub{font-size:11px;font-weight:600;color:var(--ink-3);margin-top:2px}
 .ins svg{width:80px;height:24px;fill:none;stroke:var(--alert);stroke-width:1.5;stroke-linejoin:round}
 .ins svg .base{stroke:var(--line-3);stroke-dasharray:2 3;stroke-width:1}
 .pct{font:700 12px var(--font-mono);color:var(--alert);min-width:52px;text-align:right}
