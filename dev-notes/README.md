@@ -36,4 +36,4 @@
 | P8-13 | The map opens on the whole country, stays as it was left, and a click gives place, latitude and longitude | `src/renderer/views/MapView.tsx` | [P8-13-map-view-mark.md](P8-13-map-view-mark.md) |
 | P8-14 | The map as it is on screen can go into any report | `src/renderer/views/MapView.tsx` | [P8-14-map-view-report.md](P8-14-map-view-report.md) |
 | P8-15 | Search and link marks every link confirmed, possible or rejected | `src/police/views/Chart.tsx` | [P8-15-rejected-links.md](P8-15-rejected-links.md) |
-| P8-16 | Links to review sits on the right as in the army edition; the daily graph has numbered axes | `src/police/views/Dashboard.tsx` | [P8-16-dashboard-graph.md](P8-16-dashboard-graph.md) |
+| P8-16 | Links to review fills the right side; cards for rising activity and names seen in more than one station | `src/police/insight.ts` | [P8-16-dashboard-insight.md](P8-16-dashboard-insight.md) |

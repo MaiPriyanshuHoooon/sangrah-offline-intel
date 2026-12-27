@@ -6,7 +6,7 @@
 1. `filterSql` tests the typed text against every field, including grading, shared with, persons, actions and stations.
 2. Commas separate terms that must all match: `Person A, narcotics`.
 3. Ctrl K runs the same search and asks the edition's `find` for people, numbers and gangs.
-4. Assigning an action finds its entry the same way, while typing (`a736071`).
+4. Assigning an action finds its entry the same way, while typing (`a736071`); the list opens on click and reopens after a pick (`bc42e30`).
 
 ## Files changed
 | File | Change |

@@ -19,6 +19,6 @@ Goal: a separate app for police departments from the same code. Based on the sen
 | P8-13 | Full map, kept view, click for place | ✅ | b820f6d | [P8-13-map-view-mark.md](../dev-notes/P8-13-map-view-mark.md) |
 | P8-14 | Map view in a report | ✅ | 0c6c818 | [P8-14-map-view-report.md](../dev-notes/P8-14-map-view-report.md) |
 | P8-15 | Rejected links in search | ✅ | 5233168 | [P8-15-rejected-links.md](../dev-notes/P8-15-rejected-links.md) |
-| P8-16 | Links on the right, entries per day | ✅ | 86c8ded | [P8-16-dashboard-graph.md](../dev-notes/P8-16-dashboard-graph.md) |
+| P8-16 | Dashboard layout and insight cards | ✅ | be56ee9 | [P8-16-dashboard-insight.md](../dev-notes/P8-16-dashboard-insight.md) |
 
 Not built: a direct Print button (reports print from the PDF), satellite images, police user guide. Real station limits, station list and report format are still to come from the department.
