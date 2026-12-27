@@ -4,13 +4,14 @@ import { audit } from './db.ts'
 
 type DB = Database.Database
 
-export const RULES = ['location', 'formation', 'arm', 'appointment', 'words', 'tags', 'source', 'manual'] as const
+// Order = order of the reasons shown. The first five are the police edition's shared details.
+export const RULES = ['person', 'phone', 'vehicle', 'account', 'gang', 'location', 'formation', 'arm', 'appointment', 'words', 'mo', 'tags', 'source', 'manual'] as const
 export type Rule = (typeof RULES)[number]
 
 const STOP = new Set('with from near along towards that this have been were area seen approx about into over sent first light pers between'.split(' '))
-const words = (s: string | null) => new Set((s ?? '').toLowerCase().match(/\p{L}{4,}/gu)?.filter((w) => !STOP.has(w)))
-const tagSet = (s: string | null) => new Set((s ?? '').split(/[,;]/).map((t) => t.trim().toLowerCase()).filter(Boolean))
-const days = (a: string, b: string) => Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 864e5)
+export const words = (s: string | null) => new Set((s ?? '').toLowerCase().match(/\p{L}{4,}/gu)?.filter((w) => !STOP.has(w)))
+export const tagSet = (s: string | null) => new Set((s ?? '').split(/[,;]/).map((t) => t.trim().toLowerCase()).filter(Boolean))
+export const days = (a: string, b: string) => Math.round(Math.abs(Date.parse(a) - Date.parse(b)) / 864e5)
 export const apart = (d: number) => d === 0 ? 'same day' : `${d} day${d > 1 ? 's' : ''} apart`
 
 type Cand = {
@@ -89,6 +90,11 @@ export function linkEntry(db: DB, id: number): Found[] {
   // One shared fact alone (say, same arms) is too weak: a pair needs link_min rules.
   for (const [k, h] of hits) if (h.rules.length < cfg.min) hits.delete(k)
 
+  return saveHits(db, id, me.date, hits)
+}
+
+// Stores one row per rule for every hit, and returns them strongest first.
+export function saveHits(db: DB, id: number, date: string, hits: Map<number, { o: { id: number; sno: string; date: string }; rules: Rule[]; reasons: string[] }>): Found[] {
   // A new rule row takes the pair's earlier decision, if there is one.
   const ins = db.prepare(`INSERT OR IGNORE INTO link (a_id, b_id, rule, reason, status, decided_at)
     SELECT ?, ?, ?, ?, coalesce(max(status), 'possible'), max(decided_at) FROM link WHERE a_id = ? AND b_id = ? AND status != 'possible'`)
@@ -101,7 +107,7 @@ export function linkEntry(db: DB, id: number): Found[] {
     }
   })()
   // Strongest first: the pair matching the most rules.
-  return [...hits.values()].sort((x, y) => y.rules.length - x.rules.length || x.o.id - y.o.id).map(({ o, rules, reasons }) => ({ id: o.id, sno: o.sno, rules, reasons, why: [...reasons, apart(days(me.date, o.date))].join(' · ') }))
+  return [...hits.values()].sort((x, y) => y.rules.length - x.rules.length || x.o.id - y.o.id).map(({ o, rules, reasons }) => ({ id: o.id, sno: o.sno, rules, reasons, why: [...reasons, apart(days(date, o.date))].join(' · ') }))
 }
 
 export const STATUSES = ['possible', 'confirmed', 'rejected', 'later'] as const
