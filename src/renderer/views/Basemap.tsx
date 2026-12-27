@@ -1,3 +1,4 @@
+import cfg from '@edition/config'
 import { useEffect, useRef } from 'react'
 import { Map as MlMap, addProtocol, setWorkerUrl } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
@@ -29,7 +30,8 @@ export const style = (pack: string, dark: boolean, context: boolean) => {
 // Real tiles under the SVG: no input of its own, it just follows the SVG view box (both are Web Mercator).
 export default function Basemap({ pack, p, vb, onReady, onZoom }: { pack: string; p: Proj; vb: number[]; onReady?: () => void; onZoom?: (z: number) => void }) {
   const el = useRef<HTMLDivElement>(null), map = useRef<MlMap>(null)
-  const fit = (m: MlMap) => { m.fitBounds([[p.lonOf(vb[0]), p.latOf(vb[1] + vb[3])], [p.lonOf(vb[0] + vb[2]), p.latOf(vb[1])]], { padding: 0, animate: false }); onZoom?.(m.getZoom()) }
+  const now = useRef({ vb, p }); now.current = { vb, p } // the resize observer outlives a render: it must fit the current view, not its first one
+  const fit = (m: MlMap) => { const { vb, p } = now.current; m.fitBounds([[p.lonOf(vb[0]), p.latOf(vb[1] + vb[3])], [p.lonOf(vb[0] + vb[2]), p.latOf(vb[1])]], { padding: 0, animate: false }); onZoom?.(m.getZoom()) }
   useEffect(() => {
     const dark = () => document.documentElement.dataset.theme === 'dark'
     const m = new MlMap({ container: el.current!, style: style(pack, dark(), false), interactive: false, attributionControl: false, maxZoom: 20, fadeDuration: 0 })
@@ -60,10 +62,10 @@ async function shoot(pack: string, pins: Pin[]): Promise<string | undefined> {
   const W = 1000, H = 600, el = document.createElement('div')
   el.style.cssText = `position:fixed;left:-${W + 50}px;top:0;width:${W}px;height:${H}px`
   document.body.append(el)
-  const lons = pins.map((p) => p.lon), lats = pins.map((p) => p.lat), pad = 0.3
+  const lons = pins.map((p) => p.lon), lats = pins.map((p) => p.lat), pad = cfg.fitEntries ? 0.008 : 0.3 // a town needs a closer extract than a front
   const [x0, x1, y0, y1] = [Math.min(...lons) - pad, Math.max(...lons) + pad, Math.min(...lats) - pad, Math.max(...lats) + pad]
   const m = new MlMap({ container: el, style: style(pack, false, await (ctx ??= window.api.mapContext())), interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 2,
-    canvasContextAttributes: { preserveDrawingBuffer: true }, bounds: [[x0, y0], [x1, y1]], fitBoundsOptions: { padding: 50, maxZoom: 12 } })
+    canvasContextAttributes: { preserveDrawingBuffer: true }, bounds: [[x0, y0], [x1, y1]], fitBoundsOptions: { padding: 50, maxZoom: cfg.fitEntries ? 15 : 12 } })
   try {
     await new Promise<void>((ok) => { m.once('idle', () => ok()); setTimeout(ok, 8000) })
     const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2
