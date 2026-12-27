@@ -10,7 +10,7 @@
 ## Files changed
 | File | Change |
 |---|---|
-| `docs/guide/police/index.html` | user guide, 22 pages |
+| `docs/guide/police/index.html` | user guide, 23 pages |
 | `docs/guide/police/install.html` | installation guide, 6 pages |
 | `docs/guide/police/brochure.html` | brochure, 4 pages |
 | `docs/guide/police/img/` | pictures |

@@ -15,10 +15,8 @@
   tr { break-inside: avoid; }
   figure img { width: 88%; }
   figure.s img { width: 74%; }
-  /* Pictures with a lot of empty space are cropped, so the text in them stays large. */
+  /* The sign-in pictures are cropped to the card, so the text in them stays large. */
   figure.card img { width: 100%; aspect-ratio: 640 / 790; object-fit: cover; }
-  figure.t60 img { width: 88%; aspect-ratio: 1456 / 500; object-fit: cover; object-position: top; }
-  figure.t75 img { width: 88%; aspect-ratio: 1456 / 640; object-fit: cover; object-position: top; }
   .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; width: 78%; margin: 0 auto; break-inside: avoid; }
   .side { display: grid; grid-template-columns: 1fr 66mm; gap: 8mm; align-items: center; break-inside: avoid; }
   .side figure { margin: 4pt 0; }
@@ -42,7 +40,8 @@
 
 <section id="what">
 <h2>1. What SANGRAH Police Edition is</h2>
-<p>SANGRAH Police Edition replaces the paper input register. One operator on one offline Windows computer records every input received from informers, beat staff, other units or open sources. The tool then:</p>
+<p>SANGRAH Police Edition is a <b>central intelligence repository and correlation platform</b> for police units. It brings the inputs from informers, beat staff, seizures, open sources and other agencies into one encrypted register, and shows which of them mention the same person, gang, phone, vehicle, account or place.</p>
+<p>It works fully offline, on one workstation with one operator. It uses no AI: every result comes only from what the operator has entered. The software:</p>
 <ul><li><b>stores</b> each input as a numbered entry (SGR-0001, SGR-0002 …) in an encrypted register;</li><li><b>recognises</b> a person, phone, vehicle, account or gang that is already recorded;</li><li><b>suggests links</b> between entries and says why; the operator confirms or rejects each one;</li><li><b>shows</b> entries on an offline map with police station limits, a suspected route and a time slider;</li><li><b>keeps a profile</b> for every person, gang, place, phone, vehicle, account and police station;</li><li><b>tracks action</b>: who was told to do what, by when, and what came of it;</li><li><b>writes reports</b> as PDF or Excel;</li><li><b>records every action</b> in an audit log that can't be edited.</li></ul>
 <p>The flow: <b>New entry</b> → links to review → <b>Search and link</b>, <b>Map</b> and <b>Profiles</b> → <b>Actions</b> → <b>Reports</b>.</p>
 <div class="note">All names, numbers and places in the pictures are made-up sample data. The background map is real, but the places marked on it are not.</div>
@@ -126,22 +125,23 @@
 
 <section id="map">
 <h2>10. Map view</h2>
-<figure class="s"><img src="img/18-map.jpg" alt=""><figcaption>Fig 18. Entries on the offline map. The colour is the category; heat is darker where there are more reports.</figcaption></figure>
-<ul><li>The map first opens on all of India, then stays where you left it. The number in a ring is its count of entries. Click a ring to zoom in to them; <b>Full map</b> goes back to all of India.</li><li><b>Click anywhere</b> on the map for the nearest place name, latitude and longitude.</li><li><b>Views:</b> Pins + heat, Pins, or Heat. The category chips hide or show a category.</li><li><b>Time slider:</b> set the dates and press play to watch activity build up day by day.</li><li><b>Measure:</b> click two points for the distance.</li><li><b>Draw area</b> (Fig 20): the entries inside are listed. <b>Show in Search and link</b> opens them; <b>Add to report</b> puts them in a report.</li><li><b>Add view to report</b> puts the map, as you see it, into the report.</li><li>If the map has no background, the map pack is missing. See the Installation Guide, section 3.</li></ul>
-<figure class="s"><img src="img/19-map-limits-route.jpg" alt=""><figcaption>Fig 19. Police station limits (blue) and a suspected route (orange), numbered in date order.</figcaption></figure>
+<figure><img src="img/18-map-full.jpg" alt=""><figcaption>Fig 18. The full map: all of India and the neighbouring countries, stored on the computer.</figcaption></figure>
+<figure class="s"><img src="img/18-map.jpg" alt=""><figcaption>Fig 19. Zoomed in to the entries. The colour is the category; heat is darker where there are more reports.</figcaption></figure>
+<ul><li>The map first opens on all of India, then stays where you left it. The number in a ring is its count of entries. Click a ring to zoom in to them; <b>Full map</b> goes back to all of India.</li><li><b>Click anywhere</b> on the map for the nearest place name, latitude and longitude.</li><li><b>Views:</b> Pins + heat, Pins, or Heat. The category chips hide or show a category.</li><li><b>Time slider:</b> set the dates and press play to watch activity build up day by day.</li><li><b>Measure:</b> click two points for the distance.</li><li><b>Draw area</b> (Fig 21): the entries inside are listed. <b>Show in Search and link</b> opens them; <b>Add to report</b> puts them in a report.</li><li><b>Add view to report</b> puts the map, as you see it, into the report.</li><li>If the map has no background, the map pack is missing. See the Installation Guide, section 3.</li></ul>
+<figure class="s"><img src="img/19-map-limits-route.jpg" alt=""><figcaption>Fig 20. Police station limits (blue) and a suspected route (orange), numbered in date order.</figcaption></figure>
 <p><b>Suspected route</b> joins the places where a person, gang, phone, vehicle or account was recorded, in date order. The list holds only those recorded at two or more places. The line is not the road taken: the road between the places is not known.</p>
-<figure class="s"><img src="img/20-map-area.jpg" alt=""><figcaption>Fig 20. Draw area: click the corners, then the first corner again to close the area.</figcaption></figure>
+<figure class="s"><img src="img/20-map-area.jpg" alt=""><figcaption>Fig 21. Draw area: click the corners, then the first corner again to close the area.</figcaption></figure>
 </section>
 
 <section id="actions">
 <h2>11. Actions</h2>
-<figure><img src="img/21-actions.jpg" alt=""><figcaption>Fig 21. Closing an action with its result.</figcaption></figure>
+<figure><img src="img/21-actions.jpg" alt=""><figcaption>Fig 22. Closing an action with its result.</figcaption></figure>
 <ol><li>Assign work in the entry form, or here with <b>Assign action</b>: click the entry box and pick the entry, write what is to be done, choose the team and due date, then press <b>Assign</b>.</li><li>Overdue actions come first, in red. Filter by state or team.</li><li>Press <b>Close</b>, write what came of it (optional), pick the result (No result, Seizure, Arrest, Prevented) and press <b>Close action</b>.</li><li>Closed one by mistake? Choose <b>Closed</b> at the top, then <b>Open again</b>. This clears its result and what you wrote.</li></ol>
 </section>
 
 <section id="reports">
 <h2>12. Reports</h2>
-<figure><img src="img/22-report.jpg" alt=""><figcaption>Fig 22. Input summary: the page updates as you change it.</figcaption></figure>
+<figure><img src="img/22-report.jpg" alt=""><figcaption>Fig 23. Input summary: the page updates as you change it.</figcaption></figure>
 <table><tr><th>Report</th><th>Use it for</th></tr><tr><td>Input summary</td><td>Everything received in a period, by category, source, place and person</td></tr><tr><td>Profile</td><td>One person, gang, place, phone, vehicle or account</td></tr><tr><td>Area</td><td>One police station, or all of them</td></tr><tr><td>Action taken</td><td>Work assigned, and its results</td></tr></table>
 <ol><li>Pick the report and the classification (Restricted, Confidential or Secret).</li><li>Set the <b>Scope</b>: dates, categories, and the police station or profile. A new report covers the last 30 days; one started from a profile covers all dates. If you sent entries with <b>Add to report</b>, only those are used; press <b>Use scope instead</b> to go back.</li><li>Tick the <b>Contents</b> you want, and fill in <b>Heading</b>, <b>Remarks</b> and <b>Signature</b>.</li><li>Press <b>PDF</b> or <b>Excel</b> and choose where to save. Excel always has three sheets: entries, actions and confirmed links. The <b>Contents</b> ticks change only the PDF.</li></ol>
 <div class="note warn">Keep <b>Mask victims and minors</b> ticked for anything that leaves the office. It hides the name and alias of every person marked as a victim or minor. If a name was only typed in the Input text and never added as a person, the app can't hide it, so read the report before you share it. A saved PDF or Excel file is <b>not</b> encrypted.</div>
@@ -149,7 +149,7 @@
 
 <section id="audit">
 <h2>13. Audit log</h2>
-<figure><img src="img/23-audit.jpg" alt=""><figcaption>Fig 23. Every action, newest first, grouped by day.</figcaption></figure>
+<figure><img src="img/23-audit.jpg" alt=""><figcaption>Fig 24. Every action, newest first, grouped by day.</figcaption></figure>
 <ul><li>Filter by Entries, Actions, Links, Reports, Backups, Lists or Sign-in. <b>Load older</b> at the bottom shows more.</li><li>The log can't be edited or deleted, not even by the app.</li></ul>
 </section>
 
@@ -157,23 +157,23 @@
 <h2>14. Settings, backup and lists</h2>
 <h3>Set up before first use</h3>
 <ol><li><b>Police stations:</b> press <b>Add district</b>, then the <b>+</b> on its row to add each police station.</li><li><b>Police station limits</b> (optional): press <b>Load limits from file</b> and choose a GeoJSON map file with one named area per station. Ask your IT or mapping cell for it. The app then draws the limits on the map and fills in the station for a new entry.</li><li><b>Locations, Gangs and groups, Modus operandi, Source types, Teams:</b> add your own. Some common ones, and the main Indian cities, are already there. A category you add yourself has no extra fields.</li></ol>
-<figure class="t75"><img src="img/24-settings-stations.jpg" alt=""><figcaption>Fig 24. Districts, police stations and their limits.</figcaption></figure>
+<figure class="s"><img src="img/24-settings-stations.jpg" alt=""><figcaption>Fig 25. Districts, police stations and their limits.</figcaption></figure>
 <p>An item already used by an entry can't be removed, so old entries stay readable.</p>
 <h3>Back up and restore</h3>
-<figure class="t60"><img src="img/26-settings-backup.jpg" alt=""><figcaption>Fig 25. Data and backup.</figcaption></figure>
+<figure class="s"><img src="img/26-settings-backup.jpg" alt=""><figcaption>Fig 26. Data and backup.</figcaption></figure>
 <ol><li><b>Back up now</b> asks for a drive or folder and makes a new <code>SANGRAH-backup-date-time</code> folder. It never overwrites an older backup.</li><li>The copy stays encrypted; it opens only with this register's password or recovery key.</li><li><b>Hold to restore</b> picks a backup folder, checks that it opens, then puts it in place of the current register. Anything entered after that backup won't be in it. The current data is set aside, not deleted.</li></ol>
 <div class="note">Back up to an external drive regularly, and keep the drive locked away.</div>
 <h3>Password</h3>
-<figure class="t75"><img src="img/25-settings-password.jpg" alt=""><figcaption>Fig 26. Change the password, or make a new recovery key.</figcaption></figure>
 <p>To change the password, type the current one and a new one twice. The recovery key still works. <b>Hold to make a new key</b> replaces the recovery key; the old one stops working. Write the new one down at once.</p>
+<figure class="s"><img src="img/25-settings-password.jpg" alt=""><figcaption>Fig 27. Change the password, or make a new recovery key.</figcaption></figure>
 </section>
 
 <section id="keys">
 <h2>15. Keyboard and quick search</h2>
-<figure class="t60"><img src="img/27-ctrl-k.jpg" alt=""><figcaption>Fig 27. <kbd>Ctrl</kbd>+<kbd>K</kbd> then two or more letters finds a person, number, place, gang, station, entry or screen.</figcaption></figure>
+<figure class="s"><img src="img/27-ctrl-k.jpg" alt=""><figcaption>Fig 28. <kbd>Ctrl</kbd>+<kbd>K</kbd> then two or more letters finds a person, number, place, gang, station, entry or screen.</figcaption></figure>
 <table><tr><th>Key</th><th>Does</th><th>Key</th><th>Does</th></tr><tr><td><kbd>1</kbd>–<kbd>8</kbd></td><td>Go to a screen, in sidebar order</td><td><kbd>/</kbd></td><td>Go to the search box</td></tr><tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Next / previous row</td><td><kbd>N</kbd></td><td>New entry</td></tr><tr><td><kbd>Enter</kbd></td><td>Open the marked entry to edit it</td><td><kbd>X</kbd></td><td>Tick the marked row</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Quick search</td><td><kbd>Esc</kbd></td><td>Go back, or close</td></tr></table>
 <p>The single-letter keys don't work while you type in a box. Press <kbd>Esc</kbd> first to leave the box.</p>
-<figure class="t60"><img src="img/28-dark.jpg" alt=""><figcaption>Fig 28. The sun and moon button at the top switches between the light and dark theme.</figcaption></figure>
+<figure class="s"><img src="img/28-dark.jpg" alt=""><figcaption>Fig 29. The sun and moon button at the top switches between the light and dark theme.</figcaption></figure>
 </section>
 
 <section id="security">
