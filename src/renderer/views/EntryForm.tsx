@@ -135,7 +135,7 @@ export default function EntryForm({ lists, editId, onDone, reload }: { lists: Li
             <div className="att-list">
               {files.map((f) => (
                 <button type="button" key={f.id} className="att" onClick={() => window.api.exportFile(f.id)} title="Save a copy">
-                  {previews[f.id] ? <img src={previews[f.id]} alt="" /> : <Ic n="entry" />}<span>{f.name}</span>
+                  {previews[f.id] ? <img src={previews[f.id]} alt="" /> : <Ic n="report" />}<span>{f.name}</span>
                 </button>
               ))}
               {picked.map((f) => (
