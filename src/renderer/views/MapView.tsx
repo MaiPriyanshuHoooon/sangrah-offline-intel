@@ -62,7 +62,7 @@ function Base({ p, show }: { p: Proj; show?: Set<number> }) {
     <g className="grid">{lines}</g>
     <g className="north" transform={`translate(${W - 40} 40)`}><path d="M0 -16 L6 6 L0 2 L-6 6 Z" /><text x={-4} y={22}>N</text></g>
     <g className="scale" transform={`translate(24 ${H - 32})`}><rect width={bar} height={5} /><rect className="w" x={bar} width={bar} height={5} /><text y={-6}>0</text><text x={bar - 8} y={-6}>{bk}</text><text x={bar * 2 - 8} y={-6}>{bk * 2} km</text></g>
-    <g className="lbls">{p.pts.filter((l) => !show || show.has(l.id)).map((l) => { const [x, y] = p.at.get(l.id)!; return <text key={l.id} className="lbl" x={x + 12} y={y - 12}>{l.name}</text> })}</g>
+    <g className="lbls">{p.pts.filter((l) => !show || show.has(l.id)).map((l) => { const [x, y] = p.at.get(l.id)!; return <text key={l.id} className="lbl" x={x} y={y} dx="1em" dy="-1em">{l.name}</text> })}</g>
   </>
 }
 
