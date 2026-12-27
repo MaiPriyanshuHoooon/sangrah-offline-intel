@@ -30,7 +30,7 @@ export const ui: EditionUi = {
     if (view === 'entry') return <EntryForm key={c.editId ?? 'new'} lists={lists} editId={c.editId} onDone={() => go('all')} onShow={select} reload={c.reload} />
     if (view === 'all' || view === 'search') return <Register key={view} chart={view === 'search'} lists={lists} text={c.q} focus={c.focus} only={c.only} onAll={() => c.setOnly(undefined)} onOpen={open} onSelect={select} onNew={fresh} onReport={toReport} onProfile={toProfile} />
     if (view === 'dashboard') return <Dashboard lists={lists} q={c.q} go={go} onOpen={open} onSelect={select} onProfile={toProfile} reload={c.reload} />
-    if (view === 'map') return <PoliceMap lists={lists} onSelect={select} reload={c.reload} onShowIds={(ids) => { go('search'); c.setOnly(ids) }} onReport={toReport} />
+    if (view === 'map') return <PoliceMap onShot={() => toast('This map view will be in the report.', ['Open report', () => go('report')])} lists={lists} onSelect={select} reload={c.reload} onShowIds={(ids) => { go('search'); c.setOnly(ids) }} onReport={toReport} />
     if (view === 'profile') return <Profile lists={lists} start={c.prof} onSelect={select} onOpen={open} onNew={fresh} onProfile={toProfile} onReport={(kind, id, name) => { c.setScope({ kind, id, name }); c.setPicks(undefined); go('report') }} />
     if (view === 'actions') return <Actions lists={lists} onSelect={select} />
     return <Report lists={lists} scope={c.scope} ids={c.picks} onClearIds={() => c.setPicks(undefined)} />

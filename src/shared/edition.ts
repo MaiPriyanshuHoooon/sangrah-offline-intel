@@ -7,7 +7,7 @@ export type EditionConfig = {
   userData?: string // own data folder; unset = Electron's default for the app name
   searchHint: string
   heatKm: number // size of the heat halo round a place on the map
-  fitEntries: boolean // open the map on the entries (a town) instead of the whole country
+  town: boolean // entries sit within a town, not across the country: closer zoom, near places share a ring
   demoWhenEmpty: boolean // sample data can be loaded into an empty register, also in the installed app
   tree: { kind: string; levels: string[]; add: string } // the one master list that is a tree
   lists: [kind: string, label: string, key: string, icon: string][]

@@ -38,7 +38,7 @@ export default function Basemap({ pack, p, vb, onReady, onZoom }: { pack: string
     map.current = m
     let context = false
     ;(ctx ??= window.api.mapContext()).then((c) => { context = c; if (c) m.setStyle(style(pack, dark(), true)) })
-    m.once('load', () => onReady?.())
+    m.once('load', () => onReady?.()); m.on('idle', () => dispatchEvent(new Event('map-idle')))
     const ro = new ResizeObserver(() => { m.resize(); fit(m) }); ro.observe(el.current!)
     // theme switch swaps the tile colours
     const mo = new MutationObserver(() => m.setStyle(style(pack, dark(), context)))
@@ -62,10 +62,10 @@ async function shoot(pack: string, pins: Pin[]): Promise<string | undefined> {
   const W = 1000, H = 600, el = document.createElement('div')
   el.style.cssText = `position:fixed;left:-${W + 50}px;top:0;width:${W}px;height:${H}px`
   document.body.append(el)
-  const lons = pins.map((p) => p.lon), lats = pins.map((p) => p.lat), pad = cfg.fitEntries ? 0.008 : 0.3 // a town needs a closer extract than a front
+  const lons = pins.map((p) => p.lon), lats = pins.map((p) => p.lat), pad = cfg.town ? 0.008 : 0.3 // a town needs a closer extract than a front
   const [x0, x1, y0, y1] = [Math.min(...lons) - pad, Math.max(...lons) + pad, Math.min(...lats) - pad, Math.max(...lats) + pad]
   const m = new MlMap({ container: el, style: style(pack, false, await (ctx ??= window.api.mapContext())), interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 2,
-    canvasContextAttributes: { preserveDrawingBuffer: true }, bounds: [[x0, y0], [x1, y1]], fitBoundsOptions: { padding: 50, maxZoom: cfg.fitEntries ? 15 : 12 } })
+    canvasContextAttributes: { preserveDrawingBuffer: true }, bounds: [[x0, y0], [x1, y1]], fitBoundsOptions: { padding: 50, maxZoom: cfg.town ? 15 : 12 } })
   try {
     await new Promise<void>((ok) => { m.once('idle', () => ok()); setTimeout(ok, 8000) })
     const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2

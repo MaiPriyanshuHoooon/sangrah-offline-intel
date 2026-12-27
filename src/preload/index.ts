@@ -60,6 +60,7 @@ const api = {
   backup: () => ipcRenderer.invoke('backup:run') as Promise<string | null>,
   dataInfo: () => ipcRenderer.invoke('data:info') as Promise<ReturnType<typeof import('../main/backup').dataInfo> & { dev: boolean }>,
   addDemo: () => ipcRenderer.invoke('dev:demo') as Promise<number>,
+  mapShot: (r: { x: number; y: number; width: number; height: number }) => ipcRenderer.invoke('map:shot', r) as Promise<string>,
   mapPack: () => ipcRenderer.invoke('map:pack') as Promise<string | null>,
   mapContext: () => ipcRenderer.invoke('map:context') as Promise<boolean>,
   showData: (which: 'data' | 'backup') => ipcRenderer.invoke('data:show', which) as Promise<void>,

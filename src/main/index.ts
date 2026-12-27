@@ -122,6 +122,12 @@ ipcMain.handle('entries:undelete', (_e, id: number) => edition.undeleteEntry(nee
 ipcMain.handle('insight:dashboard', (_e, o?: { quietDays?: number }) => edition.dashboard(need(), o))
 ipcMain.handle('insight:profile', (_e, kind: any, id: number) => edition.profile(need(), kind, id))
 ipcMain.handle('insight:timeline', (_e, f?: any) => edition.timeline(need(), f))
+// Picture of one part of the window: the map as the operator sees it, for the report.
+ipcMain.handle('map:shot', async (_e, r: { x: number; y: number; width: number; height: number }) => {
+  need()
+  const [x, y, width, height] = [r.x, r.y, r.width, r.height].map((n) => Math.max(0, Math.round(Number(n) || 0)))
+  return `data:image/jpeg;base64,${(await win.webContents.capturePage({ x, y, width, height })).toJPEG(88).toString('base64')}`
+})
 // Report preview: the same HTML is printed to PDF.
 ipcMain.handle('reports:html', (_e, o: any) => edition.reportHtml(edition.reportData(need(), o)))
 // PDF: print the same HTML in a hidden window, then save where the operator chooses.
