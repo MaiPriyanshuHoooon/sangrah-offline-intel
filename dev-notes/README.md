@@ -22,3 +22,12 @@
 | P4-06 | Map search over places index + lat/long | `MapView.tsx`, `scripts/places.mjs` | [P4-06-map-search.md](P4-06-map-search.md) |
 | P6-04 | SPOTREP/INTREP, grading, MGRS | `reports.ts`, `mgrs.ts` | [P6-04-signal-formats.md](P6-04-signal-formats.md) |
 | P6-05 | Live outline report builder | `Report.tsx` | [P6-05-live-builder.md](P6-05-live-builder.md) |
+| P8-01 | One codebase builds the army or the police app | `electron.vite.config.ts` | [P8-01-edition-split.md](P8-01-edition-split.md) |
+| P8-02 | Police entry with category fields, people and numbers, drafts and an action | `src/police/schema.ts` | [P8-02-register-entry.md](P8-02-register-entry.md) |
+| P8-03 | Two entries sharing a person, phone, vehicle, account or group become a possible link | `src/police/links.ts` | [P8-03-links.md](P8-03-links.md) |
+| P8-04 | Finds entries on any detail and draws what the result is connected to | `src/police/views/Register.tsx` | [P8-04-search-chart.md](P8-04-search-chart.md) |
+| P8-05 | Everything recorded about one person, gang, place, phone, vehicle, account or station | `src/police/insight.ts` | [P8-05-profiles.md](P8-05-profiles.md) |
+| P8-06 | Work assigned on entries, its results, and the overview | `src/police/views/Actions.tsx` | [P8-06-actions-dashboard.md](P8-06-actions-dashboard.md) |
+| P8-07 | Police station limits and a dated route drawn on the offline map | `src/police/stations.ts` | [P8-07-map-limits-route.md](P8-07-map-limits-route.md) |
+| P8-08 | Input summary, profile, area and action-taken reports as PDF or Excel | `src/police/reports.ts` | [P8-08-reports-masking.md](P8-08-reports-masking.md) |
+| P8-09 | Made-up entries for trying an empty register | `src/police/demo.ts` | [P8-09-sample-data.md](P8-09-sample-data.md) |

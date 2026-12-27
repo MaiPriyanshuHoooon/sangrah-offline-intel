@@ -6,8 +6,11 @@ Offline, single-operator Windows desktop app that replaces paper input registers
 
 ```bash
 npm install
-npm run dev
+npm run dev          # army edition
+npm run dev:police   # police edition
 ```
+
+Two editions come from this one codebase: what differs lives in `src/army` and `src/police`, everything else is shared. Each has its own installer and its own data folder.
 
 Installation guide: [docs/guide/SANGRAH-Installation-Guide.pdf](docs/guide/SANGRAH-Installation-Guide.pdf). User guide: [docs/guide/SANGRAH-User-Guide.pdf](docs/guide/SANGRAH-User-Guide.pdf) (source: `docs/guide/index.html`). Security review: [docs/SECURITY-REVIEW.md](docs/SECURITY-REVIEW.md).
 
