@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Count, Empty, Ic, Seg, Skeleton, fmtDate } from '../../renderer/ui'
-import { Links } from '../../renderer/views/Dashboard'
+import { Links, spark } from '../../renderer/views/Dashboard'
 import { MiniMap } from '../../renderer/views/MapView'
 import { api, type PDash } from '../api'
 import type { Kind } from '../insight'
@@ -14,21 +14,7 @@ const Bars = ({ xs, unit = '', onClick }: { xs: { name: string; n: number }[]; u
   return <ol className="bars">{xs.map((x, i) => <li key={x.name}><button onClick={onClick}><span className="nm">{x.name}</span><span className="track"><span className="fill" style={{ display: 'block', width: `${(x.n / mx) * 100}%`, ['--i' as string]: i }} /></span><span className="num">{x.n}</span><span className="wk">{unit}</span></button></li>)}</ol>
 }
 
-// Bar chart with entries up the side and dates along the bottom; pointing at a day gives its count.
-function PerDay({ days }: { days: { date: string; n: number }[] }) {
-  const max = Math.max(1, ...days.map((x) => x.n)), step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((k) => max / k <= 4) ?? Math.ceil(max / 4), top = Math.ceil(max / step) * step
-  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step), say = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
-  return (
-    <figure className="pday" aria-label={`Entries per day for the last ${days.length} days, highest ${max}`}>
-      <span className="pday-yl">Entries</span>
-      <div className="pday-y num" aria-hidden="true">{ticks.map((t) => <span key={t} style={{ bottom: `${(t / top) * 100}%` }}>{t}</span>)}</div>
-      <div className="pday-plot">{ticks.map((t) => <hr key={t} style={{ bottom: `${(t / top) * 100}%` }} />)}
-        {days.map((x) => <div key={x.date} className="pday-d" role="img" aria-label={`${fmtDate(x.date)}: ${say(x.n)}`} data-tip={`${fmtDate(x.date)}: ${say(x.n)}`}><i style={{ height: `${(x.n / top) * 100}%` }} /></div>)}</div>
-      <div className="pday-x num" aria-hidden="true">{days.map((x, i) => <span key={x.date}>{(days.length - 1 - i) % 5 === 0 && fmtDate(x.date).slice(0, 6)}</span>)}</div>
-      <span className="pday-xl">Date received</span>
-    </figure>
-  )
-}
+const kindName = (k: Kind) => (k === 'location' ? 'Place' : ENTITY[k as keyof typeof ENTITY])
 
 export default function Dashboard({ lists, q, go, onOpen, onSelect, onProfile, reload }: Go) {
   const [d, setD] = useState<PDash>(), [tab, setTab] = useState<'over' | 'act'>('over'), [hits, setHits] = useState<PEntry[]>()
@@ -43,7 +29,7 @@ export default function Dashboard({ lists, q, go, onOpen, onSelect, onProfile, r
   const refresh = () => { load(); reload() }
   return (
     <div className="view-inner">
-      <header className="vh"><div><h1>Dashboard</h1><p className="sub">Offline, {d.last_backup ? `last backup ${fmtDate(d.last_backup.slice(0, 10))}` : 'no backup yet'}.{s.drafts > 0 && ` ${s.drafts} ${s.drafts === 1 ? 'draft' : 'drafts'} to finish.`}</p></div>
+      <header className="vh"><div><h1>Dashboard</h1><p className="sub">Offline, {d.last_backup ? `last backup ${fmtDate(d.last_backup.slice(0, 10))}` : 'no backup yet'}.{s.drafts > 0 && ` ${s.drafts} ${s.drafts === 1 ? 'draft' : 'drafts'} to finish.`}{s.review > 0 && ` ${s.review} due for review, under All entries.`}</p></div>
         <div className="vh-act"><Seg sm value={tab} onChange={setTab} items={[['over', 'Overview'], ['act', 'Actions and results']]} /></div></header>
       {!s.total && !s.drafts && <SampleOffer onDone={refresh} />}
       {tab === 'over' ? <div key="over" className="p-dash reveal">
@@ -54,13 +40,19 @@ export default function Dashboard({ lists, q, go, onOpen, onSelect, onProfile, r
           {stat('Unverified this month', s.unverified, `of ${s.month} entries`, 'all')}
           {stat('Overdue actions', a.overdue, a.overdue ? `oldest ${a.oldest} days` : 'none late', 'actions', a.overdue ? 'alert' : '')}
         </section>
+        <section className="card p-cat"><header className="card-h"><h2>By category</h2><span className="card-meta">This month</span></header><div className="card-b">{d.by_category.length ? <Bars xs={d.by_category} onClick={() => go('all')} /> : <Empty title="Nothing this month" body="Counts appear once entries are saved." />}</div></section>
+        <section className="card p-cat"><header className="card-h"><h2>Rising activity</h2><span className="card-meta">This week vs 4-week avg</span></header>
+          {d.rising.length ? <ul className="ins">{d.rising.map((r) => <li key={`${r.kind}${r.id}`}><button onClick={(ev) => onProfile(r.kind, r.id, r.name, ev.currentTarget)}>
+            <span><span className="nm ent-name">{r.name}</span><span className="sub">{kindName(r.kind)} · {r.week} this wk, avg {r.avg}</span></span>{spark(r.weekly, r.avg)}<span className="pct">{r.pct == null ? 'new' : `+${r.pct}%`}</span></button></li>)}</ul>
+            : <Empty title="Nothing rising" body="People, numbers and places reported above their usual rate show here." />}</section>
         <section className="card p-8 p-latest"><header className="card-h"><h2>{hits ? `Matches for “${q.trim()}”` : 'Latest entries'}</h2><button className="btn sm ghost" onClick={() => go('all')}>View all <Ic n="chevron" /></button></header>
           {list(hits ?? d.latest, hits ? 'No matching entries' : 'No entries yet', hits ? 'Try another name, number or place.' : 'Inputs you record appear here.')}</section>
         <Links onSelect={onSelect} refresh={load} only={hits && new Set(hits.map((e) => e.id))} />
-        <section className="card p-4"><header className="card-h"><h2>By category</h2><span className="card-meta">This month</span></header><div className="card-b">{d.by_category.length ? <Bars xs={d.by_category} onClick={() => go('all')} /> : <Empty title="Nothing this month" body="Counts appear once entries are saved." />}</div></section>
-        <section className="card p-8"><header className="card-h"><h2>Entries per day</h2><span className="card-meta">Last 30 days</span></header><div className="card-b"><PerDay days={d.per_day} /></div></section>
         <section className="card p-6"><header className="card-h"><h2>Map, last 7 days</h2><button className="btn sm ghost" onClick={() => go('map')}>Open map <Ic n="chevron" /></button></header><div className="card-b">{locs.length ? <MiniMap locs={locs as never} entries={d.recent as never} onPick={onSelect} /> : <Empty title="No entries this week" body="Places reported in the last 7 days show here." />}</div></section>
-        <section className="card p-6"><header className="card-h"><h2>Due for review</h2><span className="card-meta num">{s.review}</span></header>{list(d.due, 'Nothing due', 'Entries past their review or expiry date show here.')}</section>
+        <section className="card p-6"><header className="card-h"><h2>Seen in more than one station</h2><span className="card-meta">All time</span></header>
+          {d.across.length ? <ul className="ins quiet">{d.across.map((x) => <li key={x.id}><button onClick={(ev) => onProfile(x.kind, x.id, x.name, ev.currentTarget)}>
+            <span><span className="nm ent-name">{x.name}</span><span className="sub">{kindName(x.kind)} · {x.names.split(',').join(', ')}</span></span><span className="sub">{x.stations} stations · {x.n} entries · last {fmtDate(x.last).slice(0, 6)}</span></button></li>)}</ul>
+            : <Empty title="Nothing yet" body="A person, gang, phone or vehicle recorded under two or more police stations shows here." />}</section>
       </div> : <div key="act" className="p-dash reveal">
         <section className="w w-stats">
           {stat('Open actions', a.open, 'not yet closed', 'actions')}
@@ -75,7 +67,7 @@ export default function Dashboard({ lists, q, go, onOpen, onSelect, onProfile, r
         <section className="card p-8"><header className="card-h"><h2>Needs attention</h2><button className="btn sm ghost" onClick={() => go('actions')}>All actions <Ic n="chevron" /></button></header>
           {a.next.length ? <ul className="ins quiet">{a.next.map((x) => <li key={x.id}><button onClick={() => onSelect(x.entry_id)}><span><span className="nm">{x.task}</span><span className="sub">{x.sno} · {x.team ?? 'Not assigned'}</span></span><span className={x.state === 'Overdue' ? 'late' : ''}>{x.due ? `${x.state === 'Overdue' ? 'Overdue' : 'Due'} ${fmtDate(x.due).slice(0, 6)}` : 'No date'}</span></button></li>)}</ul> : <Empty title="Nothing waiting" body="Every action is closed." />}</section>
         <section className="card p-4"><header className="card-h"><h2>Most reported</h2><span className="card-meta">This month</span></header>
-          {d.most.length ? <ul className="ins quiet">{d.most.map((m) => <li key={m.kind}><button onClick={(ev) => onProfile(m.kind, m.id, m.name, ev.currentTarget)}><span><span className="nm ent-name">{m.name}</span><span className="sub">{m.kind === 'location' ? 'Place' : ENTITY[m.kind as keyof typeof ENTITY]}</span></span><span className="num">{m.n}</span></button></li>)}</ul> : <Empty title="Nothing this month" body="The most reported person, vehicle and place show here." />}</section>
+          {d.most.length ? <ul className="ins quiet">{d.most.map((m) => <li key={m.kind}><button onClick={(ev) => onProfile(m.kind, m.id, m.name, ev.currentTarget)}><span><span className="nm ent-name">{m.name}</span><span className="sub">{kindName(m.kind)}</span></span><span className="num">{m.n}</span></button></li>)}</ul> : <Empty title="Nothing this month" body="The most reported person, vehicle and place show here." />}</section>
       </div>}
     </div>
   )

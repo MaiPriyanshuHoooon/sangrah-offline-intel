@@ -11,15 +11,24 @@ export type Kind = PKind
 type Count = { id: number; name: string; n: number }
 
 export function dashboard(db: DB, o: { now?: string; quietDays?: number } = {}) {
-  const now = o.now ?? today(), w0 = addDays(now, -6), l0 = addDays(now, -13), m0 = now.slice(0, 8) + '01', d30 = addDays(now, -29)
+  const now = o.now ?? today(), w0 = addDays(now, -6), l0 = addDays(now, -13), m0 = now.slice(0, 8) + '01', d35 = addDays(now, -34)
   const one = (sql: string, ...a: unknown[]) => (db.prepare(sql).get(...a) as { n: number }).n
   const count = (cond: string, ...a: unknown[]) => one(`SELECT count(*) n FROM entry e WHERE ${LIVE} AND ${cond}`, ...a)
   const act = (cond: string, ...a: unknown[]) => one(`SELECT count(*) n FROM action a JOIN entry e ON e.id = a.entry_id WHERE ${LIVE} AND ${cond}`, ...a)
   const group = (sql: string, ...a: unknown[]) => db.prepare(sql).all(...a) as { name: string; n: number }[]
-  const perDay = new Map(group(`SELECT e.date name, count(*) n FROM entry e WHERE ${LIVE} AND e.date >= ? GROUP BY 1`, d30).map((r) => [r.name, r.n]))
   const top = (k: Kind) => (k === 'location'
     ? db.prepare(`SELECT x.id, x.name, count(*) n FROM entry e JOIN location x ON x.id = e.location_id WHERE ${LIVE} AND e.date >= ? GROUP BY 1 ORDER BY n DESC, 2 LIMIT 1`).get(m0)
     : db.prepare(`SELECT x.id, x.name, count(*) n FROM entry e JOIN entry_entity ee ON ee.entry_id = e.id JOIN entity x ON x.id = ee.entity_id WHERE ${LIVE} AND x.kind = ? AND e.date >= ? GROUP BY 1 ORDER BY n DESC, 2 LIMIT 1`).get(k, m0)) as Count | undefined
+  // Rising: 2 or more entries this week, above the weekly average of the 4 weeks before; w0–w4 = entries per week, oldest first.
+  const weeks = [0, 1, 2, 3, 4].map((i) => `sum(e.date BETWEEN '${addDays(d35, i * 7)}' AND '${addDays(d35, i * 7 + 6)}') w${i}`).join(', ')
+  type Rise = { kind: Kind; id: number; name: string; w0: number; w1: number; w2: number; w3: number; w4: number }
+  const rising = (db.prepare(`SELECT x.kind, x.id, x.name, ${weeks} FROM entry e JOIN entry_entity ee ON ee.entry_id = e.id JOIN entity x ON x.id = ee.entity_id WHERE ${LIVE} AND e.date BETWEEN ? AND ? GROUP BY x.id HAVING w4 >= 2
+    UNION ALL SELECT 'location', x.id, x.name, ${weeks} FROM entry e JOIN location x ON x.id = e.location_id WHERE ${LIVE} AND e.date BETWEEN ? AND ? GROUP BY x.id HAVING w4 >= 2`).all(d35, now, d35, now) as Rise[])
+    .map((r) => { const weekly = [r.w0, r.w1, r.w2, r.w3, r.w4], avg = (r.w0 + r.w1 + r.w2 + r.w3) / 4; return { kind: r.kind, id: r.id, name: r.name, week: r.w4, avg, weekly, pct: avg ? Math.round((r.w4 / avg - 1) * 100) : null } })
+    .filter((r) => r.week > r.avg).sort((a, b) => b.week - b.avg - (a.week - a.avg) || a.name.localeCompare(b.name)).slice(0, 8)
+  // One person, gang or number recorded under two or more police stations: no single station would see it.
+  const across = db.prepare(`SELECT x.kind, x.id, x.name, count(DISTINCT e.station_id) stations, count(*) n, max(e.date) last, group_concat(DISTINCT s.name) names FROM entry e JOIN entry_entity ee ON ee.entry_id = e.id JOIN entity x ON x.id = ee.entity_id JOIN station s ON s.id = e.station_id
+    WHERE ${LIVE} GROUP BY x.id HAVING stations >= 2 ORDER BY stations DESC, n DESC, last DESC LIMIT 8`).all() as { kind: EntityKind; id: number; name: string; stations: number; n: number; last: string; names: string }[]
   const oldest = one(`SELECT coalesce(max(julianday(?) - julianday(a.due)), 0) n FROM action a JOIN entry e ON e.id = a.entry_id WHERE ${LIVE} AND a.closed_on IS NULL AND a.due < ?`, now, now)
   return {
     now,
@@ -36,11 +45,11 @@ export function dashboard(db: DB, o: { now?: string; quietDays?: number } = {}) 
       by_result: group(`SELECT a.result name, count(*) n FROM action a JOIN entry e ON e.id = a.entry_id WHERE ${LIVE} AND a.closed_on >= ? GROUP BY 1 ORDER BY n DESC, 1`, m0),
       next: listActions(db, { state: 'open', limit: 8 }, now)
     },
-    per_day: Array.from({ length: 30 }, (_, i) => ({ date: addDays(d30, i), n: perDay.get(addDays(d30, i)) ?? 0 })),
+    rising, across,
     by_category: group(`SELECT c.name name, count(*) n FROM entry e JOIN category c ON c.id = e.category_id WHERE ${LIVE} AND e.date >= ? GROUP BY 1 ORDER BY n DESC, 1`, m0),
     by_verification: group(`SELECT e.verification name, count(*) n FROM entry e WHERE ${LIVE} AND e.date >= ? GROUP BY 1`, m0),
     most: ([...ENTITY_KINDS, 'location'] as Kind[]).flatMap((k) => { const t = top(k); return t ? [{ kind: k, ...t }] : [] }),
-    latest: listEntries(db, 8), recent: searchEntries(db, { from: w0 }), due: searchEntries(db, { review: true }, 6),
+    latest: listEntries(db, 8), recent: searchEntries(db, { from: w0 }),
     last_backup: (db.prepare(`SELECT value FROM setting WHERE key = 'last_backup'`).get() as { value: string } | undefined)?.value ?? null
   }
 }

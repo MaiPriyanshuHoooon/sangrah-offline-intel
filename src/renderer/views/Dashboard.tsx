@@ -12,7 +12,7 @@ function Delta({ now, last }: { now: number; last: number }) {
   return <span className={`delta ${dir}`}>{d > 0 ? '▲' : d < 0 ? '▼' : '='} {Math.abs(d)} vs last week ({last})</span>
 }
 
-const spark = (v: number[], avg: number) => {
+export const spark = (v: number[], avg: number) => {
   const mx = Math.max(...v, 1), y = (x: number) => (22 - (x / mx) * 20).toFixed(1)
   return <svg viewBox="0 0 80 24" aria-hidden="true"><path className="base" d={`M0 ${y(avg)}H80`} /><polyline points={v.map((x, i) => `${((i * 80) / (v.length - 1)).toFixed(1)},${y(x)}`).join(' ')} /></svg>
 }

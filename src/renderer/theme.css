@@ -1131,11 +1131,11 @@ html[data-theme=dark]{--cat-organisedcrime:oklch(.74 .11 295);--cat-narcotics:ok
 .late{color:var(--crit);font-weight:600}
 .p-dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;align-items:stretch}.p-dash>.w{grid-area:auto;grid-column:span 12}
 .p-12{grid-column:span 12}.p-8{grid-column:span 8}.p-6{grid-column:span 6}.p-4{grid-column:span 4}
-@container main (max-width:739px){.p-8,.p-6,.p-4{grid-column:span 12}}
-@container main (min-width:740px){.p-dash>.w-links6{grid-column:span 4;height:0;min-height:100%;display:flex;flex-direction:column}.p-dash>.w-links6 .lk6-list{flex:1;min-height:0;max-height:none}.p-dash>.w-links6 .card-h{flex-wrap:wrap}}
-@container main (min-width:740px) and (max-width:979px){.p-latest{grid-column:span 7}.p-dash>.w-links6{grid-column:span 5}}
-/* same place as in the army edition: a right-hand column from the top */
-@container main (min-width:980px){.p-dash:has(>.w-links6)>.w-stats{grid-column:span 8}.p-dash>.w-links6{grid-column:9/13;grid-row:1/span 2}}
+/* number cards, two cards, latest entries; links to review fills the right side beside all three; two cards below */
+.p-cat{grid-column:span 6}@container main (max-width:739px){.p-8,.p-6,.p-4,.p-cat{grid-column:span 12}}
+@container main (min-width:740px){.p-cat{height:264px;display:flex;flex-direction:column}.p-cat>:is(.ins,.card-b){flex:1;min-height:0;overflow:auto}
+  .p-dash>.w-links6{grid-column:span 5;height:0;min-height:100%;display:flex;flex-direction:column}.p-dash>.w-links6 .lk6-list{flex:1;min-height:0;max-height:none}.p-dash>.w-links6 .card-h{flex-wrap:wrap}.p-latest{grid-column:span 7}}
+@container main (min-width:980px){.p-cat{grid-column:span 4}.p-latest,.p-dash:has(>.w-links6)>.w-stats{grid-column:span 8}.p-dash>.w-links6{grid-column:9/13;grid-row:1/span 3}}
 .r-id.p-id{flex-basis:76px;white-space:nowrap}.p-row .r-cat{flex-basis:176px}.r-ver{flex:0 0 108px;display:flex}
 .rows.compact .r-ver{display:none}
 @container (max-width:900px){.row .r-ver,.row .r-form{display:none}}
@@ -1152,12 +1152,6 @@ html[data-theme=dark]{--cat-organisedcrime:oklch(.74 .11 295);--cat-narcotics:ok
 .form-links{padding:16px;display:grid;gap:8px}
 .p-table{width:100%;border-collapse:collapse}.p-table th{font-size:11px;font-weight:600;color:var(--ink-3);text-align:left}.p-table th,.p-table td{padding:10px 16px;border-top:1px solid var(--line);vertical-align:middle}.p-table thead th{border-top:0}
 .p-table td:last-child{text-align:right}.p-table tr.late{color:inherit;font-weight:inherit}.p-table tr.late td:nth-child(4){color:var(--crit);font-weight:600}
-.pday{--h:190px;margin:0;display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 6px}
-.pday-yl,.pday-xl{font-size:11px;font-weight:600;color:var(--ink-3)}.pday-yl{grid-column:1/-1;margin-bottom:10px}.pday-xl{grid-column:2;text-align:center;margin-top:4px}
-.pday-y{position:relative;height:var(--h);font-size:11px;color:var(--ink-3)}.pday-y span{position:absolute;right:0;transform:translateY(50%)}
-.pday-plot{position:relative;height:var(--h);display:flex;border-left:1px solid var(--line-2)}.pday-plot hr{position:absolute;left:0;right:0;margin:0;border:0;border-top:1px solid var(--line);pointer-events:none}
-.pday-d{position:relative;flex:1;display:flex;align-items:flex-end;padding:0 1.5px}.pday-d i{width:100%;background:var(--accent);border-radius:2px 2px 0 0}.pday-d:hover{background:var(--hover)}
-.pday-x{grid-column:2;display:flex;height:18px;margin-top:6px;font-size:11px;color:var(--ink-3)}.pday-x span{flex:1;min-width:0;display:flex;justify-content:center;white-space:nowrap}
 .vbar{display:flex;gap:2px;border-radius:var(--r-in);overflow:hidden}.vbar span{padding:8px 10px;min-width:max-content;font-size:12px;font-weight:600;background:color-mix(in oklch,var(--v) 18%,transparent);color:var(--v)}
 .v-verified{--v:var(--ok)}.v-unverified{--v:var(--warn)}.v-found{--v:var(--crit)}
 .lchart{display:block;width:100%;max-height:440px}.lchart line{stroke:var(--ink-3);stroke-width:1.5}.lchart line.poss{stroke:var(--warn);stroke-dasharray:6 5}

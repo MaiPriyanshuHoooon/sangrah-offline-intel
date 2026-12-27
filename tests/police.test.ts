@@ -66,6 +66,8 @@ test('police dashboard, profiles and sample data', () => {
   const db = fresh(), n = addDemo(db), dash = dashboard(db)
   assert.ok(n === 15 && dash.stats.total === 15 && dash.stats.links > 0 && dash.actions.overdue > 0)
   assert.equal(dash.by_verification.reduce((s, r) => s + r.n, 0), dash.stats.month)
+  assert.ok(dash.rising.some((r) => r.name === 'Person A' && r.week === 2 && r.avg === 0.25 && r.pct === 700) && !dash.rising.some((r) => r.name === 'River Ghat')) // once a week isn't rising
+  assert.deepEqual(dash.across.map((x) => [x.name, x.stations]).sort(), [['98XXXXXX10', 2], ['Group 1', 2]])
   const id = listEntities(db, 'person', 'person a')[0].id, p = profile(db, 'person', id)
   assert.deepEqual([p.total, p.entity?.status, p.roles, p.seen.some((s) => s.kind === 'vehicle')], [3, 'On bail', ['Courier'], true])
   updateEntity(db, id, { alias: 'B, Bee', protect: true })
