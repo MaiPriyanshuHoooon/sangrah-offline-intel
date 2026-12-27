@@ -8,7 +8,7 @@ import { addDemo } from './demo.ts'
 import { registerMapScheme, handleMap, packName, hasContext } from './mappack.ts'
 import { isFirstRun, setPassword, verifyPassword, waitMs, lastLogin, hasRecovery, makeRecovery, recover, changePassword } from './auth.ts'
 import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, undeleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
-import { fileKey, storeFile, decrypt } from './files.ts'
+import { ATTACH_EXT, fileKey, mimeOf, storeFile, decrypt } from './files.ts'
 import { reportData, reportHtml, pdfOptions, excelBuffer, type ReportOpts } from './reports.ts'
 import { today, strongPassword } from '../shared/validate.ts'
 import { dashboard, profile, timeline, type Kind } from './insight.ts'
@@ -44,6 +44,7 @@ function lock(reason: string) {
   db = null
   fkey = null
   dkey = null
+  picked.clear()
   win.webContents.send('locked')
 }
 
@@ -178,16 +179,36 @@ ipcMain.handle('links:select', (_e, ids: number[]) => linkSelected(need(), ids))
 ipcMain.handle('links:selState', (_e, ids: number[]) => selectionLinks(need(), ids))
 ipcMain.handle('links:unselect', (_e, ids: number[]) => unlinkSelected(need(), ids))
 
+const pickFiles = async () => (await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Photos, sketches, documents', extensions: ATTACH_EXT }] })).filePaths
+function attach(entryId: number, src: string) {
+  const d = need(), f = storeFile(FILES, fkey!, src)
+  const id = d.prepare('INSERT INTO attachment (entry_id, name, mime, path) VALUES (?, ?, ?, ?)').run(entryId, f.name, f.mime, basename(f.path)).lastInsertRowid
+  audit(d, 'attach', 'attachment', Number(id), { entryId, name: f.name })
+}
 ipcMain.handle('files:attach', async (_e, entryId: number) => {
-  const d = need()
-  const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Photos, sketches, documents', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'doc', 'docx', 'txt'] }] })
-  for (const src of r.filePaths) {
-    const f = storeFile(FILES, fkey!, src)
-    const id = d.prepare('INSERT INTO attachment (entry_id, name, mime, path) VALUES (?, ?, ?, ?)').run(entryId, f.name, f.mime, basename(f.path)).lastInsertRowid
-    audit(d, 'attach', 'attachment', Number(id), { entryId, name: f.name })
-  }
-  return r.filePaths.length
+  need()
+  const srcs = await pickFiles()
+  for (const src of srcs) attach(entryId, src)
+  return srcs.length
 })
+// Before the first save there is no entry yet: main remembers the picked paths, the renderer only gets a number for each.
+const picked = new Map<number, string>()
+let pickNo = 0
+ipcMain.handle('files:pick', async () => {
+  need()
+  return (await pickFiles()).map((src) => {
+    const id = ++pickNo, mime = mimeOf(src)
+    picked.set(id, src)
+    return { id, name: basename(src), mime, preview: mime.startsWith('image/') ? `data:${mime};base64,${readFileSync(src).toString('base64')}` : null }
+  })
+})
+// Encrypts the picked files into the saved entry; returns the names that could not be read (moved, drive removed).
+ipcMain.handle('files:attachPicked', (_e, entryId: number, ids: number[]) => ids.flatMap((id) => {
+  const src = picked.get(id)
+  if (!src) return []
+  picked.delete(id)
+  try { attach(entryId, src); return [] } catch { return [basename(src)] }
+}))
 ipcMain.handle('files:list', (_e, entryId: number) => need().prepare('SELECT id, name, mime FROM attachment WHERE entry_id = ?').all(entryId))
 // Images come back as data URLs for preview; nothing decrypted touches the disk.
 ipcMain.handle('files:preview', (_e, id: number) => {

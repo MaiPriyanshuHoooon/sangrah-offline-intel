@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Duplicate, Entry, Lists } from '../../preload'
+import type { Duplicate, Entry, Lists, PickedFile } from '../../preload'
 import { validate, today, RELIABILITY, CREDIBILITY, type Draft } from '../../shared/validate'
 import { mgrs } from '../../shared/mgrs'
 import { catKey, fmtDate, formationPaths, HoldButton, Ic, Seg, Select, toast } from '../ui'
@@ -19,6 +19,7 @@ export default function EntryForm({ lists, editId, onDone, reload }: { lists: Li
   const [dups, setDups] = useState<Duplicate[]>([])
   const [files, setFiles] = useState<{ id: number; name: string; mime: string }[]>([])
   const [previews, setPreviews] = useState<Record<number, string>>({})
+  const [picked, setPicked] = useState<PickedFile[]>([]) // chosen before the first save
   const formations = useMemo(() => formationPaths(lists.formations), [lists])
 
   const entryId = editId ?? savedId
@@ -46,11 +47,21 @@ export default function EntryForm({ lists, editId, onDone, reload }: { lists: Li
     if (!r.ok) { setStatus('idle'); if (r.duplicates?.length) setDups(r.duplicates); else setShake((n) => n + 1); return }
     setDups([])
     if (r.sno) { setSno(r.sno); setSavedId(r.id) }
+    if (picked.length) {
+      const failed = await window.api.attachPicked(r.id!, picked.map((f) => f.id))
+      setPicked([]); loadFiles(r.id!)
+      if (failed.length) toast(`Entry saved, but could not read: ${failed.join(', ')}. Attach again.`)
+    }
     setStatus('saved')
     toast(`${r.sno ?? sno ?? 'Entry'} ${editId ? 'updated' : 'saved to the register'}.${r.links.length ? ` ${r.links.length} possible link${r.links.length > 1 ? 's' : ''} found.` : ''}`)
   }
 
-  function another() { setD(blank()); setSno(undefined); setSavedId(undefined); setTried(false); setStatus('idle'); setFiles([]); setPreviews({}) }
+  async function addFiles() {
+    if (entryId) { if (await window.api.attach(entryId)) loadFiles(entryId) }
+    else { const f = await window.api.pickFiles(); setPicked((x) => [...x, ...f]) }
+  }
+
+  function another() { setD(blank()); setSno(undefined); setSavedId(undefined); setTried(false); setStatus('idle'); setFiles([]); setPicked([]); setPreviews({}) }
 
   // Blank grid ref = worked out from the location's lat/long (reports use the same).
   const loc = lists.locations.find((l) => l.id === d.location_id), autoGr = loc?.lat != null ? mgrs(loc.lat, loc.lon) : ''
@@ -120,6 +131,24 @@ export default function EntryForm({ lists, editId, onDone, reload }: { lists: Li
             <textarea id="f-input" rows={4} maxLength={2000} placeholder="What was observed or reported, where and when." value={d.input ?? ''} onChange={(e) => set('input', e.target.value)} />
             <div className="f-foot"><p className="err" role="alert">{errors.input ?? ''}</p><span className="cc num">{len} / 2000</span></div>
           </div>
+          <div className="field"><label>Attachments</label>
+            <div className="att-list">
+              {files.map((f) => (
+                <button type="button" key={f.id} className="att" onClick={() => window.api.exportFile(f.id)} title="Save a copy">
+                  {previews[f.id] ? <img src={previews[f.id]} alt="" /> : <Ic n="entry" />}<span>{f.name}</span>
+                </button>
+              ))}
+              {picked.map((f) => (
+                <span key={`p${f.id}`} className="att">
+                  {f.preview ? <img src={f.preview} alt="" /> : <Ic n="report" />}<span>{f.name}</span>
+                  <button type="button" className="att-x" aria-label={`Remove ${f.name}`} title="Remove" onClick={() => setPicked((x) => x.filter((y) => y.id !== f.id))}><Ic n="x" /></button>
+                </span>
+              ))}
+              <button type="button" className="btn sm" onClick={addFiles}><Ic n="entry" />Attach files</button>
+            </div>
+            <p className="hint">Photos and sketches (PNG, JPG, GIF, WEBP), PDF, Word or text files. Stored encrypted.</p>
+          </div>
+
           <fieldset className="field"><legend>Appointment identified</legend>
             <div className="chips">{lists.appointments.map((a) => {
               const on = !!d.appointment_ids?.includes(a.id)
@@ -141,19 +170,6 @@ export default function EntryForm({ lists, editId, onDone, reload }: { lists: Li
               {field('remarks', 'Remarks', <textarea id="f-remarks" rows={2} value={d.remarks ?? ''} onChange={(e) => set('remarks', e.target.value)} />, true)}
             </div>
           </details>
-
-          <div className="field"><label>Attachments</label>
-            {entryId ? (
-              <div className="att-list">
-                {files.map((f) => (
-                  <button type="button" key={f.id} className="att" onClick={() => window.api.exportFile(f.id)} title="Save a copy">
-                    {previews[f.id] ? <img src={previews[f.id]} alt="" /> : <Ic n="entry" />}<span>{f.name}</span>
-                  </button>
-                ))}
-                <button type="button" className="btn sm" onClick={async () => { if (await window.api.attach(entryId)) loadFiles(entryId) }}><Ic n="entry" />Attach files</button>
-              </div>
-            ) : <p className="hint">Save the entry first, then attach photos, sketches or documents. They're stored encrypted.</p>}
-          </div>
 
           {dups.length > 0 && (
             <div className="dup-banner" role="alert" ref={(el) => el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })}>

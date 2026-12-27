@@ -19,11 +19,15 @@ export function decrypt(key: Buffer, blob: Buffer) {
   return Buffer.concat([d.update(blob.subarray(28)), d.final()])
 }
 
+// What the file picker offers. Kept in step with the hint in EntryForm.
+export const ATTACH_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'doc', 'docx', 'txt']
 const MIME: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.pdf': 'application/pdf' }
+
+export const mimeOf = (name: string) => MIME[extname(name).toLowerCase()] ?? 'application/octet-stream'
 
 export function storeFile(dir: string, key: Buffer, src: string) {
   mkdirSync(dir, { recursive: true })
   const path = join(dir, randomUUID() + '.bin')
   writeFileSync(path, encrypt(key, readFileSync(src)))
-  return { name: basename(src), mime: MIME[extname(src).toLowerCase()] ?? 'application/octet-stream', path }
+  return { name: basename(src), mime: mimeOf(src), path }
 }

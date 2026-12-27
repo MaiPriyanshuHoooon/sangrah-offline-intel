@@ -20,6 +20,8 @@ export type ReportOpts = import('../main/reports').ReportOpts
 export type Dashboard = Omit<ReturnType<typeof import('../main/insight').dashboard>, 'latest' | 'high_unlinked'> & { latest: Entry[]; high_unlinked: { count: number; entries: Entry[] } }
 export type Entry = Draft & { id: number; sno: string; location: string; formation: string; arm: string; category: string; appointments: string | null; appointment_ids_json: string; attachment_count: number; created_at: string; link: 'linked' | 'pending' | 'none'; lat: number | null; lon: number | null }
 
+export type PickedFile = { id: number; name: string; mime: string; preview: string | null }
+
 const api = {
   authState: () => ipcRenderer.invoke('auth:state') as Promise<AuthState>,
   unlock: (pw: string) => ipcRenderer.invoke('auth:unlock', pw) as Promise<{ ok: boolean; error?: string; recovery?: string }>,
@@ -39,6 +41,9 @@ const api = {
   deleteEntry: (id: number) => ipcRenderer.invoke('entries:delete', id),
   undeleteEntry: (id: number) => ipcRenderer.invoke('entries:undelete', id),
   attach: (entryId: number) => ipcRenderer.invoke('files:attach', entryId) as Promise<number>,
+  // before the first save: pick now, attach once the entry exists
+  pickFiles: () => ipcRenderer.invoke('files:pick') as Promise<PickedFile[]>,
+  attachPicked: (entryId: number, ids: number[]) => ipcRenderer.invoke('files:attachPicked', entryId, ids) as Promise<string[]>,
   files: (entryId: number) => ipcRenderer.invoke('files:list', entryId) as Promise<{ id: number; name: string; mime: string }[]>,
   preview: (id: number) => ipcRenderer.invoke('files:preview', id) as Promise<string | null>,
   exportFile: (id: number) => ipcRenderer.invoke('files:export', id) as Promise<boolean>,
