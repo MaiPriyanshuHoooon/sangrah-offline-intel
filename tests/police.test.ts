@@ -1,0 +1,74 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { openDb } from '../src/main/db.ts'
+import { listLinks, setLinkStatus } from '../src/main/links.ts'
+import { MIGRATIONS } from '../src/police/schema.ts'
+import { keyOf, validate, entitiesOf, type PDraft } from '../src/police/shared.ts'
+import { createEntry, updateEntry, searchEntries, getEntry, listEntities, listActions, closeAction, updateEntity } from '../src/police/entries.ts'
+import { linkEntry } from '../src/police/links.ts'
+import { dashboard, profile, timeline } from '../src/police/insight.ts'
+import { addDemo } from '../src/police/demo.ts'
+
+const fresh = () => openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32), MIGRATIONS)
+const base: PDraft = { date: '2026-12-04', category_id: 2, location_id: 1, input: 'Van seen near the stand' }
+
+test('police entry: number formats, codes only, extra fields, drafts, actions', () => {
+  assert.deepEqual(['+91 98765 43210', '098765-43210', '98xxxxxx10', '12345', '490154203237518'].map((v) => keyOf('phone', v)), ['9876543210', '9876543210', '98XXXXXX10', '', '490154203237518'])
+  assert.deepEqual(['pb 01-ab 1234', '22 BH 1234 AA', 'van'].map((v) => keyOf('vehicle', v)), ['PB01AB1234', '22BH1234AA', ''])
+  assert.deepEqual(['Name.K@bank', '1234567890', '12'].map((v) => keyOf('account', v)), ['name.k@bank', '1234567890', ''])
+  assert.ok(validate({ ...base, source_code: 'Ramesh' }).source_code && !validate({ ...base, source_code: 's-014' }).source_code)
+  assert.ok(validate({ ...base, entities: [{ kind: 'phone', name: '123' }] }).entities && validate({ ...base, action: { task: '', due: '2026-12-18' } }).action)
+
+  const db = fresh()
+  const r = createEntry(db, { ...base, extra: { substance: 'Ganja', leader: 'not a narcotics field' }, entities: [{ kind: 'phone', name: '+91 98765 43210' }, { kind: 'person', name: 'Person  K', role: 'Victim' }], action: { task: 'Trace', due: '2026-12-05' } })
+  assert.ok(r.ok && r.sno === 'SGR-0001')
+  const e = getEntry(db, 1)
+  assert.deepEqual([e.extra, entitiesOf(e).map((x) => [x.name, x.protect])], ['{"substance":"Ganja"}', [['9876543210', 0], ['Person K', 1]]])
+  assert.ok(!createEntry(db, base).ok) // very similar input: warned
+  // search: part of a number, the extra details, a name
+  for (const f of [{ text: '98765 4' }, { phone: '4321' }, { text: 'ganja' }, { person: 'son k' }]) assert.equal(searchEntries(db, f).length, 1, JSON.stringify(f))
+  assert.equal(searchEntries(db, { vehicle: '4321' }).length, 0)
+
+  // a draft may be incomplete, stays out of the register, and becomes a normal entry when saved in full
+  const d = createEntry(db, { date: '2026-12-06', input: '', draft: true } as PDraft)
+  assert.ok(d.ok && searchEntries(db).length === 1 && searchEntries(db, { drafts: true }).length === 1 && !linkEntry(db, d.id).length)
+  assert.ok(!updateEntry(db, 2, { ...base, input: '' }).ok && updateEntry(db, 2, { ...base, date: '2026-12-10' }).ok)
+  updateEntry(db, 2, { ...base, date: '2026-12-10', draft: true }, true)
+  assert.equal(searchEntries(db).length, 2) // can't go back to a draft
+  updateEntry(db, 1, { ...base, entities: [] }, true)
+  assert.deepEqual([listEntities(db, 'phone').length, listEntities(db, 'person').length], [0, 0]) // unused names don't linger
+
+  const [a] = listActions(db, {}, '2026-12-08')
+  assert.deepEqual([a.state, a.sno], ['Overdue', 'SGR-0001'])
+  closeAction(db, a.id, 'Seizure', '2 kg')
+  assert.equal(listActions(db, { state: 'open' }).length, 0)
+  assert.throws(() => closeAction(db, a.id, 'Bribe'))
+})
+
+test('police links: one shared detail is enough on any date, weak ones need two', () => {
+  const db = fresh()
+  const save = (d: Partial<PDraft>) => { const r = createEntry(db, { ...base, ...d }, true); return r.ok ? r.id : 0 }
+  const a = save({ date: '2025-01-01', entities: [{ kind: 'vehicle', name: 'PB01AB1234' }, { kind: 'person', name: 'Person A', alias: 'B' }] })
+  const b = save({ location_id: 200, input: 'Something else', entities: [{ kind: 'vehicle', name: 'pb01 ab1234' }] })
+  const c = save({ location_id: 300, input: 'Courier names a contact', entities: [{ kind: 'person', name: 'B' }] })
+  const d = save({ date: '2026-12-05', location_id: 200, input: 'Quiet day' }) // same place as b only
+  assert.deepEqual(linkEntry(db, a).map((l) => [l.id, l.rules, l.reasons[0]]), [[b, ['vehicle'], 'same vehicle (PB01AB1234)'], [c, ['person'], 'shared name or alias “b” (Person A – B)']])
+  assert.equal(linkEntry(db, d).length, 0)
+  setLinkStatus(db, a, b, 'confirmed'); linkEntry(db, b)
+  assert.deepEqual(listLinks(db, { status: 'confirmed' }).map((l) => l.why.split(' · ')[0]), ['same vehicle (PB01AB1234)'])
+})
+
+test('police dashboard, profiles and sample data', () => {
+  const db = fresh(), n = addDemo(db), dash = dashboard(db)
+  assert.ok(n === 15 && dash.stats.total === 15 && dash.stats.links > 0 && dash.actions.overdue > 0)
+  assert.equal(dash.by_verification.reduce((s, r) => s + r.n, 0), dash.stats.month)
+  const id = listEntities(db, 'person', 'person a')[0].id, p = profile(db, 'person', id)
+  assert.deepEqual([p.total, p.entity?.status, p.roles, p.seen.some((s) => s.kind === 'vehicle')], [3, 'On bail', ['Courier'], true])
+  updateEntity(db, id, { alias: 'B, Bee', protect: true })
+  assert.deepEqual([searchEntries(db, { person: 'bee' }).length, timeline(db, { entity_id: id }).length], [3, 3])
+  const x = db.prepare(`SELECT id FROM station WHERE name = 'District X'`).get() as { id: number }
+  assert.equal(profile(db, 'station', x.id).total, 15) // a district covers its stations
+})
