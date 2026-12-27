@@ -3,7 +3,7 @@ import { SELECT, filterSql, type Filter } from './entries.ts'
 import { formationPaths } from './insight.ts'
 import { listLinks, type Pair } from './links.ts'
 import { today } from '../shared/validate.ts'
-import * as XLSX from 'xlsx'
+import { workbook } from './xlsx.ts'
 import { mgrs } from '../shared/mgrs.ts'
 import { gradingText } from '../shared/validate.ts'
 
@@ -217,13 +217,4 @@ export function reportTables(d: ReportData) {
   }
 }
 
-// .xlsx bytes; the first row of a sheet holds the classification.
-export function excelBuffer(d: ReportData): Buffer {
-  const wb = XLSX.utils.book_new()
-  for (const [name, rows] of Object.entries(reportTables(d))) {
-    const ws = XLSX.utils.aoa_to_sheet([[d.opts.classification]])
-    XLSX.utils.sheet_add_json(ws, rows as object[], { origin: 'A2' })
-    XLSX.utils.book_append_sheet(wb, ws, name)
-  }
-  return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' })
-}
+export const excelBuffer = (d: ReportData) => workbook(d.opts.classification, reportTables(d))

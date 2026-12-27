@@ -72,3 +72,23 @@ test('police dashboard, profiles and sample data', () => {
   const x = db.prepare(`SELECT id FROM station WHERE name = 'District X'`).get() as { id: number }
   assert.equal(profile(db, 'station', x.id).total, 15) // a district covers its stations
 })
+
+test('police reports: four templates, names of victims withheld everywhere', async () => {
+  const { reportData, reportHtml, excelBuffer, masker, WITHHELD } = await import('../src/police/reports.ts')
+  const XLSX = await import('xlsx')
+  const db = fresh(); addDemo(db)
+  const e = db.prepare(`SELECT id FROM entry WHERE input LIKE 'Shopkeeper%'`).get() as { id: number }
+  db.prepare('UPDATE entry SET input = ?, remarks = ? WHERE id = ?').run('Call received by shopkeeper k <at his shop>', 'Shopkeeper K is afraid', e.id)
+  db.prepare(`INSERT INTO action (entry_id, task) VALUES (?, 'Protect Shopkeeper K')`).run(e.id)
+  const all = { summary: true, people: true, numbers: true, places: true, actions: true, timeline: true, list: true }
+  const o = { classification: 'RESTRICTED', scope: 'Shopkeeper K', from: '2020-01-01', to: '2099-01-01', report_no: 'SGR/RPT/1', unit: ['District X Police'], parts: all, mask: true, signatory: { name: '', rank: '', appt: '' } }
+  for (const template of ['input', 'profile', 'area', 'action'] as const) {
+    const d = reportData(db, { ...o, template }), html = reportHtml(d)
+    assert.ok(!/shopkeeper\s+k/i.test(html) && html.includes(WITHHELD) && !html.includes('<at his'), template)
+    const wb = XLSX.read(excelBuffer(d)); assert.ok(!/shopkeeper\s+k/i.test(JSON.stringify(wb.Sheets)), template)
+  }
+  assert.ok(/Shopkeeper K/.test(reportHtml(reportData(db, { ...o, template: 'input', mask: false }))))
+  assert.equal(masker([{ name: 'Asha', alias: 'A' }])('Asha met Person B at A Block, Ashanti'), `${WITHHELD} met Person B at ${WITHHELD} Block, Ashanti`)
+  const act = reportHtml(reportData(db, { ...o, template: 'action', from: '2099-01-01' }))
+  assert.ok(act.includes('Overdue') && !act.includes('Seizure')) // open actions always show, closed ones only in their period
+})
