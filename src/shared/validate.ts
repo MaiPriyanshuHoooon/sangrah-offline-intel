@@ -8,6 +8,9 @@ export type Draft = {
 // Local calendar date (UTC would be a day behind in IST before 0530 h).
 export const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
 
+// Shift a YYYY-MM-DD date by n days (UTC maths, so no DST surprises).
+export const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10)
+
 // Field-level errors so the form can mark each bad field.
 export function validate(d: Partial<Draft>): Record<string, string> {
   const e: Record<string, string> = {}

@@ -1,14 +1,12 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { SELECT, linkedWith, listEntries, near, similarity, filterSql, searchEntries, type Filter } from './entries.ts'
 import { listLinks } from './links.ts'
-import { today } from '../shared/validate.ts'
+import { addDays, today } from '../shared/validate.ts'
+export { addDays }
 
 type DB = Database.Database
 
 export type Kind = 'location' | 'formation' | 'appointment'
-
-// Shift a YYYY-MM-DD date by n days (UTC maths, so no DST surprises).
-export const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10)
 
 // FROM/JOIN, key and name for counting entries by one dimension.
 const DIM: Record<Kind, { from: string; key: string; name: string }> = {
@@ -112,8 +110,9 @@ export function profile(db: DB, kind: Kind, id: number) {
 }
 
 // Entries for a filter (or a profile's filter), newest day first; each entry with its confirmed and possible links.
-export function timeline(db: DB, f: Filter = {}) {
-  const entries = (searchEntries(db, f) as { id: number; date: string }[]).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+export const timeline = (db: DB, f: Filter = {}) => timelineOf(db, searchEntries(db, f) as { id: number; date: string }[])
+export function timelineOf(db: DB, found: { id: number; date: string }[]) {
+  const entries = [...found].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
   const ids = entries.map((e) => e.id), byEntry = new Map<number, { id: number; sno: string; status: string; why: string }[]>()
   for (const status of ['confirmed', 'possible'] as const) {
     for (const p of listLinks(db, { status, entry_ids: ids, limit: 5000 })) {
