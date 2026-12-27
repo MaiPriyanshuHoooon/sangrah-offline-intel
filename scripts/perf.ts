@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDb } from '../src/main/db.ts'
+import { MIGRATIONS } from '../src/army/schema.ts'
 import { createEntry, searchEntries } from '../src/main/entries.ts'
 import { dashboard, profile, timeline, addDays } from '../src/main/insight.ts'
 import { linkEntry, listLinks } from '../src/main/links.ts'
@@ -11,7 +12,7 @@ import { backup } from '../src/main/backup.ts'
 
 const N = Number(process.argv[2] ?? 100_000), DAYS = 730, now = '2026-12-16'
 const dir = mkdtempSync(join(tmpdir(), 'sangrah-perf-'))
-const db = openDb(join(dir, 'sangrah.db'), 'ab'.repeat(32))
+const db = openDb(join(dir, 'sangrah.db'), 'ab'.repeat(32), MIGRATIONS)
 
 // Fixed seed so runs compare.
 let s = 42

@@ -24,8 +24,8 @@ export function backup(db: Database.Database, dataDir: string, destRoot: string,
 }
 
 // Swap a checked backup in. The live DB must be closed first; the old data is kept in data/pre-restore-<stamp>.
-export function restore(src: string, dataDir: string, keyHex: string, now = new Date()) {
-  const info = checkDb(join(src, 'sangrah.db'), keyHex) // throws before anything is touched
+export function restore(src: string, dataDir: string, keyHex: string, migrations: string[], now = new Date()) {
+  const info = checkDb(join(src, 'sangrah.db'), keyHex, migrations) // throws before anything is touched
   const aside = join(dataDir, `pre-restore-${stamp(now)}`)
   mkdirSync(aside, { recursive: true })
   for (const f of ['sangrah.db', 'sangrah.db-wal', 'sangrah.db-shm', 'files']) if (existsSync(join(dataDir, f))) renameSync(join(dataDir, f), join(aside, f))

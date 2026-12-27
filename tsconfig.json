@@ -10,7 +10,12 @@
     "types": [
       "node"
     ],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@edition/*": [
+        "./src/army/*"
+      ]
+    }
   },
   "include": [
     "src",

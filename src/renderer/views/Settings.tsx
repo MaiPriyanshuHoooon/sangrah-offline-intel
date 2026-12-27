@@ -1,36 +1,35 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lists } from '../../preload'
 import { PW_RULES, strongPassword } from '../../shared/validate'
+import cfg from '@edition/config'
+import { ui } from '@edition/ui'
 import { Empty, HoldButton, Ic, RecoveryKey, fmtDate, toast } from '../ui'
 
-type Kind = 'formation' | 'location' | 'arm' | 'category' | 'appointment'
-const KINDS: [Kind, string, keyof Lists][] = [
-  ['formation', 'Formations', 'formations'], ['location', 'Locations', 'locations'], ['arm', 'Regt / Arms', 'arms'],
-  ['category', 'Categories', 'categories'], ['appointment', 'Appointments', 'appointments']
-]
-type Sec = 'data' | 'security' | Kind
+// The master lists come from the edition's config.
+const KINDS = cfg.lists, TREE = cfg.tree.kind, LEVEL = cfg.tree.levels, LAST = LEVEL.length - 1
+type Sec = string // 'data', 'security' or a list kind
 // Left-hand settings nav: [id, label, icon, group]
 const SECS: [Sec, string, string, string][] = [
   ['data', 'Data and backup', 'backup', 'Register'], ['security', 'Password', 'shield', 'Register'],
-  ['formation', 'Formations', 'layers', 'Master lists'], ['location', 'Locations', 'pin', 'Master lists'], ['arm', 'Regt / Arms', 'shield', 'Master lists'],
-  ['category', 'Categories', 'tag', 'Master lists'], ['appointment', 'Appointments', 'user', 'Master lists']
+  ...KINDS.map(([k, l, , ic]) => [k, l, ic, 'Master lists'] as [Sec, string, string, string])
 ]
-const LEVEL = ['Command', 'Corps', 'Division', 'Brigade', 'Unit']
+type Item = { id: number; name: string; parent_id?: number | null; lat?: number; lon?: number }
 type Node = { id: number; name: string; kids: Node[] }
 
 export default function Settings({ lists, reload }: { lists: Lists; reload: () => void }) {
   const [sec, setSec] = useState<Sec>('data')
-  const kind: Kind = sec === 'data' || sec === 'security' ? 'formation' : sec
+  const kind = sec === 'data' || sec === 'security' ? TREE : sec
   const [name, setName] = useState(''), [lat, setLat] = useState(''), [lon, setLon] = useState('')
   const [msg, setMsg] = useState<{ id?: number; text: string }>()
   const dir = useRef(1)
   const idx = KINDS.findIndex(([k]) => k === kind), label = KINDS[idx][1]
+  const itemsOf = (k: string) => (lists as unknown as Record<string, Item[]>)[KINDS.find((x) => x[0] === k)![2]]
 
-  // Formation tree from the flat parent_id list.
+  // Tree from the flat parent_id list.
   const tree = useMemo(() => {
-    const m = new Map<number, Node>(lists.formations.map((f) => [f.id, { id: f.id, name: f.name, kids: [] }]))
+    const m = new Map<number, Node>(itemsOf(TREE).map((f) => [f.id, { id: f.id, name: f.name, kids: [] }]))
     const roots: Node[] = []
-    for (const f of lists.formations) (f.parent_id ? m.get(f.parent_id)?.kids : roots)?.push(m.get(f.id)!)
+    for (const f of itemsOf(TREE)) (f.parent_id ? m.get(f.parent_id)?.kids : roots)?.push(m.get(f.id)!)
     return roots
   }, [lists])
   const count = (n: Node): number => n.kids.reduce((a, k) => a + 1 + count(k), 0)
@@ -62,14 +61,14 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
   const flip = (id: number) => setOpen((o) => { const n = new Set(o); n.has(id) ? n.delete(id) : n.add(id); return n })
   const addUnder = async (parent: Node | undefined, v: string) => {
     if (!v.trim()) return false
-    try { await window.api.addListItem('formation', { name: v.trim(), parent_id: parent?.id }); reload(); return true }
+    try { await window.api.addListItem(TREE, { name: v.trim(), parent_id: parent?.id }); reload(); return true }
     catch (err) { setMsg({ text: String(err).includes('UNIQUE') ? 'That name is already in the list.' : 'Could not add it. Check the name.' }); return false }
   }
   const [q, setQ] = useState('')
 
   const addRow = (parent: Node | undefined, depth: number) => (
     <form className="ft-add" style={{ ['--d' as string]: depth }} onSubmit={async (e) => { e.preventDefault(); const i = e.currentTarget.elements[0] as HTMLInputElement; if (await addUnder(parent, i.value)) { i.value = ''; setAdding(undefined) } }}>
-      <input autoFocus placeholder={`New ${LEVEL[Math.min(depth, 4)].toLowerCase()}${parent ? ` under ${parent.name}` : ''}`} onKeyDown={(e) => e.key === 'Escape' && setAdding(undefined)} />
+      <input autoFocus placeholder={`New ${LEVEL[Math.min(depth, LAST)].toLowerCase()}${parent ? ` under ${parent.name}` : ''}`} onKeyDown={(e) => e.key === 'Escape' && setAdding(undefined)} />
       <button className="btn sm primary">Add</button><button type="button" className="btn sm ghost" onClick={() => setAdding(undefined)}>Cancel</button>
     </form>
   )
@@ -79,11 +78,11 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
       <li key={n.id} role="treeitem" aria-expanded={n.kids.length ? isOpen : undefined}>
         <div className="ft-row" style={{ ['--d' as string]: depth }}>
           <button className={`ft-tog ${isOpen ? 'open' : ''}`} aria-label={isOpen ? 'Close' : 'Open'} disabled={!n.kids.length} onClick={() => flip(n.id)}><Ic n="chevron" /></button>
-          <span className={`ft-lvl l${Math.min(depth, 4)}`}>{LEVEL[Math.min(depth, 4)]}</span>
+          <span className={`ft-lvl l${Math.min(depth, LAST)}`}>{LEVEL[Math.min(depth, LAST)]}</span>
           <span className="ft-name" onClick={() => n.kids.length && flip(n.id)}>{n.name}</span>
           {n.kids.length > 0 && <span className="ft-n num">{count(n)} under</span>}
           {err(n.id)}
-          {depth < 4 && <button className="btn sm ghost icon set-rm" aria-label={`Add under ${n.name}`} title={`Add ${LEVEL[depth + 1].toLowerCase()}`} onClick={() => { setAdding(n.id); setOpen((o) => new Set(o).add(n.id)) }}><Ic n="entry" /></button>}
+          {depth < LAST && <button className="btn sm ghost icon set-rm" aria-label={`Add under ${n.name}`} title={`Add ${LEVEL[depth + 1].toLowerCase()}`} onClick={() => { setAdding(n.id); setOpen((o) => new Set(o).add(n.id)) }}><Ic n="entry" /></button>}
           {rm(n.id, n.name)}
         </div>
         {isOpen && <ul className="ft" role="group">{n.kids.map((k) => branch(k, depth + 1))}{adding === n.id && <li>{addRow(n, depth + 1)}</li>}</ul>}
@@ -93,8 +92,8 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
   }
 
   const flat: { id: number; name: string; extra?: string }[] = kind === 'location'
-    ? lists.locations.map((l) => ({ id: l.id, name: l.name, extra: l.lat != null ? `${l.lat.toFixed(3)}, ${l.lon.toFixed(3)}` : '' }))
-    : kind === 'formation' ? [] : (lists[KINDS[idx][2]] as { id: number; name: string }[])
+    ? itemsOf('location').map((l) => ({ id: l.id, name: l.name, extra: l.lat != null ? `${l.lat.toFixed(3)}, ${l.lon!.toFixed(3)}` : '' }))
+    : kind === TREE ? [] : itemsOf(kind)
 
   return (
     <div className="view-inner">
@@ -109,7 +108,7 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
       <div key={sec} className={`set-pane ${dir.current > 0 ? 'from-r' : 'from-l'}`}>
         {sec === 'data' ? <Backup reload={reload} /> : sec === 'security' ? <div style={{ display: 'grid', gap: 12 }}><ChangePassword /><Recovery /></div> : <>
         <div className="set-h"><h2>{label}</h2><p className="sub">Items in use can't be removed, so old entries stay readable.</p></div>
-        {kind !== 'formation' && <form onSubmit={add} className="card set-add">
+        {kind !== TREE && <form onSubmit={add} className="card set-add">
           <div className="field" style={{ flex: '1 1 220px' }}><label htmlFor="setName">Add to {label.toLowerCase()}</label>
             <input id="setName" placeholder="Name" value={name} onChange={(e) => { setName(e.target.value); setMsg(undefined) }} /></div>
           {kind === 'location' && <>
@@ -120,10 +119,10 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
           {msg && msg.id == null && <span className="set-err" role="alert">{msg.text}</span>}
         </form>}
 
-        {kind === 'formation' ? (
+        {kind === TREE ? (
           <section className="card ftree">
             <ul className="ft ft-root" role="tree">{tree.map((n) => branch(n, 0))}</ul>
-            {adding === 'root' ? addRow(undefined, 0) : <button className="btn sm ghost ft-addroot" onClick={() => setAdding('root')}><Ic n="entry" />Add command</button>}
+            {adding === 'root' ? addRow(undefined, 0) : <button className="btn sm ghost ft-addroot" onClick={() => setAdding('root')}><Ic n="entry" />{cfg.tree.add}</button>}
             {msg && msg.id == null && <span className="set-err" role="alert">{msg.text}</span>}
           </section>
         ) : flat.length ? (
@@ -132,6 +131,7 @@ export default function Settings({ lists, reload }: { lists: Lists; reload: () =
             <div key={it.id} className="row set-row"><span className="r-loc">{it.name}</span>{it.extra && <span className="num set-extra">{it.extra}</span>}{err(it.id)}{rm(it.id, it.name)}</div>
           ))}</div></section>
         ) : <div className="card"><Empty title={`No ${label.toLowerCase()} yet`} body="Add the first one above." /></div>}
+        {ui.settingsExtra?.({ lists, reload, kind })}
         </>}
       </div>
       </div>
@@ -190,7 +190,7 @@ function Backup({ reload }: { reload: () => void }) {
       <div className="sb-act">
         <button className={`btn primary gen-btn ${busy ? 'busy' : ''}`} aria-busy={busy} disabled={busy} onClick={run}><span className="g-lbl"><Ic n="backup" />Back up now</span><span className="sb-spin" aria-hidden="true" /></button>
         <HoldButton onConfirm={restore}>Hold to restore</HoldButton>
-        {info?.dev && <button className="btn ghost" onClick={async () => { const n = await window.api.addDemo(); load(); reload(); toast(`${n} demo entries added.`) }}><Ic n="entry" />Add demo entries (dev only)</button>}
+        {info?.dev && <button className="btn ghost" onClick={async () => { const n = await window.api.addDemo(); load(); reload(); toast(`${n} demo entries added.`) }}><Ic n="entry" />{cfg.demoWhenEmpty ? 'Load sample data' : 'Add demo entries (dev only)'}</button>}
       </div>
     </section>
   )

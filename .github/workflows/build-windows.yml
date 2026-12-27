@@ -27,12 +27,14 @@ jobs:
           npm run typecheck
           npm test
 
-      - name: Build installer
-        run: npm run dist
+      - name: Build both installers
+        run: |
+          npm run dist
+          npm run dist:police
 
       - uses: actions/upload-artifact@v5
         with:
-          name: SANGRAH-Setup
+          name: SANGRAH-Installers
           path: release/*.exe
           if-no-files-found: error
 

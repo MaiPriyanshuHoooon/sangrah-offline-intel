@@ -4,16 +4,19 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, dataInfo, restore } from './backup.ts'
-import { addDemo } from './demo.ts'
 import { registerMapScheme, handleMap, packName, hasContext } from './mappack.ts'
 import { isFirstRun, setPassword, verifyPassword, waitMs, lastLogin, hasRecovery, makeRecovery, recover, changePassword } from './auth.ts'
-import { getLists, addListItem, removeListItem, createEntry, updateEntry, deleteEntry, undeleteEntry, listEntries, getEntry, searchEntries, type Filter, type Draft, type ListKind } from './entries.ts'
 import { ATTACH_EXT, fileKey, mimeOf, storeFile, decrypt } from './files.ts'
-import { reportData, reportHtml, pdfOptions, excelBuffer, type ReportOpts } from './reports.ts'
+import { pdfOptions } from './pdf.ts'
 import { today, strongPassword } from '../shared/validate.ts'
-import { dashboard, profile, timeline, type Kind } from './insight.ts'
-import { linkEntry, listLinks, linkSelected, selectionLinks, unlinkSelected, setLinkStatus, type Status } from './links.ts'
+import { listLinks, linkSelected, selectionLinks, unlinkSelected, setLinkStatus, type Status } from './links.ts'
 
+// The edition is picked at build time (electron.vite.config.ts): army or police data functions behind the same IPC channels.
+import cfg from '@edition/config'
+import * as edition from '@edition/main'
+
+// Each edition keeps its own register, so both can be installed on one computer.
+if (cfg.userData && !app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', join(app.getPath('appData'), cfg.userData))
 const dataDir = join(app.getPath('userData'), 'data')
 mkdirSync(dataDir, { recursive: true })
 const AUTH = join(dataDir, 'auth.json')
@@ -79,7 +82,7 @@ ipcMain.handle('auth:unlock', (_e, pw: string) => {
   // First run hands out the recovery key once, so a forgotten password never locks the data away.
   return { ok: true, recovery: first ? makeRecovery(AUTH, key) : undefined }
 })
-function open(key: string) { db = openDb(DB, key); fkey = fileKey(key); dkey = key }
+function open(key: string) { db = openDb(DB, key, edition.MIGRATIONS); fkey = fileKey(key); dkey = key }
 
 ipcMain.handle('auth:recover', (_e, code: string, pw: string) => {
   if (typeof code !== 'string' || typeof pw !== 'string') return { ok: false, error: 'Enter the recovery key and a new password.' }
@@ -104,41 +107,41 @@ ipcMain.handle('auth:lock', () => lock('manual'))
 
 // Every data handler needs an unlocked DB.
 const need = () => { if (!db) throw new Error('Locked'); return db }
-ipcMain.handle('lists:get', () => getLists(need()))
-ipcMain.handle('lists:add', (_e, kind: ListKind, item) => addListItem(need(), kind, item))
-ipcMain.handle('lists:remove', (_e, kind: ListKind, id: number) => removeListItem(need(), kind, id))
-ipcMain.handle('entries:list', (_e, limit?: number) => listEntries(need(), limit))
-ipcMain.handle('entries:get', (_e, id: number) => getEntry(need(), id))
+ipcMain.handle('lists:get', () => edition.getLists(need()))
+ipcMain.handle('lists:add', (_e, kind: any, item) => edition.addListItem(need(), kind, item))
+ipcMain.handle('lists:remove', (_e, kind: any, id: number) => edition.removeListItem(need(), kind, id))
+ipcMain.handle('entries:list', (_e, limit?: number) => edition.listEntries(need(), limit))
+ipcMain.handle('entries:get', (_e, id: number) => edition.getEntry(need(), id))
 // A saved entry comes back with the possible links the rules found for it.
-const withLinks = <T extends { ok: boolean; id?: number }>(r: T) => r.ok ? { ...r, links: linkEntry(need(), r.id!) } : r
-ipcMain.handle('entries:create', (_e, d: Draft, force?: boolean) => withLinks(createEntry(need(), d, force)))
-ipcMain.handle('entries:update', (_e, id: number, d: Draft, force?: boolean) => withLinks(updateEntry(need(), id, d, force)))
-ipcMain.handle('entries:search', (_e, f: Filter) => searchEntries(need(), f))
-ipcMain.handle('entries:delete', (_e, id: number) => deleteEntry(need(), id))
-ipcMain.handle('entries:undelete', (_e, id: number) => undeleteEntry(need(), id))
-ipcMain.handle('insight:dashboard', (_e, o?: { quietDays?: number }) => dashboard(need(), o))
-ipcMain.handle('insight:profile', (_e, kind: Kind, id: number) => profile(need(), kind, id))
-ipcMain.handle('insight:timeline', (_e, f?: Filter) => timeline(need(), f))
+const withLinks = <T extends { ok: boolean; id?: number }>(r: T) => r.ok ? { ...r, links: edition.linkEntry(need(), r.id!) } : r
+ipcMain.handle('entries:create', (_e, d: any, force?: boolean) => withLinks(edition.createEntry(need(), d, force)))
+ipcMain.handle('entries:update', (_e, id: number, d: any, force?: boolean) => withLinks(edition.updateEntry(need(), id, d, force)))
+ipcMain.handle('entries:search', (_e, f: any) => edition.searchEntries(need(), f))
+ipcMain.handle('entries:delete', (_e, id: number) => edition.deleteEntry(need(), id))
+ipcMain.handle('entries:undelete', (_e, id: number) => edition.undeleteEntry(need(), id))
+ipcMain.handle('insight:dashboard', (_e, o?: { quietDays?: number }) => edition.dashboard(need(), o))
+ipcMain.handle('insight:profile', (_e, kind: any, id: number) => edition.profile(need(), kind, id))
+ipcMain.handle('insight:timeline', (_e, f?: any) => edition.timeline(need(), f))
 // Report preview: the same HTML is printed to PDF.
-ipcMain.handle('reports:html', (_e, o: ReportOpts) => reportHtml(reportData(need(), o)))
+ipcMain.handle('reports:html', (_e, o: any) => edition.reportHtml(edition.reportData(need(), o)))
 // PDF: print the same HTML in a hidden window, then save where the operator chooses.
-ipcMain.handle('reports:pdf', async (_e, o: ReportOpts) => {
-  const d = need(), data = reportData(d, o)
+ipcMain.handle('reports:pdf', async (_e, o: any) => {
+  const d = need(), data = edition.reportData(d, o)
   const r = await dialog.showSaveDialog(win, { defaultPath: `SANGRAH-report-${today()}.pdf`, filters: [{ name: 'PDF', extensions: ['pdf'] }] })
   if (r.canceled || !r.filePath) return false
   const pdfWin = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, javascript: false } })
   try {
-    await pdfWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(reportHtml(data)))
+    await pdfWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(edition.reportHtml(data)))
     writeFileSync(r.filePath, await pdfWin.webContents.printToPDF(pdfOptions(o.classification)))
   } finally { pdfWin.destroy() }
   audit(d, 'report_pdf', undefined, undefined, { to: r.filePath, template: o.template, entries: data.entries.length })
   return true
 })
-ipcMain.handle('reports:xlsx', async (_e, o: ReportOpts) => {
-  const d = need(), data = reportData(d, o)
+ipcMain.handle('reports:xlsx', async (_e, o: any) => {
+  const d = need(), data = edition.reportData(d, o)
   const r = await dialog.showSaveDialog(win, { defaultPath: `SANGRAH-report-${today()}.xlsx`, filters: [{ name: 'Excel', extensions: ['xlsx'] }] })
   if (r.canceled || !r.filePath) return false
-  writeFileSync(r.filePath, excelBuffer(data))
+  writeFileSync(r.filePath, edition.excelBuffer(data))
   audit(d, 'report_xlsx', undefined, undefined, { to: r.filePath, template: o.template, entries: data.entries.length })
   return true
 })
@@ -148,9 +151,10 @@ ipcMain.handle('backup:run', async () => {
   if (r.canceled || !r.filePaths[0]) return null
   return backup(d, dataDir, r.filePaths[0])
 })
-ipcMain.handle('data:info', () => ({ ...dataInfo(need(), dataDir), dev: !app.isPackaged }))
-// Developer build only: fills the register with sample entries.
-ipcMain.handle('dev:demo', () => { if (app.isPackaged) return 0; const n = addDemo(need()); audit(need(), 'demo', undefined, undefined, { n }); return n })
+ipcMain.handle('data:info', () => ({ ...dataInfo(need(), dataDir), dev: canDemo() }))
+// Sample entries: developer build, or an empty register where the edition allows it.
+const canDemo = () => !app.isPackaged || (cfg.demoWhenEmpty && !(need().prepare('SELECT count(*) n FROM entry').get() as { n: number }).n)
+ipcMain.handle('dev:demo', () => { if (!canDemo()) return 0; const n = edition.addDemo(need()); audit(need(), 'demo', undefined, undefined, { n }); return n })
 // Only the data folder or the last backup folder can be opened, never a path from the renderer.
 ipcMain.handle('data:show', (_e, which: 'data' | 'backup') => {
   const to = which === 'data' ? dataDir : dataInfo(need(), dataDir).last_backup?.to
@@ -161,16 +165,16 @@ ipcMain.handle('backup:restore', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Choose a SANGRAH-backup folder', properties: ['openDirectory'] })
   if (r.canceled || !r.filePaths[0]) return { ok: false as const }
   const src = r.filePaths[0]
-  try { checkDb(join(src, 'sangrah.db'), dkey!) } catch (e) {
+  try { checkDb(join(src, 'sangrah.db'), dkey!, edition.MIGRATIONS) } catch (e) {
     return { ok: false as const, error: /not a database/.test(String(e)) ? "This backup doesn't open with the current password." : (e as Error).message }
   }
   db!.close(); db = null
   try {
-    const res = restore(src, dataDir, dkey!)
-    db = openDb(DB, dkey!)
+    const res = restore(src, dataDir, dkey!, edition.MIGRATIONS)
+    db = openDb(DB, dkey!, edition.MIGRATIONS)
     audit(db, 'restore', undefined, undefined, { from: src, entries: res.entries, aside: res.aside })
     return { ok: true as const, entries: res.entries }
-  } finally { db ??= openDb(DB, dkey!) } // reopen whatever is in place if the swap failed
+  } finally { db ??= openDb(DB, dkey!, edition.MIGRATIONS) } // reopen whatever is in place if the swap failed
 })
 ipcMain.handle('audit:list', (_e, q?: AuditQuery) => listAudit(need(), q))
 ipcMain.handle('links:list', (_e, o?: Parameters<typeof listLinks>[1]) => listLinks(need(), o))
@@ -225,6 +229,7 @@ ipcMain.handle('files:export', async (_e, id: number) => {
   return true
 })
 
+edition.register(ipcMain.handle, need, () => win)
 registerMapScheme()
 ipcMain.handle('map:pack', () => packName())
 ipcMain.handle('map:context', () => hasContext())

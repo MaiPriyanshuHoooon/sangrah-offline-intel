@@ -6,24 +6,15 @@ import type { AuthState, Lists } from '../preload'
 import { PW_RULES, strongPassword } from '../shared/validate'
 import { Ic, RecoveryKey, Skeleton, Toasts, toast } from './ui'
 import LockRadar from './views/LockRadar'
-import EntryForm from './views/EntryForm'
-import Register from './views/Register'
+import cfg from '@edition/config'
+import { ui } from '@edition/ui'
 import Audit from './views/Audit'
-import MapView from './views/MapView'
-import Profile from './views/Profile'
-import Report, { type Scope } from './views/Report'
-import type { ProfileKind } from '../preload'
 import Settings from './views/Settings'
 import Inspector from './views/Inspector'
 import Palette from './views/Palette'
-import Dashboard from './views/Dashboard'
 
-export type View = 'dashboard' | 'entry' | 'search' | 'map' | 'profile' | 'report' | 'audit' | 'settings'
-const NAV: [View, string, string, string][] = [
-  ['dashboard', 'dashboard', 'Dashboard', 'Dash'], ['entry', 'entry', 'New entry', 'New'], ['search', 'search', 'Search and link', 'Find'],
-  ['map', 'map', 'Map', 'Map'], ['profile', 'profile', 'Profiles', 'Prof'], ['report', 'report', 'Report builder', 'Rpt']
-]
-const TITLE: Record<View, string> = { dashboard: 'Dashboard', entry: 'New entry', search: 'Search and link', map: 'Map', profile: 'Profiles', report: 'Report builder', audit: 'Audit log', settings: 'Settings' }
+type View = string // the edition's views plus 'audit' and 'settings'
+const NAV = ui.nav
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const p2 = (n: number) => String(n).padStart(2, '0')
@@ -96,7 +87,7 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
       <div className="cls-strip top">AUTHORISED ACCESS ONLY</div>
       <div className="lock-body"><div className="lock-deco" aria-hidden="true"><LockRadar /></div>
         <div key={shake} className={`lock-card ${shake ? 'shake' : ''}`}>
-          <div className="lock-brand"><img src={logo3d} className="mark logo" alt="" /><div><b className="wm" id="lockWm">SANGRAH</b><span className="tagline">Input Management &amp; Analysis</span></div></div>
+          <div className="lock-brand"><img src={logo3d} className="mark logo" alt="" /><div><b className="wm" id="lockWm">SANGRAH</b><span className="tagline">{cfg.tagline}</span></div></div>
           <div className="lock-clock"><span className="t num">{inTime(now)}</span><span className="d num">{inDate(now)}</span></div>
           {key ? <RecoveryKey code={key} onDone={onUnlock} /> : (
           <form key={mode} className={`lock-form reveal ${err ? 'bad' : ''}`} noValidate onSubmit={submit}>
@@ -125,7 +116,7 @@ function LockScreen({ state, onUnlock }: { state: AuthState; onUnlock: () => voi
         </div>
       </div>
       <footer className="lock-foot">
-        <span>SANGRAH v{state.version}</span><span className="sep">·</span><span>Offline workstation</span>
+        <span>{cfg.name} v{state.version}</span><span className="sep">·</span><span>Offline workstation</span>
         {last && <><span className="sep">·</span><span>Last login {inDate(last)}, {inTime(last)}</span></>}
       </footer>
       <div className="cls-strip bot">AUTHORISED ACCESS ONLY</div>
@@ -153,7 +144,7 @@ function NavBar({ children, className = '', label = 'Views' }: { children: React
 // Clicking anything but these, i.e. empty background, closes the details panel.
 const CLICKABLE = '.card, .row, button, a, input, textarea, select, label, svg, [role=button], [role=dialog], .selbar, .sel, .seg'
 
-const KEYS: [string[], string][] = [[['1–6'], 'views'], [['J'], 'down'], [['K'], 'up'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['X'], 'select'], [['Ctrl', 'K'], 'commands'], [['Esc'], 'back']]
+const KEYS: [string[], string][] = [[[`1–${NAV.length}`], 'views'], [['J'], 'down'], [['K'], 'up'], [['↵'], 'open'], [['/'], 'search'], [['N'], 'new'], [['X'], 'select'], [['Ctrl', 'K'], 'commands'], [['Esc'], 'back']]
 
 function Shell() {
   const now = useClock()
@@ -197,7 +188,7 @@ function Shell() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return setPal((p) => !p) }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return
       const n = Number(e.key)
-      if (n >= 1 && n <= 6) { e.preventDefault(); go(NAV[n - 1][0]) }
+      if (n >= 1 && n <= NAV.length) { e.preventDefault(); go(NAV[n - 1][0]) }
       else if (e.key === '/') { e.preventDefault(); document.getElementById('topq')?.focus() }
       else if (e.key === 'j' || e.key === 'k') {
         // J/K step through the rows on screen and inspect the one they land on
@@ -222,13 +213,13 @@ function Shell() {
   // Jump to an entry in Search and link: clear filters, scroll it to the top, flash it.
   const [focus, setFocus] = useState<{ id: number; n: number }>()
   const show = (id: number) => { select(id); setQ(''); go('search'); setFocus({ id, n: Date.now() }) }
-  const [prof, setProf] = useState<{ kind: ProfileKind; id: number; name?: string }>()
-  const [scope, setScope] = useState<Scope>()
+  const [prof, setProf] = useState<{ kind: string; id: number; name?: string }>()
+  const [scope, setScope] = useState<unknown>()
   const [pal, setPal] = useState(false)
   const [picks, setPicks] = useState<number[]>()
   const toReport = (ids: number[]) => { setPicks(ids); toast(`${ids.length} ${ids.length > 1 ? 'entries' : 'entry'} added to the report.`, ['Open report', () => go('report')]) }
   // The clicked name morphs into the profile title (shared-element view transition).
-  const toProfile = (kind: ProfileKind, id: number, name?: string, el?: HTMLElement) => {
+  const toProfile = (kind: string, id: number, name?: string, el?: HTMLElement) => {
     const run = () => flushSync(() => { setProf({ kind, id, name }); go('profile') })
     const src = el?.querySelector<HTMLElement>('.ent-name') ?? el
     if (!src || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return run()
@@ -236,14 +227,9 @@ function Shell() {
     document.startViewTransition(() => { src.style.viewTransitionName = ''; run() })
   }
   const page = !lists ? <div className="view-inner"><Skeleton stats /></div>
-    : view === 'entry' ? <EntryForm key={editId ?? 'new'} lists={lists} editId={editId} onDone={() => go('search')} reload={reload} />
-      : view === 'search' ? <Register lists={lists} text={q} focus={focus} only={only} onAll={() => setOnly(undefined)} onOpen={open} onSelect={select} onNew={() => go('entry')} onReport={toReport} />
-        : view === 'dashboard' ? <Dashboard onOpen={open} onSelect={select} onPick={select} onProfile={toProfile} onNew={() => go('entry')} onReport={() => go('report')} onSearch={() => go('search')} q={q} />
-        : view === 'audit' ? <Audit onShow={show} />
-          : view === 'settings' ? <Settings lists={lists} reload={reload} />
-            : view === 'map' ? <MapView lists={lists} onSelect={select} reload={reload} onShowIds={(ids) => { go('search'); setOnly(ids) }} onReport={toReport} />
-              : view === 'profile' ? <Profile lists={lists} start={prof} onSelect={select} onPeek={setSel} onOpen={open} onNew={() => go('entry')} onReport={(kind, id, name) => { setScope({ kind, id, name }); setPicks(undefined); go('report') }} />
-                : <Report lists={lists} scope={scope} ids={picks} onClearIds={() => setPicks(undefined)} />
+    : view === 'audit' ? <Audit onShow={show} />
+      : view === 'settings' ? <Settings lists={lists} reload={reload} />
+        : ui.page({ view, lists, editId, q, focus, only, setOnly, go, reload, open, select, setSel, show, toReport, toProfile, prof, scope, setScope, picks, setPicks })
 
   return (
     <div className={`hy ${collapsed ? 'side-collapsed' : ''} ${insp ? (docked ? '' : 'insp-float') : 'insp-off'}`}>
@@ -251,7 +237,7 @@ function Shell() {
         <aside className={`side ${peek ? 'peek' : ''}`} aria-label="Primary" onMouseEnter={() => collapsed && setPeek(true)} onMouseLeave={() => setPeek(false)}>
           <div className="brand">
             <img src={logo} className="mark logo" alt="" />
-            <div className="wl"><b>SANGRAH</b><span>Input register</span></div>
+            <div className="wl"><b>SANGRAH</b><span>{cfg.sub}</span></div>
             <button className="btn icon ghost sm side-tg" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={fold}><Ic n="panel" /></button>
           </div>
           <NavBar>{NAV.map(navBtn)}</NavBar>
@@ -268,7 +254,7 @@ function Shell() {
       </div>
       <header className="top">
         <label className="tsearch"><Ic n="search" /><span className="sr">Search entries</span>
-          <input id="topq" type="search" placeholder="Search entries, S No, places…" autoComplete="off" value={q}
+          <input id="topq" type="search" placeholder={cfg.searchHint} autoComplete="off" value={q}
             onChange={(e) => { setQ(e.target.value); if (view !== 'search' && view !== 'dashboard') go('search') }} /><kbd>/</kbd>
         </label>
         <span className="grow" />
@@ -284,7 +270,7 @@ function Shell() {
       </footer>
       <Toasts />
       {pal && lists && <Palette lists={lists} onClose={() => setPal(false)} onEntry={show} onProfile={(k, id, name) => toProfile(k, id, name)} base={[
-        ...NAV.map(([v, , label], i) => ({ g: 'Go to', t: label, ic: v, k: String(i + 1), run: () => go(v) })),
+        ...NAV.map(([v, icon, label], i) => ({ g: 'Go to', t: label, ic: icon, k: String(i + 1), run: () => go(v) })),
         { g: 'Go to', t: 'Audit log', ic: 'clock', run: () => go('audit') },
         { g: 'Go to', t: 'Settings', ic: 'layers', run: () => go('settings') },
         { g: 'Actions', t: 'Switch light / dark theme', ic: 'moon', run: () => toggleTheme(document.querySelector<HTMLElement>('.theme-btn')!) },
@@ -295,6 +281,8 @@ function Shell() {
     </div>
   )
 }
+
+document.title = cfg.name
 
 export default function App() {
   const [state, setState] = useState<AuthState>()

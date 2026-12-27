@@ -1,20 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Entry, Lists, ProfileKind } from '../../preload'
-import { Ic, formationPaths } from '../ui'
+import type { Entry, Lists } from '../../preload'
+import { ui } from '@edition/ui'
+import { Ic } from '../ui'
 
 export type Cmd = { g: string; t: string; ic: string; k?: string; run: () => void }
 
 // Ctrl/Cmd K: fixed commands + profiles, plus matching entries once 2+ letters are typed.
 export default function Palette({ base, lists, onClose, onEntry, onProfile }: {
-  base: Cmd[]; lists: Lists; onClose: () => void; onEntry: (id: number) => void; onProfile: (k: ProfileKind, id: number, name: string) => void
+  base: Cmd[]; lists: Lists; onClose: () => void; onEntry: (id: number) => void; onProfile: (k: string, id: number, name: string) => void
 }) {
   const [q, setQ] = useState(''), [cur, setCur] = useState(0), [hits, setHits] = useState<Entry[]>([])
   const ul = useRef<HTMLUListElement>(null)
-  const profiles = useMemo<Cmd[]>(() => [
-    ...lists.locations.map((l) => ({ g: 'Profiles', t: `Profile: ${l.name}`, ic: 'pin', run: () => onProfile('location', l.id, l.name) })),
-    ...formationPaths(lists.formations).map((f) => ({ g: 'Profiles', t: `Profile: ${f.label}`, ic: 'profile', run: () => onProfile('formation', f.id, f.label) })),
-    ...lists.appointments.map((a) => ({ g: 'Profiles', t: `Profile: ${a.name}`, ic: 'profile', run: () => onProfile('appointment', a.id, a.name) }))
-  ], [lists])
+  const profiles = useMemo<Cmd[]>(() => ui.profiles(lists).map((p) => ({ g: 'Profiles', t: `Profile: ${p.label}`, ic: p.icon, run: () => onProfile(p.kind, p.id, p.label) })), [lists])
   useEffect(() => {
     const s = q.trim()
     if (s.length < 2) return setHits([])

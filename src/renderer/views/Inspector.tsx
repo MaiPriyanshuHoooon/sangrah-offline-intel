@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Entry, LinkPair, LinkStatus } from '../../preload'
 import { Ic, fmtDate, toast } from '../ui'
-import { mgrs } from '../../shared/mgrs'
-import { gradingText } from '../../shared/validate'
+import { ui } from '@edition/ui'
 
 // Right panel: the selected entry, links waiting for a decision, and decided links.
 export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, onClose }: { id?: number; onShow: (id: number) => void; onEdit: (id: number) => void; onStep: (d: 1 | -1) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
@@ -31,18 +30,10 @@ export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, on
     <div className="insp-in reveal">
       {/* S No is the heading; panel controls sit beside it */}
       <div className="insp-h"><h2 className="num insp-id">{e.sno}</h2>{tools}</div>
-      <div className="pop-meta"><span className="badge">{e.category}</span>{e.priority && <span className="badge">{e.priority}</span>}</div>
+      <div className="pop-meta"><span className="badge">{e.category}</span>{e.priority && <span className="badge">{e.priority}</span>}{ui.badges?.(e)}</div>
       <p className="insp-text">{e.input}</p>
       <dl className="insp-dl">
-        <dt>Date</dt><dd className="num">{fmtDate(e.date)}</dd>
-        <dt>Location</dt><dd>{e.location}</dd>
-        <dt>Formation</dt><dd>{e.formation}</dd>
-        <dt>Regt / Arms</dt><dd>{e.arm}</dd>
-        <dt>Strength</dt><dd className="num">{e.strength == null ? '–' : `${e.strength_approx ? '~' : ''}${e.strength}`}</dd>
-        <dt>Appointments</dt><dd>{e.appointments ?? '–'}</dd>
-        <dt>Source</dt><dd>{e.source || '–'}</dd>
-        <dt>Grid ref</dt><dd className="num">{e.grid_ref || (e.lat != null && e.lon != null ? mgrs(e.lat, e.lon) : '–')}</dd>
-        <dt>Grading</dt><dd>{e.grading ? gradingText(e.grading) : '–'}</dd>
+        {ui.details(e)}
       </dl>
       <p className="insp-sec"><span>Links to review</span><span className="num">{open.length}</span></p>
       {open.length ? open.map((l) => (

@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { mgrs } from '../src/shared/mgrs.ts'
 import { setPassword, verifyPassword, makeRecovery, recover, hasRecovery, changePassword, waitMs } from '../src/main/auth.ts'
 import { openDb, audit, listAudit } from '../src/main/db.ts'
+import { MIGRATIONS } from '../src/army/schema.ts'
 import { strongPassword } from '../src/shared/validate.ts'
 
 test('password, encrypted DB and append-only audit', () => {
@@ -34,7 +35,7 @@ test('password, encrypted DB and append-only audit', () => {
   assert.equal(verifyPassword(authFile, 'Other pw 2!', Date.now() + 60_000), key)
   assert.equal(waitMs(authFile), 0)
 
-  const db = openDb(dbFile, key)
+  const db = openDb(dbFile, key, MIGRATIONS)
   audit(db, 'login'); audit(db, 'entry_add', 'entry', 9, { sno: 'x' })
   assert.deepEqual(listAudit(db, { action: 'entry' }).map((r) => r.action), ['entry_add'])
   assert.equal(listAudit(db, { before: listAudit(db)[0].id }).length, listAudit(db).length - 1)
@@ -42,13 +43,13 @@ test('password, encrypted DB and append-only audit', () => {
   assert.throws(() => db.exec(`DELETE FROM audit`), /append-only/)
   db.close()
 
-  assert.throws(() => openDb(dbFile, '00'.repeat(32)), /not a database|file is not/)
+  assert.throws(() => openDb(dbFile, '00'.repeat(32), MIGRATIONS), /not a database|file is not/)
 })
 
 test('entries: seed lists, S No, validation, soft delete, encrypted files', async () => {
   const { createEntry, listEntries, deleteEntry, undeleteEntry, getLists, searchEntries, similarity } = await import('../src/main/entries.ts')
   const { fileKey, encrypt, decrypt } = await import('../src/main/files.ts')
-  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
+  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32), MIGRATIONS)
   const l = getLists(db)
   assert.ok(l.formations.length > 20 && l.locations.length > 500) // North India seed + all-India places + cities
 
@@ -72,7 +73,7 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
 
   undeleteEntry(db, 1); assert.equal(listEntries(db).length, 3); deleteEntry(db, 1)
 
-  const k = fileKey('ab'.repeat(32))
+  const k = fileKey('ab'.repeat(32), MIGRATIONS)
   assert.equal(decrypt(k, encrypt(k, Buffer.from('sketch'))).toString(), 'sketch')
   assert.throws(() => decrypt(fileKey('cd'.repeat(32)), encrypt(k, Buffer.from('x'))))
 })
@@ -80,7 +81,7 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
 test('links: rules, reasons, window, edit re-runs, decide and undo', async () => {
   const { createEntry, updateEntry, addListItem, removeListItem } = await import('../src/main/entries.ts')
   const { linkEntry, listLinks, setLinkStatus, linkSelected, selectionLinks, unlinkSelected } = await import('../src/main/links.ts')
-  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
+  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32), MIGRATIONS)
   const near = addListItem(db, 'location', { name: 'Kargil East', lat: 34.56, lon: 76.15 }) // ~2 km from Kargil (id 2)
   const base = { date: '2026-12-01', location_id: 2, formation_id: 3, arm_id: 1, category_id: 1, input: 'Convoy of trucks crossing bridge', appointment_ids: [5], tags: 'vehicles, night', source: 'SRC-7' }
   const save = (d: object) => { const r = createEntry(db, { ...base, ...d } as never, true); return r.ok ? r.id : 0 }
@@ -127,7 +128,7 @@ test('dashboard and profiles', async () => {
   const { createEntry } = await import('../src/main/entries.ts')
   const { dashboard, addDays, profile, timeline } = await import('../src/main/insight.ts')
   const { linkEntry, setLinkStatus } = await import('../src/main/links.ts')
-  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
+  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32), MIGRATIONS)
   const now = '2026-12-16'
   const save = (days: number, d: object = {}) => createEntry(db, { date: addDays(now, -days), location_id: 1, formation_id: 3, arm_id: 1, category_id: 1, input: `Input ${days} ${Math.random()}`, ...d } as never, true)
   // Kargil (2): one a week for 4 weeks, then 4 this week → rising. Leh (1): 2 a week, nothing in 5 days → gone quiet.
@@ -165,7 +166,8 @@ test('dashboard and profiles', async () => {
 })
 
 test('report: service-writing letter as a pure function', async () => {
-  const { reportHtml, reportData, longDate, pdfOptions, excelBuffer } = await import('../src/main/reports.ts')
+  const { reportHtml, reportData, longDate, excelBuffer } = await import('../src/main/reports.ts')
+  const { pdfOptions } = await import('../src/main/pdf.ts')
   const { createEntry } = await import('../src/main/entries.ts')
   const e = (i: number, x: object = {}) => ({ id: i, sno: `SGR000${i}`, date: `2026-12-0${i}`, location: 'Kargil', formation: 'XIV Corps / 3 Div', arm: 'Infantry', category: 'HUMINT', appointments: 'CO', input: `Input <${i}>`, strength: 12, strength_approx: 1, priority: null, source: null, link: 'none', grid_ref: null, grading: 'B2', lat: 34.557, lon: 76.126, ...x })
   const opts = { template: 'consolidated' as const, classification: 'SECRET', scope: 'Kargil', from: '2026-12-01', to: '2026-12-16', date: '2026-12-16', file_no: '1234/GS(Int)/26',
@@ -200,7 +202,7 @@ test('report: service-writing letter as a pure function', async () => {
   for (const h of [intsum, spot, intrep]) assert.equal(h.match(/<span>\d+\.<\/span>/)?.[0], '<span>1.</span>')
 
   // data: date range + filter, or the picked ids; formations as full paths
-  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32))
+  const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32), MIGRATIONS)
   for (const date of ['2026-12-02', '2026-11-01']) createEntry(db, { date, location_id: 2, formation_id: 3, arm_id: 1, category_id: 1, input: 'x' + date }, true)
   assert.deepEqual(reportData(db, { ...opts, filter: { location_id: 2 } }).entries.map((x) => [x.sno, x.formation]), [['SGR0001', 'Northern Command / XIV Corps / 3 Div']])
   assert.deepEqual(reportData(db, { ...opts, ids: [2] }).entries.map((x) => x.sno), ['SGR0002'])
@@ -214,7 +216,7 @@ test('backup and restore: encrypted copy, key check, swap', async () => {
   const { checkDb } = await import('../src/main/db.ts')
   const { readFileSync, writeFileSync, mkdirSync, existsSync } = await import('node:fs')
   const data = mkdtempSync(join(tmpdir(), 'sangrah-')), drive = mkdtempSync(join(tmpdir(), 'drive-')), key = 'ab'.repeat(32)
-  let db = openDb(join(data, 'sangrah.db'), key)
+  let db = openDb(join(data, 'sangrah.db'), key, MIGRATIONS)
   const add = (input: string) => createEntry(db, { date: '2026-12-01', location_id: 1, formation_id: 1, arm_id: 1, category_id: 1, input }, true)
   mkdirSync(join(data, 'files')); writeFileSync(join(data, 'files', 'x.bin'), encrypt(Buffer.alloc(32), Buffer.from('photo')))
   add('before backup')
@@ -226,13 +228,13 @@ test('backup and restore: encrypted copy, key check, swap', async () => {
   assert.ok(db.prepare(`SELECT value FROM setting WHERE key = 'last_backup'`).get())
   const info = dataInfo(db, data)
   assert.deepEqual([info.files, info.db_bytes > 0, info.last_backup?.to], [1, true, dir])
-  assert.throws(() => checkDb(join(dir, 'sangrah.db'), 'cd'.repeat(32)), /not a database/)
+  assert.throws(() => checkDb(join(dir, 'sangrah.db'), 'cd'.repeat(32), MIGRATIONS), /not a database/)
 
   add('after backup'); db.close()
-  assert.throws(() => restore(dir, data, 'cd'.repeat(32)), /not a database/) // wrong key: nothing touched
+  assert.throws(() => restore(dir, data, 'cd'.repeat(32), MIGRATIONS), /not a database/) // wrong key: nothing touched
   assert.ok(existsSync(join(data, 'sangrah.db')))
-  const r = restore(dir, data, key)
-  db = openDb(join(data, 'sangrah.db'), key)
+  const r = restore(dir, data, key, MIGRATIONS)
+  db = openDb(join(data, 'sangrah.db'), key, MIGRATIONS)
   assert.deepEqual([r.entries, db.prepare('SELECT input FROM entry').all().map((e: any) => e.input)], [1, ['before backup']])
   assert.ok(existsSync(join(r.aside, 'sangrah.db')) && existsSync(join(data, 'files', 'x.bin')))
   db.close()

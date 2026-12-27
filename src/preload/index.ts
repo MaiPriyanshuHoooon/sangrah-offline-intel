@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import extra from '@edition/preload'
 
 export type AuthState = { firstRun: boolean; unlocked: boolean; lastLogin: string | null; hasRecovery: boolean; version: string }
 
@@ -73,5 +74,5 @@ const api = {
   unlinkSelected: (ids: number[]) => ipcRenderer.invoke('links:unselect', ids) as Promise<number>
 }
 
-contextBridge.exposeInMainWorld('api', api)
+contextBridge.exposeInMainWorld('api', { ...api, ...extra })
 export type Api = typeof api
