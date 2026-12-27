@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SANGRAH Police Edition — Brochure</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --ink:#20211c; --paper:#f3f1ea; --card:#fffefa; --mute:#66655c; --line:#d8d4c8; --blue:#2f4fc4; --gold:#d9b65c; --route:#c4501e; }
+  * { box-sizing:border-box; margin:0; }
+  body { font:10.5pt/1.5 -apple-system,"Segoe UI",system-ui,sans-serif; color:var(--ink); background:#999; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .p { width:210mm; height:297mm; margin:0 auto; background:var(--paper); padding:16mm 16mm 13mm; position:relative; overflow:hidden; break-after:page; display:flex; flex-direction:column; }
+  .p:last-child { break-after:auto; }
+  .dark { background:var(--ink); color:#f3f1ea; }
+  h1 { font-size:41pt; line-height:1.04; letter-spacing:-.025em; font-weight:700; text-wrap:balance; }
+  h2 { font-size:25pt; line-height:1.1; letter-spacing:-.02em; font-weight:700; text-wrap:balance; }
+  h3 { font-size:12pt; line-height:1.3; margin-bottom:1mm; }
+  p { max-width:62ch; }
+  .lead { font-size:13pt; line-height:1.45; }
+  .mute { color:var(--mute); } .dark .mute { color:#b5b2a4; }
+  .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .brand { display:flex; align-items:center; gap:4mm; }
+  .brand img { width:15mm; } .brand b { font-size:15pt; letter-spacing:.16em; display:block; line-height:1.2; } .brand span { color:var(--gold); }
+  .foot { margin-top:auto; display:flex; justify-content:space-between; font-size:8.5pt; color:var(--mute); padding-top:4mm; } .dark .foot { color:#96938a; }
+  .shot { position:relative; flex:1; min-height:0; margin:5mm -16mm -13mm 11mm; }
+  .shot::before { content:""; position:absolute; left:-7.8mm; top:-5mm; height:24mm; width:7.8mm; border:2px dashed var(--gold); border-width:0 0 2px 2px; }
+  .shot img { border:0; border-radius:2mm 0 0 0; height:calc(100% - 7.5mm); object-fit:cover; object-position:0 0; }
+  .band { margin:auto -16mm -13mm; padding:9mm 16mm 11mm; background:var(--paper); color:var(--ink); }
+  .three { display:grid; grid-template-columns:62mm 58mm 1fr; gap:7mm; } .three li { font-size:9.8pt; }
+  /* cover: four register lines joined by one number */
+  .rows { position:relative; margin:11mm 0 0; padding-left:11mm; }
+  .rows::before { content:""; position:absolute; left:3.2mm; top:7mm; bottom:0; border-left:2px dashed var(--gold); }
+  .rows div { position:relative; display:grid; grid-template-columns:23mm 16mm 1fr auto; gap:4mm; align-items:center; background:var(--card); color:var(--ink); border-radius:2mm; padding:2mm 5mm; margin-bottom:2.5mm; min-height:15mm; line-height:1.35; }
+  .rows div::before { content:""; position:absolute; left:-9.6mm; top:50%; width:4mm; height:4mm; margin-top:-2mm; border-radius:50%; background:var(--gold); box-shadow:0 0 0 1.4mm var(--ink); }
+  .rows .mono { color:var(--blue); font-weight:700; } .rows small { font-size:9.5pt; color:var(--mute); }
+  .rows em { font:700 9.5pt ui-monospace,Menlo,Consolas,monospace; background:var(--gold); padding:1mm 2mm; border-radius:1mm; }
+  figure { margin:0; } figure img { display:block; width:100%; border:1px solid var(--line); border-radius:2mm; background:#fff; } figcaption { font-size:8.8pt; color:var(--mute); margin-top:1.5mm; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:8mm; }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:7mm; margin:6mm 0 0; } .steps div { border-top:2px solid var(--ink); padding-top:2.5mm; }
+  .steps p, .plain p, .plain li { font-size:10pt; }
+  dl { display:grid; grid-template-columns:44mm 1fr; margin:0; } dt, dd { margin:0; padding:2.3mm 0; border-top:1px solid var(--line); } dt { font-weight:650; } .dark dt, .dark dd { border-color:#45463e; } .dark dd { color:#d5d2c6; }
+  ul { padding-left:5mm; } li { margin-bottom:1mm; }
+</style>
+</head>
+<body>
+
+<section class="p dark">
+  <div class="brand"><img src="../img/logo-3d.svg" alt=""><div><b>SANGRAH</b><span>Police Edition</span></div><p class="mute" style="margin-left:auto;text-align:right">An offline, encrypted input register<br>for police units</p></div>
+  <h1 style="margin-top:20mm">The same van was in four separate inputs.</h1>
+  <p class="lead mute" style="margin-top:4mm">In a paper register they are four lines on four pages. Save the fourth in SANGRAH and it shows you the other three.</p>
+  <div class="rows">
+    <div><span class="mono">SGR-0002</span><small>15 Dec</small><span>White van seen twice near the bus stand after dark</span><em>XX00XX0000</em></div>
+    <div><span class="mono">SGR-0004</span><small>17 Dec</small><span>Same white van parked behind the bus stand for one hour</span><em>XX00XX0000</em></div>
+    <div><span class="mono">SGR-0010</span><small>23 Dec</small><span>Person A using the van to move a consignment on 18th</span><em>XX00XX0000</em></div>
+    <div><span class="mono">SGR-0016</span><small>27 Dec</small><span>Courier seen handing a packet to the van driver near the bus stand</span><em>XX00XX0000</em></div>
+  </div>
+  <figure class="shot"><p class="mute" style="font-size:9.5pt;height:7.5mm;max-width:none">After the fourth input: three possible links, waiting on the right. All entries are made-up sample data.</p><img src="img/b-dashboard.jpg" alt="SANGRAH dashboard with three possible links to the van"></figure>
+</section>
+
+<section class="p">
+  <h2>It finds the connection. You decide if it is real.</h2>
+  <p class="lead" style="margin:4mm 0 6mm">Record an input once. SANGRAH checks it against the earlier entries and shows what they share.</p>
+  <figure><img src="img/b-chart-close.jpg" alt="Link chart with the van in the middle"><figcaption>The van in the middle. A solid line means the same entry, or a link the operator has confirmed. A dashed line is a possible link nobody has confirmed yet.</figcaption></figure>
+  <div class="two" style="grid-template-columns:62mm 1fr;margin-top:7mm">
+    <figure><img src="img/b-links.jpg" alt="Links to review"></figure>
+    <div class="plain">
+      <h3>Every suggestion comes with its reason</h3>
+      <p>Same vehicle. Same place. Same source. Four days apart. The operator reads both entries, then confirms, rejects or leaves it for later.</p>
+      <h3 style="margin-top:5mm">What counts as a link</h3>
+      <p>A shared person or alias, phone, vehicle, account or gang is enough, however old the entry. Place (same, or within 500 m), method, words, tags and source also count, when two of them match within 30 days.</p>
+      <h3 style="margin-top:5mm">Across police stations</h3>
+      <p>The dashboard shows persons, gangs, phones and vehicles recorded under more than one station, and those reported more often this week than in the four weeks before.</p>
+      <h3 style="margin-top:5mm">One search box</h3>
+      <p>Type a name, a place or part of a number. It searches the text, persons, numbers, places, sources and actions of all entries.</p>
+    </div>
+  </div>
+  <div class="foot"><span>SANGRAH Police Edition</span><span>2</span></div>
+</section>
+
+<section class="p">
+  <h2>From the first input to the result</h2>
+  <figure style="margin-top:6mm"><img src="img/b-map-close.jpg" alt="Offline map with a suspected route"><figcaption>The suspected route joins the places where a gang was reported, in date order. The road between them is not known.</figcaption></figure>
+  <div class="steps">
+    <div><h3>Map</h3><p>Police station limits, heat, distance, an area you draw yourself, and a slider that plays activity day by day.</p></div>
+    <div><h3>Profiles</h3><p>One page for each person, gang, place, phone, vehicle, account and station: seen with, timeline, places.</p></div>
+    <div><h3>Actions</h3><p>Who does what, by when. Closed with a result: seizure, arrest, prevented or none. Overdue work is at the top.</p></div>
+  </div>
+  <div class="two" style="grid-template-columns:1fr 68mm;margin-top:9mm">
+    <div class="plain">
+      <h3>Made for police inputs</h3>
+      <dl style="grid-template-columns:36mm 1fr;margin-top:2mm;font-size:9.8pt">
+        <dt>Organised crime</dt><dd>Leader, area, rivals, allies, wanted or bail status</dd>
+        <dt>Narcotics</dt><dd>Substance, quantity, route, origin, seizure memo</dd>
+        <dt>Extremism and terrorism</dt><dd>Outfit, weapons, camp type, direction</dd>
+        <dt>Law and order</dt><dd>Event, organiser, crowd, permission, force</dd>
+        <dt>Every entry</dt><dd>Modus operandi, source grading, verification, FIR or GD number, case stage, attachments</dd>
+      </dl>
+      <h3 style="margin-top:6mm">Reports ready to send up</h3>
+      <p>Input summary, profile, area and action taken. As PDF or Excel, with the classification marked. Names marked as victim or minor are masked unless the operator turns this off.</p>
+    </div>
+    <figure><img src="img/b-report.jpg" alt="Input summary report"></figure>
+  </div>
+  <div class="foot"><span>SANGRAH Police Edition</span><span>3</span></div>
+</section>
+
+<section class="p dark">
+  <h2>If the laptop is lost, the register stays locked.</h2>
+  <p class="lead mute" style="margin:4mm 0 7mm">It opens only with the password, or with the recovery key you keep on paper. A backup on an external drive brings your entries back.</p>
+  <div class="two" style="grid-template-columns:1fr 66mm;gap:9mm">
+    <dl style="grid-template-columns:27mm 1fr;font-size:10pt">
+      <dt>No internet</dt><dd>The app blocks every network request. The map is a file on the computer.</dd>
+      <dt>Encrypted</dt><dd>The register, attachments and backups use 256-bit encryption. Reports and files you save outside the app do not.</dd>
+      <dt>Locks itself</dt><dd>After 10 minutes idle, and when Windows locks. After five wrong passwords, each new try has to wait.</dd>
+      <dt>Audit log</dt><dd>Entries, link decisions, reports, backups and sign-ins are recorded. The app can't edit or delete the log.</dd>
+      <dt>Sources</dt><dd>The source field takes a code such as S-014 and refuses a name.</dd>
+      <dt>No AI</dt><dd>Fixed rules suggest links and always give the reason. Only the operator confirms one.</dd>
+      <dt>Recovery</dt><dd>Encrypted backup to a drive you choose, and a paper recovery key for a forgotten password.</dd>
+    </dl>
+    <figure><img src="img/b-audit.jpg" alt="Audit log" style="border:0"><figcaption style="color:#b5b2a4">The audit log</figcaption><img src="img/b-signin.jpg" alt="Sign-in screen" style="border:0;margin-top:5mm"><figcaption style="color:#b5b2a4">The sign-in screen</figcaption></figure>
+  </div>
+  <div class="band">
+    <div class="three">
+      <div><h3>Who it is for</h3><ul><li>Special Branch and district intelligence</li><li>Crime Branch and investigation teams</li><li>Narcotics cells and task forces</li><li>Anti-terror and anti-extremism units</li><li>Law and order and election cells</li></ul></div>
+      <div><h3>What it needs</h3><ul><li>One computer, one operator</li><li>Windows 10 or 11, 64-bit</li><li>About 4 GB of free space, map of India included</li><li>An external drive for backups</li></ul></div>
+      <div><h3>What you get</h3><ul><li>The installer</li><li>The offline map</li><li>User guide</li><li>Installation guide</li></ul></div>
+    </div>
+    <div class="brand" style="margin-top:9mm"><img src="../img/logo-3d.svg" alt=""><div><b>SANGRAH</b><span style="color:var(--mute)">Police Edition</span></div><p class="mute" style="margin-left:auto;font-size:8.8pt;color:var(--mute)">The people, numbers and entries in this brochure are made up.</p></div>
+  </div>
+</section>
+</body>
+</html>
