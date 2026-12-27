@@ -5,7 +5,7 @@
 ## Algorithm
 1. Limits come from a GeoJSON file chosen in Settings, Police stations.
 2. The route joins the places of one person or vehicle in date order. It is not a real road path.
-3. The map opens on the entries, at town scale.
+3. Limits are off at first; turning them on zooms to them (see P8-13).
 
 ## Files changed
 | File | Change |

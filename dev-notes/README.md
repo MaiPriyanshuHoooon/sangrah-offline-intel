@@ -31,3 +31,9 @@
 | P8-07 | Police station limits and a dated route drawn on the offline map | `src/police/stations.ts` | [P8-07-map-limits-route.md](P8-07-map-limits-route.md) |
 | P8-08 | Input summary, profile, area and action-taken reports as PDF or Excel | `src/police/reports.ts` | [P8-08-reports-masking.md](P8-08-reports-masking.md) |
 | P8-09 | Made-up entries for trying an empty register | `src/police/demo.ts` | [P8-09-sample-data.md](P8-09-sample-data.md) |
+| P8-11 | The box at the top searches every field; Ctrl K also finds people, numbers and profiles | `src/police/entries.ts` | [P8-11-one-search.md](P8-11-one-search.md) |
+| P8-12 | Any text cut short with … shows in full when pointed at, in both editions | `src/renderer/ui.tsx` | [P8-12-hover-text.md](P8-12-hover-text.md) |
+| P8-13 | The map opens on the whole country, stays as it was left, and a click gives place, latitude and longitude | `src/renderer/views/MapView.tsx` | [P8-13-map-view-mark.md](P8-13-map-view-mark.md) |
+| P8-14 | The map as it is on screen can go into any report | `src/renderer/views/MapView.tsx` | [P8-14-map-view-report.md](P8-14-map-view-report.md) |
+| P8-15 | Search and link marks every link confirmed, possible or rejected | `src/police/views/Chart.tsx` | [P8-15-rejected-links.md](P8-15-rejected-links.md) |
+| P8-16 | Links to review sits on the right as in the army edition; the daily graph has numbered axes | `src/police/views/Dashboard.tsx` | [P8-16-dashboard-graph.md](P8-16-dashboard-graph.md) |
