@@ -1002,8 +1002,8 @@ svg.map .found text{fill:var(--ink);font:700 12px var(--font);paint-order:stroke
 .map-hint .lnk{margin-left:8px}
 .lock-radar{position:absolute;inset:0;width:100%;height:100%}
 .lock-hud{position:absolute;left:20px;top:16px;font:600 11px var(--font-mono);letter-spacing:.06em;color:var(--ink-3)}
-/* heat is a regional cue: it fades out as you zoom to street level so the tiles stay readable */
-svg.map .heats{opacity:min(1,calc(var(--z,1) * 6));transition:opacity .3s}
+/* heat fades once a halo fills much of the map, so the tiles stay readable */
+svg.map .heats{opacity:var(--fade,1);transition:opacity .3s}
 .rs-tele{width:110px!important}
 .rb-row input[placeholder="Addressed to"],.rb-row input[placeholder="From"],.rb-row input[placeholder="To"],.rb-row input[placeholder="Appointment"]{width:180px}
 .rs-to{color:var(--ink-3);font-size:12px}
