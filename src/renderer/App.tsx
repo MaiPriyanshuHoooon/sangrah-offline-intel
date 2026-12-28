@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { readFiles } from './reader'
 import logo from '../../build/icon.svg?url'
 import logo3d from '../../build/logo-3d.svg?url'
 import { flushSync } from 'react-dom'
@@ -170,7 +171,7 @@ function Shell() {
   const [q, setQ] = useState('')
   const hist = useRef<View[]>([])
   const reload = () => window.api.lists().then(setLists)
-  useEffect(() => { reload() }, [])
+  useEffect(() => { reload(); readFiles() }, [])
 
   const go = (v: View, id?: number) => { setFocus(undefined); setOnly(undefined); if (v !== view) hist.current = [...hist.current.slice(-29), view]; setEditId(id); setView(v) }
   const back = () => { const v = hist.current.pop(); if (v) { setEditId(undefined); setView(v) } }

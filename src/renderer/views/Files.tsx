@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { PDFDocumentProxy } from 'pdfjs-dist'
+import type { FileRow, OpenFile } from '../../preload'
+import { drawPage, openPdf, readFiles } from '../reader'
+import { Ic } from '../ui'
+
+const STATE = { waiting: 'Waiting to be read', done: 'Text read', failed: 'Could not be read', none: 'Old Word file: save a copy to open it' }
+
+// Attachments in the details panel.
+export function EntryFiles({ id }: { id: number }) {
+  const [files, setFiles] = useState<FileRow[]>([]), [thumbs, setThumbs] = useState<Record<number, string>>({}), [view, setView] = useState<number>()
+  useEffect(() => {
+    let off = false
+    const load = () => window.api.files(id).then((fs) => !off && setFiles(fs), () => {})
+    load(); addEventListener('files', load)
+    return () => { off = true; removeEventListener('files', load) }
+  }, [id])
+  useEffect(() => { for (const f of files) if (f.mime.startsWith('image/') && !thumbs[f.id]) window.api.preview(f.id).then((p) => p && setThumbs((x) => ({ ...x, [f.id]: p })), () => {}) }, [files])
+  if (!files.length) return null
+  return <>
+    <p className="insp-sec"><span>Attachments</span><span className="num">{files.length}</span></p>
+    <div className="fl">{files.map((f) => (
+      <button key={f.id} className="fl-i" onClick={() => setView(f.id)}>
+        {thumbs[f.id] ? <img src={thumbs[f.id]} alt="" /> : <Ic n="report" />}<span><b>{f.name}</b><small>{STATE[f.state]}</small></span><Ic n="eye" />
+      </button>))}</div>
+    {view && <FileViewer id={view} ids={files.map((f) => f.id)} onGo={setView} onClose={() => setView(undefined)} />}
+  </>
+}
+
+function PdfPages({ bytes }: { bytes: Uint8Array<ArrayBuffer> }) {
+  const [doc, setDoc] = useState<PDFDocumentProxy>(), [n, setN] = useState(1), [err, setErr] = useState(''), box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let d: PDFDocumentProxy | undefined, off = false
+    openPdf(bytes.slice()).then((x) => { d = x; if (off) x.loadingTask.destroy(); else setDoc(x) }, (e) => setErr(/password/i.test(String(e?.name)) ? 'This PDF has a password. Save a copy to open it.' : 'This PDF could not be opened.'))
+    return () => { off = true; d?.loadingTask.destroy() }
+  }, [bytes])
+  useEffect(() => {
+    if (!doc) return
+    let off = false
+    doc.getPage(n).then((p) => drawPage(p, Math.min(2400, box.current!.clientWidth * devicePixelRatio))).then((c) => { if (!off && box.current) { box.current.replaceChildren(c); box.current.parentElement!.scrollTop = 0 } }, () => !off && setErr('This page could not be shown.'))
+    return () => { off = true }
+  }, [doc, n])
+  if (err) return <p className="fv-msg">{err}</p>
+  return <><div ref={box} className="fv-page" />{doc && doc.numPages > 1 && <div className="fv-nav">
+    <button className="btn sm" disabled={n < 2} onClick={() => setN(n - 1)}>Previous</button><span className="num">{n} / {doc.numPages}</span><button className="btn sm" disabled={n >= doc.numPages} onClick={() => setN(n + 1)}>Next</button></div>}</>
+}
+function Picture({ f }: { f: OpenFile }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => { const u = URL.createObjectURL(new Blob([f.bytes], { type: f.mime })); setSrc(u); return () => URL.revokeObjectURL(u) }, [f.id])
+  return src ? <img src={src} alt={f.name} /> : null
+}
+
+// The file on the left, what was read from it on the right.
+export function FileViewer({ id, ids = [id], onGo, onClose }: { id: number; ids?: number[]; onGo?: (id: number) => void; onClose: () => void }) {
+  const [f, setF] = useState<OpenFile>(), [err, setErr] = useState(''), close = useRef<HTMLButtonElement>(null)
+  // The bytes are kept when only the text or the finds change, so the page doesn't jump.
+  const load = () => window.api.openFile(id).then((x) => { setErr(''); setF((o) => (o?.id === x.id ? { ...x, bytes: o.bytes } : x)) }, () => setErr('This file could not be opened. It may be damaged or missing.'))
+  useEffect(() => { load(); addEventListener('files', load); return () => removeEventListener('files', load) }, [id])
+  useEffect(() => {
+    const from = document.activeElement as HTMLElement | null; close.current?.focus()
+    // Keys stay in the viewer: the page behind must not react to them.
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } else if (!e.metaKey && !e.ctrlKey && e.key !== 'Tab') e.stopPropagation() }
+    addEventListener('keydown', k, true); return () => { removeEventListener('keydown', k, true); from?.focus() }
+  }, [])
+  const i = ids.indexOf(id)
+  return createPortal(<>
+    <div className="scrim" onClick={onClose} />
+    <div className="card fv" role="dialog" aria-modal="true" aria-label={f?.name ?? 'Attachment'}>
+      <header className="card-h"><h2 className="fv-name">{f?.name ?? 'Opening…'}</h2>{f && <span className="card-meta num">{f.sno}</span>}<span className="spacer" />
+        {ids.length > 1 && <><button className="btn sm" disabled={i < 1} onClick={() => onGo?.(ids[i - 1])}>Previous file</button><button className="btn sm" disabled={i >= ids.length - 1} onClick={() => onGo?.(ids[i + 1])}>Next file</button></>}
+        <button className="btn sm" onClick={() => window.api.exportFile(id)}><Ic n="download" />Save a copy</button>
+        <button ref={close} className="btn sm icon ghost" aria-label="Close" onClick={onClose}><Ic n="x" /></button></header>
+      <div className="fv-b">
+        <div className="fv-doc">{err ? <p className="fv-msg">{err}</p> : f && (f.kind === 'pdf' ? <PdfPages key={f.id} bytes={f.bytes} /> : f.kind === 'image' ? <Picture key={f.id} f={f} />
+          : f.kind === 'text' && f.text != null ? <pre className="fv-text">{f.text}</pre> : <p className="fv-msg">{STATE[f.state]}</p>)}</div>
+        {f && <aside className="fv-side">
+          {f.state === 'waiting' && <p className="hint">Waiting to be read. You can keep working meanwhile.</p>}
+          {f.state === 'failed' && <p className="hint">The text could not be read. <button className="lnk" onClick={async () => { await window.api.readAgain(id); load(); readFiles() }}>Try again</button></p>}
+          {!!f.ocr && !!f.text && <p className="hint">Read from a picture, so check it against the original.</p>}
+          {f.state === 'done' && f.kind !== 'text' && (f.text?.trim() ? <><h3>Text read</h3><pre className="fv-read">{f.text}</pre></> : <p className="hint">No text found in this file.</p>)}
+          {f.state === 'done' && f.kind === 'text' && <p className="hint">The text of this file is shown on the left.</p>}
+        </aside>}
+      </div>
+    </div>
+  </>, document.body)
+}

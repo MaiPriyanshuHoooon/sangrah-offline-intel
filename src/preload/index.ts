@@ -21,6 +21,8 @@ export type ReportOpts = import('../main/reports').ReportOpts
 export type Dashboard = Omit<ReturnType<typeof import('../main/insight').dashboard>, 'latest' | 'high_unlinked'> & { latest: Entry[]; high_unlinked: { count: number; entries: Entry[] } }
 export type Entry = Draft & { id: number; sno: string; location: string; formation: string; arm: string; category: string; appointments: string | null; appointment_ids_json: string; attachment_count: number; created_at: string; link: 'linked' | 'pending' | 'none'; lat: number | null; lon: number | null }
 
+export type FileRow = import('../main/attachments').FileRow
+export type OpenFile = FileRow & { entry_id: number; sno: string; kind: import('../main/attachments').FileKind; bytes: Uint8Array<ArrayBuffer>; text: string | null; ocr: number }
 export type PickedFile = { id: number; name: string; mime: string; preview: string | null }
 
 const api = {
@@ -45,8 +47,13 @@ const api = {
   // before the first save: pick now, attach once the entry exists
   pickFiles: () => ipcRenderer.invoke('files:pick') as Promise<PickedFile[]>,
   attachPicked: (entryId: number, ids: number[]) => ipcRenderer.invoke('files:attachPicked', entryId, ids) as Promise<string[]>,
-  files: (entryId: number) => ipcRenderer.invoke('files:list', entryId) as Promise<{ id: number; name: string; mime: string }[]>,
+  files: (entryId: number) => ipcRenderer.invoke('files:list', entryId) as Promise<FileRow[]>,
   preview: (id: number) => ipcRenderer.invoke('files:preview', id) as Promise<string | null>,
+  openFile: (id: number) => ipcRenderer.invoke('files:open', id) as Promise<OpenFile>,
+  // reading in the background: take the next waiting file, hand its text back (null = could not be read)
+  nextFile: () => ipcRenderer.invoke('files:next') as Promise<{ token: number; kind: 'pdf' | 'image'; bytes: Uint8Array<ArrayBuffer> } | null>,
+  fileText: (token: number, text: string | null, ocr?: boolean) => ipcRenderer.invoke('files:text', token, text, ocr) as Promise<void>,
+  readAgain: (id: number) => ipcRenderer.invoke('files:again', id) as Promise<void>,
   exportFile: (id: number) => ipcRenderer.invoke('files:export', id) as Promise<boolean>,
   dashboard: (o?: { quietDays?: number }) => ipcRenderer.invoke('insight:dashboard', o) as Promise<Dashboard>,
   // location / formation (with sub-formations) / appointment

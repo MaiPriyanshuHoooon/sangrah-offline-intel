@@ -1,5 +1,5 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, powerMonitor, session, shell } from 'electron'
-import { basename, join } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, powerMonitor, session, shell } from 'electron'
+import { basename, extname, join } from 'node:path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
@@ -7,6 +7,7 @@ import { backup, dataInfo, restore } from './backup.ts'
 import { registerMapScheme, handleMap, packName, hasContext } from './mappack.ts'
 import { isFirstRun, setPassword, verifyPassword, waitMs, lastLogin, hasRecovery, makeRecovery, recover, changePassword } from './auth.ts'
 import { ATTACH_EXT, fileKey, mimeOf, storeFile, decrypt } from './files.ts'
+import { docxText, getFile, kindOf, listFiles, nextWaiting, saveText, setState, txtText } from './attachments.ts'
 import { pdfOptions } from './pdf.ts'
 import { today, strongPassword } from '../shared/validate.ts'
 import { listLinks, linkSelected, selectionLinks, unlinkSelected, setLinkStatus, type Status } from './links.ts'
@@ -43,11 +44,13 @@ let dkey: string | null = null // DB key, kept only while unlocked (restore chec
 function lock(reason: string) {
   if (!db) return
   audit(db, 'lock', undefined, undefined, { reason })
+  for (const id of reading.values()) setState(db, id, 'waiting') // read again after the next sign in
   db.close()
   db = null
   fkey = null
   dkey = null
   picked.clear()
+  reading.clear()
   win.webContents.send('locked')
 }
 
@@ -174,7 +177,7 @@ ipcMain.handle('backup:restore', async () => {
   try { checkDb(join(src, 'sangrah.db'), dkey!, edition.MIGRATIONS) } catch (e) {
     return { ok: false as const, error: /not a database/.test(String(e)) ? "This backup doesn't open with the current password." : (e as Error).message }
   }
-  db!.close(); db = null
+  db!.close(); db = null; reading.clear()
   try {
     const res = restore(src, dataDir, dkey!, edition.MIGRATIONS)
     db = openDb(DB, dkey!, edition.MIGRATIONS)
@@ -189,6 +192,12 @@ ipcMain.handle('links:select', (_e, ids: number[]) => linkSelected(need(), ids))
 ipcMain.handle('links:selState', (_e, ids: number[]) => selectionLinks(need(), ids))
 ipcMain.handle('links:unselect', (_e, ids: number[]) => unlinkSelected(need(), ids))
 
+// Small picture for lists, so 50 photos don't travel at full size. GIF and WEBP can't be resized here and go as they are.
+const thumb = (mime: string, read: () => Buffer) => {
+  if (!mime.startsWith('image/')) return null
+  const b = read(), i = nativeImage.createFromBuffer(b)
+  return i.isEmpty() ? `data:${mime};base64,${b.toString('base64')}` : i.resize({ width: 96 }).toDataURL()
+}
 const pickFiles = async () => (await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Photos, sketches, documents', extensions: ATTACH_EXT }] })).filePaths
 function attach(entryId: number, src: string) {
   const d = need(), f = storeFile(FILES, fkey!, src)
@@ -198,7 +207,7 @@ function attach(entryId: number, src: string) {
 ipcMain.handle('files:attach', async (_e, entryId: number) => {
   need()
   const srcs = await pickFiles()
-  for (const src of srcs) attach(entryId, src)
+  for (const src of srcs) { attach(entryId, src); await new Promise(setImmediate) } // let the window breathe between files
   return srcs.length
 })
 // Before the first save there is no entry yet: main remembers the picked paths, the renderer only gets a number for each.
@@ -209,7 +218,7 @@ ipcMain.handle('files:pick', async () => {
   return (await pickFiles()).map((src) => {
     const id = ++pickNo, mime = mimeOf(src)
     picked.set(id, src)
-    return { id, name: basename(src), mime, preview: mime.startsWith('image/') ? `data:${mime};base64,${readFileSync(src).toString('base64')}` : null }
+    return { id, name: basename(src), mime, preview: thumb(mime, () => readFileSync(src)) }
   })
 })
 // Encrypts the picked files into the saved entry; returns the names that could not be read (moved, drive removed).
@@ -219,11 +228,39 @@ ipcMain.handle('files:attachPicked', (_e, entryId: number, ids: number[]) => ids
   picked.delete(id)
   try { attach(entryId, src); return [] } catch { return [basename(src)] }
 }))
-ipcMain.handle('files:list', (_e, entryId: number) => need().prepare('SELECT id, name, mime FROM attachment WHERE entry_id = ?').all(entryId))
+ipcMain.handle('files:list', (_e, entryId: number) => listFiles(need(), entryId))
 // Images come back as data URLs for preview; nothing decrypted touches the disk.
 ipcMain.handle('files:preview', (_e, id: number) => {
   const a = need().prepare('SELECT mime, path FROM attachment WHERE id = ?').get(id) as { mime: string; path: string }
-  return a.mime.startsWith('image/') ? `data:${a.mime};base64,${decrypt(fkey!, readFileSync(att(a.path))).toString('base64')}` : null
+  return thumb(a.mime, () => decrypt(fkey!, readFileSync(att(a.path))))
+})
+// Files are read one by one in the background. PDFs and pictures go to the renderer's sandbox; Word and text are read here.
+// The token ties a result to the hand-out, so a late one can't land after a lock or a restore.
+const reading = new Map<number, number>()
+let token = 0
+const store = (id: number, text: string, ocr = false) => saveText(need(), id, text, '', ocr)
+ipcMain.handle('files:next', async () => {
+  const d = need()
+  for (let f; db === d && (f = nextWaiting(d, [...reading.values()])); await new Promise(setImmediate)) {
+    const kind = kindOf(f.name)
+    if (kind === 'other') { setState(d, f.id, 'none'); continue }
+    try {
+      const buf = decrypt(fkey!, readFileSync(att(f.path)))
+      if (kind !== 'text') { reading.set(++token, f.id); return { token, kind, bytes: buf } }
+      store(f.id, extname(f.name).toLowerCase() === '.txt' ? txtText(buf) : docxText(buf))
+    } catch { setState(d, f.id, 'failed') }
+  }
+  return null
+})
+ipcMain.handle('files:text', (_e, t: number, text: string | null, ocr?: boolean) => {
+  const id = reading.get(t); if (!id) return
+  reading.delete(t)
+  if (typeof text === 'string') store(id, text, !!ocr); else setState(need(), id, 'failed')
+})
+ipcMain.handle('files:again', (_e, id: number) => { setState(need(), id, 'waiting') })
+ipcMain.handle('files:open', (_e, id: number) => {
+  const d = need(), { path, skipped, ...f } = getFile(d, id)
+  return { ...f, kind: kindOf(f.name), sno: (d.prepare('SELECT sno FROM entry WHERE id = ?').get(f.entry_id) as { sno: string }).sno, bytes: decrypt(fkey!, readFileSync(att(path))) }
 })
 ipcMain.handle('files:export', async (_e, id: number) => {
   const d = need()

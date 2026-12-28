@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Entry, LinkPair, LinkStatus } from '../../preload'
 import { Ic, fmtDate, toast } from '../ui'
 import { ui } from '@edition/ui'
+import { EntryFiles } from './Files'
 
 // Right panel: the selected entry, links waiting for a decision, and decided links.
 export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, onClose }: { id?: number; onShow: (id: number) => void; onEdit: (id: number) => void; onStep: (d: 1 | -1) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
@@ -25,6 +26,7 @@ export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, on
       <dl className="insp-dl">
         {ui.details(e)}
       </dl>
+      <EntryFiles id={e.id} />
       <EntryLinks id={e.id} onShow={onShow} />
       <div className="insp-foot">
         <button className="btn sm" onClick={() => onEdit(e.id)}>Edit</button>

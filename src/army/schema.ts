@@ -1,3 +1,4 @@
+import { FILES_SQL } from '../main/attachments.ts'
 import { seedSql, indiaSql, citiesSql } from '../main/seed.ts'
 
 // Each item = one schema version; appended, never edited.
@@ -52,5 +53,6 @@ export const MIGRATIONS = [
   `,
   indiaSql(),
   citiesSql(),
-  `ALTER TABLE entry ADD COLUMN grading TEXT;`
+  `ALTER TABLE entry ADD COLUMN grading TEXT;`,
+  FILES_SQL
 ]

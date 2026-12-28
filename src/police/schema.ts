@@ -1,3 +1,4 @@
+import { FILES_SQL } from '../main/attachments.ts'
 import { citiesSql } from '../main/seed.ts'
 
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`
@@ -65,5 +66,6 @@ export const MIGRATIONS = [
     seed('source_type', ['Informer', 'Beat report', 'Seizure memo', 'Open source', 'Other agency', 'Complaint', 'Technical']),
     seed('team', ['Narcotics cell', 'Crime Branch', 'Special Branch', 'STF', 'District intelligence cell']),
     citiesSql()
-  ].join('\n')
+  ].join('\n'),
+  FILES_SQL
 ]

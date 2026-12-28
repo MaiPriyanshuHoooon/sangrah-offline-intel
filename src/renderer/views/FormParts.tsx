@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Duplicate, Lists, PickedFile } from '../../preload'
 import { CREDIBILITY, RELIABILITY } from '../../shared/validate'
 import { Ic, Select, fmtDate, toast } from '../ui'
+import { readFiles } from '../reader'
+import { FileViewer } from './Files'
 import { kmBetween, placeNear } from './MapView'
 
 // Entry-form pieces both editions use.
@@ -10,7 +12,7 @@ import { kmBetween, placeNear } from './MapView'
 export function useAttachments(entryId?: number) {
   const [files, setFiles] = useState<{ id: number; name: string; mime: string }[]>([])
   const [previews, setPreviews] = useState<Record<number, string>>({})
-  const [picked, setPicked] = useState<PickedFile[]>([])
+  const [picked, setPicked] = useState<PickedFile[]>([]), [view, setView] = useState<number>()
   const load = (id: number) => window.api.files(id).then(async (fs) => {
     setFiles(fs)
     for (const f of fs) if (f.mime.startsWith('image/')) { const p = await window.api.preview(f.id); if (p) setPreviews((x) => ({ ...x, [f.id]: p })) }
@@ -19,18 +21,18 @@ export function useAttachments(entryId?: number) {
   const flush = async (id: number) => {
     if (!picked.length) return
     const failed = await window.api.attachPicked(id, picked.map((f) => f.id))
-    setPicked([]); load(id)
+    setPicked([]); load(id); readFiles()
     if (failed.length) toast(`Entry saved, but could not read: ${failed.join(', ')}. Attach again.`)
   }
   const add = async () => {
-    if (entryId) { if (await window.api.attach(entryId)) load(entryId) }
+    if (entryId) { if (await window.api.attach(entryId)) { load(entryId); readFiles() } }
     else { const f = await window.api.pickFiles(); setPicked((x) => [...x, ...f]) }
   }
   const field = (
     <div className="field"><label>Attachments</label>
       <div className="att-list">
         {files.map((f) => (
-          <button type="button" key={f.id} className="att" onClick={() => window.api.exportFile(f.id)} title="Save a copy">
+          <button type="button" key={f.id} className="att" onClick={() => setView(f.id)} title="Open">
             {previews[f.id] ? <img src={previews[f.id]} alt="" /> : <Ic n="report" />}<span>{f.name}</span>
           </button>
         ))}
@@ -42,7 +44,8 @@ export function useAttachments(entryId?: number) {
         ))}
         <button type="button" className="btn sm" onClick={add}><Ic n="entry" />Attach files</button>
       </div>
-      <p className="hint">Photos and sketches (PNG, JPG, GIF, WEBP), PDF, Word or text files. Stored encrypted.</p>
+      <p className="hint">Photos and sketches (PNG, JPG, GIF, WEBP), PDF, Word or text files. Stored encrypted. Their text is read in the background, so search finds it.</p>
+      {view && <FileViewer id={view} onClose={() => setView(undefined)} />}
     </div>
   )
   return { field, flush, clear: () => { setFiles([]); setPicked([]); setPreviews({}) } }
