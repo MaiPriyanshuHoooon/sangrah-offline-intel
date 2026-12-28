@@ -4,7 +4,7 @@
 
 ## Algorithm
 1. Phones, IMEI, vehicles, accounts, UPI and names are offered with Confirm or Ignore (police).
-2. The rest is only shown beside the file. IDs such as Aadhaar are never added to an entry: the entry form forbids them.
+2. The rest is only shown beside the file. ID numbers can be confirmed too since P8-28.
 3. Aadhaar and card numbers must have a right check digit, or their name just before them (Aadhaar).
 4. A new name is seen only after a cue: Name:, Shri, S/o, Accused: and so on.
 5. The army edition shows everything in the list.
