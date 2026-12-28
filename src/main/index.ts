@@ -7,7 +7,7 @@ import { backup, dataInfo, restore } from './backup.ts'
 import { registerMapScheme, handleMap, packName, hasContext } from './mappack.ts'
 import { isFirstRun, setPassword, verifyPassword, waitMs, lastLogin, hasRecovery, makeRecovery, recover, changePassword } from './auth.ts'
 import { ATTACH_EXT, fileKey, mimeOf, storeFile, decrypt } from './files.ts'
-import { docxText, getFile, kindOf, listFiles, nextWaiting, saveText, setState, txtText } from './attachments.ts'
+import { docxText, getFile, kindOf, listFiles, nextWaiting, saveText, setState, skipFound, txtText } from './attachments.ts'
 import { pdfOptions } from './pdf.ts'
 import { today, strongPassword } from '../shared/validate.ts'
 import { listLinks, linkSelected, selectionLinks, unlinkSelected, setLinkStatus, type Status } from './links.ts'
@@ -238,7 +238,7 @@ ipcMain.handle('files:preview', (_e, id: number) => {
 // The token ties a result to the hand-out, so a late one can't land after a lock or a restore.
 const reading = new Map<number, number>()
 let token = 0
-const store = (id: number, text: string, ocr = false) => saveText(need(), id, text, '', ocr)
+const store = (id: number, text: string, ocr = false) => saveText(need(), id, text, edition.numbersIn(text).map((n) => n.key).join(' '), ocr)
 ipcMain.handle('files:next', async () => {
   const d = need()
   for (let f; db === d && (f = nextWaiting(d, [...reading.values()])); await new Promise(setImmediate)) {
@@ -260,8 +260,9 @@ ipcMain.handle('files:text', (_e, t: number, text: string | null, ocr?: boolean)
 ipcMain.handle('files:again', (_e, id: number) => { setState(need(), id, 'waiting') })
 ipcMain.handle('files:open', (_e, id: number) => {
   const d = need(), { path, skipped, ...f } = getFile(d, id)
-  return { ...f, kind: kindOf(f.name), sno: (d.prepare('SELECT sno FROM entry WHERE id = ?').get(f.entry_id) as { sno: string }).sno, bytes: decrypt(fkey!, readFileSync(att(path))) }
+  return { ...f, kind: kindOf(f.name), sno: (d.prepare('SELECT sno FROM entry WHERE id = ?').get(f.entry_id) as { sno: string }).sno, bytes: decrypt(fkey!, readFileSync(att(path))), found: edition.findIn(d, id) }
 })
+ipcMain.handle('files:found', (_e, id: number, kind: any, name: string, add: boolean) => (add ? edition.addFound(need(), id, kind, name) : (skipFound(need(), id, kind, name), 0)))
 ipcMain.handle('files:export', async (_e, id: number) => {
   const d = need()
   const a = d.prepare('SELECT name, path FROM attachment WHERE id = ?').get(id) as { name: string; path: string }

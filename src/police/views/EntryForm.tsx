@@ -43,6 +43,11 @@ export default function EntryForm({ lists, editId, onDone, onShow, reload }: { l
   const auto = useRef<number>(undefined) // station filled in from the limits, so a new place may replace it
 
   useEffect(() => { if (editId) api.entry(editId).then((e) => { setD(fromEntry(e)); setSno(e.sno); setDraft(!!e.draft) }) }, [editId])
+  // A detail confirmed from a file is on the entry already: show it here too, or saving would take it off again.
+  useEffect(() => {
+    const add = (ev: Event) => { const { entry, kind, name } = (ev as CustomEvent).detail; if (entry === entryId) setD((x) => ({ ...x, entities: [...(x.entities ?? []), { kind, name }] })) }
+    addEventListener('found', add); return () => removeEventListener('found', add)
+  }, [entryId])
   useEffect(() => { if (entryId) api.actions({ entry_id: entryId }).then(setActs) }, [entryId, status])
 
   const clean = (asDraft: boolean) => ({ ...d, draft: asDraft, entities: (d.entities ?? []).filter((x) => x.name.trim()) }) as PDraft

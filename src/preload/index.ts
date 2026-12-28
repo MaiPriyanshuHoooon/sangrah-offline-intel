@@ -22,7 +22,7 @@ export type Dashboard = Omit<ReturnType<typeof import('../main/insight').dashboa
 export type Entry = Draft & { id: number; sno: string; location: string; formation: string; arm: string; category: string; appointments: string | null; appointment_ids_json: string; attachment_count: number; file_hit?: string; created_at: string; link: 'linked' | 'pending' | 'none'; lat: number | null; lon: number | null }
 
 export type FileRow = import('../main/attachments').FileRow
-export type OpenFile = FileRow & { entry_id: number; sno: string; kind: import('../main/attachments').FileKind; bytes: Uint8Array<ArrayBuffer>; text: string | null; ocr: number }
+export type OpenFile = FileRow & { entry_id: number; sno: string; kind: import('../main/attachments').FileKind; bytes: Uint8Array<ArrayBuffer>; text: string | null; ocr: number; found: import('../main/attachments').Found[] }
 export type PickedFile = { id: number; name: string; mime: string; preview: string | null }
 
 const api = {
@@ -54,6 +54,8 @@ const api = {
   nextFile: () => ipcRenderer.invoke('files:next') as Promise<{ token: number; kind: 'pdf' | 'image'; bytes: Uint8Array<ArrayBuffer> } | null>,
   fileText: (token: number, text: string | null, ocr?: boolean) => ipcRenderer.invoke('files:text', token, text, ocr) as Promise<void>,
   readAgain: (id: number) => ipcRenderer.invoke('files:again', id) as Promise<void>,
+  // something found in a file: add = put it on the entry (returns the number of possible links), else ignore it from now on
+  decideFound: (id: number, kind: string, name: string, add: boolean) => ipcRenderer.invoke('files:found', id, kind, name, add) as Promise<number>,
   exportFile: (id: number) => ipcRenderer.invoke('files:export', id) as Promise<boolean>,
   dashboard: (o?: { quietDays?: number }) => ipcRenderer.invoke('insight:dashboard', o) as Promise<Dashboard>,
   // location / formation (with sub-formations) / appointment

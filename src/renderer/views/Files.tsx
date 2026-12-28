@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { FileRow, OpenFile } from '../../preload'
 import { drawPage, openPdf, readFiles } from '../reader'
-import { Hl, Ic } from '../ui'
+import { Hl, Ic, toast } from '../ui'
 
 const STATE = { waiting: 'Waiting to be read', done: 'Text read', failed: 'Could not be read', none: 'Old Word file: save a copy to open it' }
 
@@ -66,6 +66,12 @@ export function FileViewer({ id, ids = [id], onGo, onClose }: { id: number; ids?
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } else if (!e.metaKey && !e.ctrlKey && e.key !== 'Tab') e.stopPropagation() }
     addEventListener('keydown', k, true); return () => { removeEventListener('keydown', k, true); from?.focus() }
   }, [])
+  const decide = async (kind: string, name: string, add: boolean) => {
+    const links = await window.api.decideFound(id, kind, name, add); load()
+    if (!add) return
+    dispatchEvent(new CustomEvent('found', { detail: { entry: f!.entry_id, kind, name } })); dispatchEvent(new Event('links'))
+    toast(`${name} added to ${f!.sno}.${links ? ` ${links} possible link${links > 1 ? 's' : ''} to review.` : ''}`)
+  }
   const i = ids.indexOf(id)
   return createPortal(<>
     <div className="scrim" onClick={onClose} />
@@ -81,8 +87,11 @@ export function FileViewer({ id, ids = [id], onGo, onClose }: { id: number; ids?
           {f.state === 'waiting' && <p className="hint">Waiting to be read. You can keep working meanwhile.</p>}
           {f.state === 'failed' && <p className="hint">The text could not be read. <button className="lnk" onClick={async () => { await window.api.readAgain(id); load(); readFiles() }}>Try again</button></p>}
           {!!f.ocr && !!f.text && <p className="hint">Read from a picture, so check it against the original.</p>}
+          {!!f.found.length && <><h3>Found in this file</h3><p className="hint">Nothing is added until you confirm it.</p>
+            <ul className="fv-found">{f.found.map((x) => <li key={x.kind + x.name}><small>{x.label}</small><b className="num">{x.name}</b>{!!x.also.length && <small>Also in {x.also.join(', ')}</small>}
+              <span><button className="btn sm primary" onClick={() => decide(x.kind, x.name, true)}><Ic n="check" />Confirm</button><button className="btn sm" onClick={() => decide(x.kind, x.name, false)}>Ignore</button></span></li>)}</ul></>}
           {f.state === 'done' && f.kind !== 'text' && (f.text?.trim() ? <><h3>Text read</h3><pre className="fv-read">{f.text}</pre></> : <p className="hint">No text found in this file.</p>)}
-          {f.state === 'done' && f.kind === 'text' && <p className="hint">Search finds the words of this file.</p>}
+          {f.state === 'done' && f.kind === 'text' && !f.found.length && <p className="hint">Search finds the words of this file.</p>}
         </aside>}
       </div>
     </div>
