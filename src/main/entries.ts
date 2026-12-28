@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { audit } from './db.ts'
+import { IN_FILES, withFileHits } from './attachments.ts'
 import { validate, type Draft } from '../shared/validate.ts'
 
 export type { Draft }
@@ -139,10 +140,10 @@ export function filterSql(f: Filter) {
   // Typed text matches the input words (FTS) or any other field: S No, date, grid ref, priority, or the name of the place, formation, arm, category or an appointment.
   if (q) {
     const t = f.text!.trim(), has = `%${t}%`, name = (tbl: string, col: string) => `e.${col} IN (SELECT id FROM ${tbl} WHERE name LIKE ?)`
-    add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR e.sno LIKE ? OR replace(e.sno, '-', '') LIKE ? OR e.date LIKE ? OR e.grid_ref LIKE ? OR e.priority LIKE ?
+    add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR ${IN_FILES} OR e.sno LIKE ? OR replace(e.sno, '-', '') LIKE ? OR e.date LIKE ? OR e.grid_ref LIKE ? OR e.priority LIKE ?
       OR ${name('location', 'location_id')} OR ${name('formation', 'formation_id')} OR ${name('arm', 'arm_id')} OR ${name('category', 'category_id')}
       OR e.id IN (SELECT entry_id FROM entry_appointment WHERE appointment_id IN (SELECT id FROM appointment WHERE name LIKE ?)))`,
-      q, `${t}%`, `${t}%`, `${t}%`, has, t, has, has, has, has, has)
+      q, q, `${t}%`, `${t}%`, `${t}%`, has, t, has, has, has, has, has)
   }
   if (f.from) add('e.date >= ?', f.from)
   if (f.to) add('e.date <= ?', f.to)
@@ -161,7 +162,7 @@ export function searchEntries(db: DB, f: Filter = {}) {
   // LEFT JOIN keeps S No / place hits; their null rank sorts them first.
   // MATERIALIZED: ask the word index once, not again for every row.
   const ranked = 'WITH f AS MATERIALIZED (SELECT rowid fid, rank frank FROM entry_fts WHERE entry_fts MATCH ?) ' + SELECT.replace('FROM entry e', 'FROM entry e LEFT JOIN f ON f.fid = e.id')
-  return db.prepare(`${ranked}${sql} ORDER BY f.frank, e.date DESC, e.id DESC LIMIT 500`).all(q, ...args)
+  return withFileHits(db, db.prepare(`${ranked}${sql} ORDER BY f.frank, e.date DESC, e.id DESC LIMIT 500`).all(q, ...args) as { id: number; attachment_count: number }[], q)
 }
 
 const trigrams = (s: string) => {

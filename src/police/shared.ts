@@ -34,7 +34,7 @@ export type PDraft = {
 export type PEntry = Omit<PDraft, 'extra' | 'entities' | 'action' | 'draft'> & {
   id: number; sno: string; draft: number; extra: string | null; entities_json: string; created_at: string
   location: string; lat: number | null; lon: number | null; station: string | null; district: string | null; category: string; mo: string | null; source_type: string | null
-  attachment_count: number; open_actions: number; link: 'linked' | 'pending' | 'none'
+  attachment_count: number; file_hit?: string; open_actions: number; link: 'linked' | 'pending' | 'none'
 }
 export type EntityOnEntry = { id: number; kind: EntityKind; name: string; alias: string | null; role: string | null; protect: number }
 export const entitiesOf = (e: { entities_json: string }) => JSON.parse(e.entities_json || '[]') as EntityOnEntry[]

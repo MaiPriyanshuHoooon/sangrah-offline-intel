@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { FileHit } from './Files'
 import type { Entry, Filter, Lists } from '../../preload'
 import { CatChip, Empty, Hl, RowMenu, blankClick, Ic, LinkBadge, Seg, Skeleton, catKey, fmtDate, toast } from '../ui'
 import SelBar, { usePicked } from './SelBar'
@@ -100,7 +101,7 @@ export default function Register({ lists, text: topText = '', focus, only, onAll
                   <label className="ck" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.sno}`} checked={picked.has(r.id)} onChange={(e) => flip([r.id], e.target.checked)} /></label>
                   <span className="r-id num"><Hl s={r.sno} q={text} /></span><span className="r-date num">{fmtDate(r.date).slice(0, 6)}</span>
                   <span className="r-loc"><span className="ent-name"><Hl s={r.location} q={text} /></span></span><span className="r-form"><Hl s={r.formation} q={text} /></span>
-                  <span className="r-cat"><CatChip c={r.category} /></span><span className="r-text"><Hl s={r.input} q={text} /></span><span className="r-st"><LinkBadge l={r.link} /></span>
+                  <span className="r-cat"><CatChip c={r.category} /></span><span className="r-text">{r.file_hit ? <FileHit s={r.file_hit} q={text} /> : <Hl s={r.input} q={text} />}</span><span className="r-st"><LinkBadge l={r.link} /></span>
                   <RowMenu sno={r.sno} onEdit={() => onOpen(r.id)} onDelete={async () => { await window.api.deleteEntry(r.id); reload(); toast(`${r.sno} deleted.`, ['Undo', async () => { await window.api.undeleteEntry(r.id); reload() }]) }} />
                 </div>
               ))}</div>

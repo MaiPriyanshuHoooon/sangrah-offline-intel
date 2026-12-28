@@ -1,4 +1,5 @@
 import { CatChip, Hl, LinkBadge, RowMenu, blankClick, fmtDate, toast, type Opt } from '../../renderer/ui'
+import { FileHit } from '../../renderer/views/Files'
 import { inside } from '../../renderer/views/MapView'
 import { api } from '../api'
 import { entitiesOf, type PEntry, type PLists } from '../shared'
@@ -21,7 +22,7 @@ export function EntryRow({ e, q, onSelect, onOpen, reload, pick, cls = '' }: { e
       {pick && <label className="ck" onClick={(k) => k.stopPropagation()}><input type="checkbox" aria-label={`Select ${e.sno}`} checked={pick.on} onChange={(k) => pick.flip([e.id], k.target.checked)} /></label>}
       <span className="r-id num p-id"><Hl s={e.sno} q={q} /></span><span className="r-date num">{fmtDate(e.date).slice(0, 6)}</span>
       <span className="r-loc"><span className="ent-name"><Hl s={e.location ?? 'No place yet'} q={q} /></span></span>
-      <span className="r-cat">{e.category && <CatChip c={e.category} />}</span><span className="r-text"><Hl s={e.input} q={q} /></span>
+      <span className="r-cat">{e.category && <CatChip c={e.category} />}</span><span className="r-text">{e.file_hit ? <FileHit s={e.file_hit} q={q} /> : <Hl s={e.input} q={q} />}</span>
       <span className="r-form"><Hl s={who} q={q} /></span><span className="r-ver">{e.draft ? <span className="badge">Draft</span> : <VerBadge v={e.verification} />}</span><span className="r-st">{!e.draft && <LinkBadge l={e.link} />}</span>
       <RowMenu sno={e.sno} onEdit={() => onOpen(e.id)} onDelete={async () => { await api.deleteEntry(e.id); reload(); toast(`${e.sno} deleted.`, ['Undo', async () => { await api.undeleteEntry(e.id); reload() }]) }} />
     </div>

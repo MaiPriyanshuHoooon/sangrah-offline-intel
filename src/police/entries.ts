@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { audit } from '../main/db.ts'
+import { IN_FILES, withFileHits } from '../main/attachments.ts'
 import { findDuplicates, ftsQuery, linkedWith, nextSno, deleteEntry, undeleteEntry } from '../main/entries.ts'
 import { PROTECTED, EXTRA, keyOf, validate, type Action, type EntRef, type EntityKind, type NewAction, type PDraft, type PEntry, type PLists } from './shared.ts'
 import { today } from '../shared/validate.ts'
@@ -69,7 +70,7 @@ function row(db: DB, d: PDraft) {
 const aliases = (s?: string | null) => (s ?? '').split(/[,;]/).map((x) => x.trim()).filter(Boolean)
 
 // Finds the person, phone, vehicle… by id or by its normal form, or adds it.
-function entityId(db: DB, r: EntRef) {
+export function entityId(db: DB, r: EntRef) {
   const key = keyOf(r.kind, r.name)
   const have = (r.id ? db.prepare('SELECT id, alias FROM entity WHERE id = ? AND kind = ?').get(r.id, r.kind) : undefined) ?? db.prepare('SELECT id, alias FROM entity WHERE kind = ? AND key = ?').get(r.kind, key)
   const x = have as { id: number; alias: string | null } | undefined
@@ -162,13 +163,13 @@ export function filterSql(f: Filter) {
   for (const t of (f.text ?? '').split(',').map((x) => x.trim())) {
     const q = t && ftsQuery(t); if (!q) continue
     const has = `%${t}%`, name = (tbl: string, col: string) => `e.${col} IN (SELECT id FROM ${tbl} WHERE name LIKE ?)`
-    add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR e.sno LIKE ? OR replace(e.sno, '-', '') LIKE ? OR e.date LIKE ? OR e.occurred_on LIKE ?
+    add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR ${IN_FILES} OR e.sno LIKE ? OR replace(e.sno, '-', '') LIKE ? OR e.date LIKE ? OR e.occurred_on LIKE ?
       OR e.grading = upper(?) OR e.priority LIKE ? OR e.verification LIKE ? OR e.case_stage LIKE ? OR e.shared_with LIKE ? OR CAST(e.persons AS TEXT) = ?
       OR ${name('location', 'location_id')} OR ${name('category', 'category_id')} OR ${name('mo', 'mo_id')} OR ${name('source_type', 'source_type_id')}
       OR e.station_id IN (SELECT s.id FROM station s LEFT JOIN station d ON d.id = s.parent_id WHERE s.name LIKE ? OR d.name LIKE ?)
       OR e.id IN (SELECT ac.entry_id FROM action ac LEFT JOIN team tm ON tm.id = ac.team_id WHERE ac.task LIKE ? OR ac.outcome LIKE ? OR ac.result LIKE ? OR tm.name LIKE ?)
       OR e.id IN (SELECT ee.entry_id FROM entry_entity ee JOIN entity x ON x.id = ee.entity_id WHERE ${likeEntity} OR ee.role LIKE ? OR x.status LIKE ? OR x.notes LIKE ?))`,
-      q, `${t}%`, `${t}%`, `${t}%`, `${t}%`, t, t, `${t}%`, has, has, t, has, has, has, has, has, has, has, has, has, has, ...likeArgs(t), t, has, has)
+      q, q, `${t}%`, `${t}%`, `${t}%`, `${t}%`, t, t, `${t}%`, has, has, t, has, has, has, has, has, has, has, has, has, has, ...likeArgs(t), t, has, has)
   }
   if (f.from) add('e.date >= ?', f.from)
   if (f.to) add('e.date <= ?', f.to)
@@ -182,7 +183,8 @@ export function filterSql(f: Filter) {
 
 export function searchEntries(db: DB, f: Filter = {}, limit = 500) {
   const { sql, args } = filterSql(f)
-  return db.prepare(`SELECT ${FIELDS} WHERE e.deleted_at IS NULL AND e.draft = ${f.drafts ? 1 : 0}${sql} ORDER BY e.date DESC, e.id DESC LIMIT ?`).all(...args, limit) as PEntry[]
+  const rows = db.prepare(`SELECT ${FIELDS} WHERE e.deleted_at IS NULL AND e.draft = ${f.drafts ? 1 : 0}${sql} ORDER BY e.date DESC, e.id DESC LIMIT ?`).all(...args, limit) as PEntry[]
+  return withFileHits(db, rows, ftsQuery((f.text ?? '').split(',')[0]))
 }
 
 // Names already in the register, for the form's suggestions and the profile picker; most used first.

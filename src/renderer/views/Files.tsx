@@ -3,9 +3,12 @@ import { createPortal } from 'react-dom'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import type { FileRow, OpenFile } from '../../preload'
 import { drawPage, openPdf, readFiles } from '../reader'
-import { Ic } from '../ui'
+import { Hl, Ic } from '../ui'
 
 const STATE = { waiting: 'Waiting to be read', done: 'Text read', failed: 'Could not be read', none: 'Old Word file: save a copy to open it' }
+
+// Search result text when the match is inside a file.
+export const FileHit = ({ s, q }: { s: string; q?: string }) => <span className="f-hit"><Ic n="clip" /><Hl s={s} q={q} /></span>
 
 // Attachments in the details panel.
 export function EntryFiles({ id }: { id: number }) {
@@ -79,7 +82,7 @@ export function FileViewer({ id, ids = [id], onGo, onClose }: { id: number; ids?
           {f.state === 'failed' && <p className="hint">The text could not be read. <button className="lnk" onClick={async () => { await window.api.readAgain(id); load(); readFiles() }}>Try again</button></p>}
           {!!f.ocr && !!f.text && <p className="hint">Read from a picture, so check it against the original.</p>}
           {f.state === 'done' && f.kind !== 'text' && (f.text?.trim() ? <><h3>Text read</h3><pre className="fv-read">{f.text}</pre></> : <p className="hint">No text found in this file.</p>)}
-          {f.state === 'done' && f.kind === 'text' && <p className="hint">The text of this file is shown on the left.</p>}
+          {f.state === 'done' && f.kind === 'text' && <p className="hint">Search finds the words of this file.</p>}
         </aside>}
       </div>
     </div>
