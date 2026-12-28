@@ -13,7 +13,7 @@ Source: `SANGRAH Proposal.pdf` (9 pages). One workstation, one operator, fully o
 | FR-01 | Password login; the app locks after N idle minutes (default 10) |
 | FR-02 | Every add/change/delete/report/backup is written to an append-only activity log with date-time |
 | FR-03 | Master lists: formations (tree: Command → Corps → Div → Bde → Unit), arms, categories, appointments, locations (name + lat/lon + grid ref). Set up once, can be added to later |
-| FR-04 | New entry form with 9 fields: S No (auto `SGR####`), Date, Location, Corps/Formation, Regiment/Arms, Input (free text), Strength (exact or approx), Category, Appointment(s) |
+| FR-04 | New entry form with 9 fields: S No (auto, by category: `HUM-0001`), Date, Location, Corps/Formation, Regiment/Arms, Input (free text), Strength (exact or approx), Category, Appointment(s) |
 | FR-05 | Optional fields: source, collection date, tags, grid ref, remarks, priority (Low/Med/High) |
 | FR-06 | Attachments (photos, sketches, documents) stored encrypted |
 | FR-07 | Location is picked from the list or by clicking on the map |

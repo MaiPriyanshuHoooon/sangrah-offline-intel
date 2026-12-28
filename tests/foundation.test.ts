@@ -55,13 +55,13 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
 
   const d = { date: '2026-12-01', location_id: 1, formation_id: 2, arm_id: 1, category_id: 1, input: ' Movement seen ', appointment_ids: [1, 1, 2] }
   const a = createEntry(db, d), dup = createEntry(db, d), b = createEntry(db, d, true)
-  assert.deepEqual([a.ok && a.sno, b.ok && b.sno], ['SGR0001', 'SGR0002'])
-  assert.ok(!dup.ok && dup.duplicates?.[0].sno === 'SGR0001')
+  assert.deepEqual([a.ok && a.sno, b.ok && b.sno], ['HUM-0001', 'HUM-0002'])
+  assert.ok(!dup.ok && dup.duplicates?.[0].sno === 'HUM-0001')
   assert.ok(createEntry(db, { ...d, date: '2026-12-05' }).ok && similarity('abc def', 'xyz') < 0.2)
   // formation 1 is the parent of 2, word search is prefix + case blind, quotes can't break FTS
   assert.equal(searchEntries(db, { formation_id: 1, text: 'MOVE "' }).length, 3)
   assert.equal(searchEntries(db, { text: 'ridge' }).length, 0)
-  assert.deepEqual(searchEntries(db, { text: 'sgr0002' }).map((e: any) => e.sno), ['SGR0002']) // S No search
+  assert.deepEqual(searchEntries(db, { text: 'hum0002' }).map((e: any) => e.sno), ['HUM-0002']) // S No search
   assert.equal(searchEntries(db, { text: l.categories.find((c: any) => c.id === 1).name }).length, 3) // any field: category name
   const bad = createEntry(db, { ...d, input: '', date: '2999-01-01' })
   assert.ok(!bad.ok && bad.errors.input && bad.errors.date)
@@ -69,7 +69,7 @@ test('entries: seed lists, S No, validation, soft delete, encrypted files', asyn
   assert.ok(!big.ok && big.errors.input && big.errors.remarks)
 
   deleteEntry(db, 1)
-  assert.deepEqual(listEntries(db).map((e: any) => [e.sno, e.input, e.appointments]), [['SGR0003', 'Movement seen', l.appointments.slice(0, 2).map((x: any) => x.name).join(', ')], ['SGR0002', 'Movement seen', l.appointments.slice(0, 2).map((x: any) => x.name).join(', ')]])
+  assert.deepEqual(listEntries(db).map((e: any) => [e.sno, e.input, e.appointments]), [['HUM-0003', 'Movement seen', l.appointments.slice(0, 2).map((x: any) => x.name).join(', ')], ['HUM-0002', 'Movement seen', l.appointments.slice(0, 2).map((x: any) => x.name).join(', ')]])
 
   undeleteEntry(db, 1); assert.equal(listEntries(db).length, 3); deleteEntry(db, 1)
 
@@ -204,8 +204,8 @@ test('report: service-writing letter as a pure function', async () => {
   // data: date range + filter, or the picked ids; formations as full paths
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32), MIGRATIONS)
   for (const date of ['2026-12-02', '2026-11-01']) createEntry(db, { date, location_id: 2, formation_id: 3, arm_id: 1, category_id: 1, input: 'x' + date }, true)
-  assert.deepEqual(reportData(db, { ...opts, filter: { location_id: 2 } }).entries.map((x) => [x.sno, x.formation]), [['SGR0001', 'Northern Command / XIV Corps / 3 Div']])
-  assert.deepEqual(reportData(db, { ...opts, ids: [2] }).entries.map((x) => x.sno), ['SGR0002'])
+  assert.deepEqual(reportData(db, { ...opts, filter: { location_id: 2 } }).entries.map((x) => [x.sno, x.formation]), [['HUM-0001', 'Northern Command / XIV Corps / 3 Div']])
+  assert.deepEqual(reportData(db, { ...opts, ids: [2] }).entries.map((x) => x.sno), ['HUM-0002'])
   assert.equal(reportData(db, { ...opts, filter: { category_ids: [2, 3] } }).entries.length, 0)
 })
 

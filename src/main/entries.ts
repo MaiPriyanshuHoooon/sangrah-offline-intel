@@ -46,7 +46,14 @@ export function removeListItem(db: DB, kind: ListKind, id: number) {
   return { ok: true as const }
 }
 
-const nextSno = (db: DB) => 'SGR' + String(((db.prepare('SELECT MAX(id) m FROM entry').get() as { m: number | null }).m ?? 0) + 1).padStart(4, '0')
+// S No = first three letters of the category + that code's own count: Narcotics → NAR-0001. Never reused: deleted entries still count.
+export function nextSno(db: DB, categoryId?: number | null) {
+  const name = categoryId ? (db.prepare('SELECT name FROM category WHERE id = ?').get(categoryId) as { name: string } | undefined)?.name : 'Draft'
+  const code = (name ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3).padEnd(3, 'X') // XXX: a name with no English letters
+  // The range '-' to '.' covers every "NAR-…", and lets the unique index answer.
+  const last = db.prepare('SELECT max(CAST(substr(sno, 5) AS INTEGER)) n FROM entry WHERE sno >= ? AND sno < ?').get(`${code}-`, `${code}.`) as { n: number | null }
+  return `${code}-${String((last.n ?? 0) + 1).padStart(4, '0')}`
+}
 
 const COLS = ['date', 'location_id', 'formation_id', 'arm_id', 'category_id', 'input', 'strength', 'strength_approx',
   'source', 'collected_on', 'tags', 'grid_ref', 'remarks', 'priority', 'grading'] as const
@@ -65,7 +72,7 @@ export function createEntry(db: DB, d: Draft, force = false) {
   const duplicates = force ? [] : findDuplicates(db, d)
   if (duplicates.length) return { ok: false as const, errors, duplicates }
   return db.transaction(() => {
-    const sno = nextSno(db)
+    const sno = nextSno(db, d.category_id)
     const r = db.prepare(`INSERT INTO entry (sno, ${COLS.join(', ')}) VALUES (?, ${COLS.map(() => '?').join(', ')})`).run(sno, ...row(d))
     const id = Number(r.lastInsertRowid)
     setAppointments(db, id, d.appointment_ids)
@@ -132,10 +139,10 @@ export function filterSql(f: Filter) {
   // Typed text matches the input words (FTS) or any other field: S No, date, grid ref, priority, or the name of the place, formation, arm, category or an appointment.
   if (q) {
     const t = f.text!.trim(), has = `%${t}%`, name = (tbl: string, col: string) => `e.${col} IN (SELECT id FROM ${tbl} WHERE name LIKE ?)`
-    add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR e.sno LIKE ? OR e.date LIKE ? OR e.grid_ref LIKE ? OR e.priority LIKE ?
+    add(`(e.id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?) OR e.sno LIKE ? OR replace(e.sno, '-', '') LIKE ? OR e.date LIKE ? OR e.grid_ref LIKE ? OR e.priority LIKE ?
       OR ${name('location', 'location_id')} OR ${name('formation', 'formation_id')} OR ${name('arm', 'arm_id')} OR ${name('category', 'category_id')}
       OR e.id IN (SELECT entry_id FROM entry_appointment WHERE appointment_id IN (SELECT id FROM appointment WHERE name LIKE ?)))`,
-      q, `${t}%`, `${t}%`, has, t, has, has, has, has, has)
+      q, `${t}%`, `${t}%`, `${t}%`, has, t, has, has, has, has, has)
   }
   if (f.from) add('e.date >= ?', f.from)
   if (f.to) add('e.date <= ?', f.to)

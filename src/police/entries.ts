@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { audit } from '../main/db.ts'
-import { findDuplicates, ftsQuery, linkedWith, deleteEntry, undeleteEntry } from '../main/entries.ts'
+import { findDuplicates, ftsQuery, linkedWith, nextSno, deleteEntry, undeleteEntry } from '../main/entries.ts'
 import { PROTECTED, EXTRA, keyOf, validate, type Action, type EntRef, type EntityKind, type NewAction, type PDraft, type PEntry, type PLists } from './shared.ts'
 import { today } from '../shared/validate.ts'
 
@@ -98,15 +98,13 @@ export function addAction(db: DB, entry_id: number, a: NewAction) {
   return id
 }
 
-const nextSno = (db: DB) => 'SGR-' + String(((db.prepare('SELECT MAX(id) m FROM entry').get() as { m: number | null }).m ?? 0) + 1).padStart(4, '0')
-
 export function createEntry(db: DB, d: PDraft, force = false) {
   const errors = validate(d)
   if (Object.keys(errors).length) return { ok: false as const, errors }
   const duplicates = force || d.draft ? [] : findDuplicates(db, d)
   if (duplicates.length) return { ok: false as const, errors, duplicates }
   return db.transaction(() => {
-    const sno = nextSno(db)
+    const sno = nextSno(db, d.draft ? null : d.category_id) // a draft gets its number when it is saved to the register
     const id = Number(db.prepare(`INSERT INTO entry (sno, ${COLS.join(', ')}) VALUES (?, ${COLS.map(() => '?').join(', ')})`).run(sno, ...row(db, d)).lastInsertRowid)
     setEntities(db, id, d.entities)
     audit(db, d.draft ? 'entry_draft' : 'entry_add', 'entry', id, { sno })
@@ -116,20 +114,21 @@ export function createEntry(db: DB, d: PDraft, force = false) {
 }
 
 export function updateEntry(db: DB, id: number, d: PDraft, force = false) {
-  const old = db.prepare('SELECT draft FROM entry WHERE id = ? AND deleted_at IS NULL').get(id) as { draft: number } | undefined
+  const old = db.prepare('SELECT draft, sno FROM entry WHERE id = ? AND deleted_at IS NULL').get(id) as { draft: number; sno: string } | undefined
   if (!old) return { ok: false as const, errors: { input: 'This entry was deleted.' } }
   const n = { ...d, draft: !!old.draft && !!d.draft } // a saved entry never goes back to a draft
   const errors = validate(n)
   if (Object.keys(errors).length) return { ok: false as const, errors }
   const duplicates = force || n.draft ? [] : findDuplicates(db, n, id)
   if (duplicates.length) return { ok: false as const, errors, duplicates }
-  db.transaction(() => {
-    db.prepare(`UPDATE entry SET ${COLS.map((c) => `${c} = ?`).join(', ')}, updated_at = datetime('now') WHERE id = ?`).run(...row(db, n), id)
+  return db.transaction(() => {
+    const sno = old.draft && !n.draft ? nextSno(db, n.category_id) : old.sno
+    db.prepare(`UPDATE entry SET sno = ?, ${COLS.map((c) => `${c} = ?`).join(', ')}, updated_at = datetime('now') WHERE id = ?`).run(sno, ...row(db, n), id)
     setEntities(db, id, n.entities)
     audit(db, old.draft && !n.draft ? 'entry_add' : 'entry_edit', 'entry', id)
     if (n.action?.task?.trim()) addAction(db, id, n.action)
+    return { ok: true as const, id, sno }
   })()
-  return { ok: true as const, id }
 }
 
 export const LIVE = 'e.deleted_at IS NULL AND e.draft = 0'

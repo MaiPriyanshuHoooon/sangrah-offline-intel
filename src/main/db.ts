@@ -38,7 +38,7 @@ export function audit(db: Database.Database, action: string, entity?: string, en
 
 export type AuditQuery = { action?: string; from?: string; to?: string; before?: number; limit?: number }
 
-// Newest first; `before` pages back by id. Entry rows carry their S No so history reads "SGR0004 edited".
+// Newest first; `before` pages back by id. Entry rows carry their S No so history reads "NAR-0004 edited".
 export function listAudit(db: Database.Database, q: AuditQuery = {}) {
   const w: string[] = [], a: unknown[] = []
   if (q.action) { w.push('x.action LIKE ?'); a.push(`${q.action}%`) }

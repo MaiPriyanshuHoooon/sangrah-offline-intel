@@ -23,7 +23,7 @@
 ## 3. Algorithms
 | Feature | Algorithm |
 |---|---|
-| S No | `SGR` + zero-padded `MAX(id)+1` inside the insert transaction |
+| S No | First three letters of the category + that code's own zero-padded count (`NAR-0001`), inside the insert transaction. Entries saved before this keep their `SGR` number |
 | Duplicate check | Candidates: date ±1 day AND (same location OR haversine ≤ 1 km). Score: trigram Jaccard of the normalised input text. Warn when ≥ 0.8 |
 | Sub-formations | Recursive CTE over `formation.parent_id` |
 | Distance | Haversine registered as SQL function `km(lat1,lon1,lat2,lon2)` |

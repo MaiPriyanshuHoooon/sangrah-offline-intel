@@ -25,7 +25,7 @@ test('police entry: number formats, codes only, extra fields, drafts, actions', 
 
   const db = fresh()
   const r = createEntry(db, { ...base, grading: 'B2', persons: 7, shared_with: 'Excise dept', extra: { substance: 'Ganja', leader: 'not a narcotics field' }, entities: [{ kind: 'phone', name: '+91 98765 43210' }, { kind: 'person', name: 'Person  K', role: 'Victim' }], action: { task: 'Trace', due: '2026-12-05' } })
-  assert.ok(r.ok && r.sno === 'SGR-0001')
+  assert.ok(r.ok && r.sno === 'NAR-0001')
   const e = getEntry(db, 1)
   assert.deepEqual([e.extra, entitiesOf(e).map((x) => [x.name, x.protect])], ['{"substance":"Ganja"}', [['9876543210', 0], ['Person K', 1]]])
   assert.ok(!createEntry(db, base).ok) // very similar input: warned
@@ -39,11 +39,15 @@ test('police entry: number formats, codes only, extra fields, drafts, actions', 
   assert.ok(!updateEntry(db, 2, { ...base, input: '' }).ok && updateEntry(db, 2, { ...base, date: '2026-12-10' }).ok)
   updateEntry(db, 2, { ...base, date: '2026-12-10', draft: true }, true)
   assert.equal(searchEntries(db).length, 2) // can't go back to a draft
+  // numbers: each category counts on its own, a draft gets its real one on saving, and changing the category later keeps it
+  assert.deepEqual([d.ok && d.sno, getEntry(db, 2).sno], ['DRA-0001', 'NAR-0002'])
+  const law = createEntry(db, { ...base, category_id: 4 }, true); updateEntry(db, 3, { ...base, category_id: 1 }, true)
+  assert.deepEqual([law.ok && law.sno, getEntry(db, 3).sno, searchEntries(db, { text: 'law0001' }).length], ['LAW-0001', 'LAW-0001', 1])
   updateEntry(db, 1, { ...base, entities: [] }, true)
   assert.deepEqual([listEntities(db, 'phone').length, listEntities(db, 'person').length], [0, 0]) // unused names don't linger
 
   const [a] = listActions(db, {}, '2026-12-08')
-  assert.deepEqual([a.state, a.sno], ['Overdue', 'SGR-0001'])
+  assert.deepEqual([a.state, a.sno], ['Overdue', 'NAR-0001'])
   closeAction(db, a.id, 'Seizure', '2 kg')
   assert.equal(listActions(db, { state: 'open' }).length, 0)
   assert.throws(() => closeAction(db, a.id, 'Bribe'))

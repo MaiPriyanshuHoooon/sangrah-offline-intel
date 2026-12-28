@@ -50,7 +50,7 @@ export default function Register({ lists, text: topText = '', focus, only, onAll
       for (const k of keys) m.set(k, [...(m.get(k) ?? []), r])
     }
     // newest: the group holding the latest entry first (rows arrive newest first); most: biggest group first
-    return [...m].sort((a, b) => (order === 'new' ? (b[1][0].date + b[1][0].sno).localeCompare(a[1][0].date + a[1][0].sno) : b[1].length - a[1].length))
+    return [...m].sort((a, b) => (order === 'new' ? b[1][0].date.localeCompare(a[1][0].date) || b[1][0].id - a[1][0].id : b[1].length - a[1].length))
   }, [rows, group, order])
 
   const select = (id: number) => { setCur(id); onSelect?.(id) }
