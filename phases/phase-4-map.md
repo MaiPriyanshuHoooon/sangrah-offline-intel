@@ -10,3 +10,4 @@ Goal: Offline map
 | P4-04 | Draw area → entries inside | FR-15 | ✅ | e51217a | [P4-02-svg-map.md](../dev-notes/P4-02-svg-map.md) |
 | P4-05 | Time slider | FR-16 | ✅ | e51217a | [P4-02-svg-map.md](../dev-notes/P4-02-svg-map.md) |
 | P4-06 | Map search: places, my locations, lat/long | FR-14 | ✅ | 7af0a9b | [P4-06-map-search.md](../dev-notes/P4-06-map-search.md) |
+| P4-07 | Coordinates and grid reference on click, army edition | FR-14 | ✅ | 76b2ca0 | [P4-07-army-point-details.md](../dev-notes/P4-07-army-point-details.md) |

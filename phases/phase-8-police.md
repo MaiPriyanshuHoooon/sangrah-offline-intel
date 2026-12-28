@@ -24,5 +24,6 @@ Goal: a separate app for police departments from the same code. Based on the sen
 | P8-18 | Installation guide | ✅ | 23fd178 | [P8-17-guides-brochure.md](../dev-notes/P8-17-guides-brochure.md) |
 | P8-19 | Brochure | ✅ | d1dfd43 | [P8-17-guides-brochure.md](../dev-notes/P8-17-guides-brochure.md) |
 | P8-20 | Heat visible at street level | ✅ | 83fc5a2 | [P8-20-heat-zoom.md](../dev-notes/P8-20-heat-zoom.md) |
+| P8-21 | Serial number by category, both editions | ✅ | 8fd9cd4 | [P8-21-category-serial.md](../dev-notes/P8-21-category-serial.md) |
 
 Not built: a direct Print button (reports print from the PDF), satellite images. Real station limits, station list and report format are still to come from the department.

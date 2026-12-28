@@ -20,6 +20,7 @@
 | P0-07 | Radar lock screen | `src/renderer/views/LockRadar.tsx` | [P0-07-radar-lock.md](P0-07-radar-lock.md) |
 | P1-06 | Formation tree, list scroll, change password, demo data | `Settings.tsx`, `auth.ts`, `demo.ts` | [P1-06-settings-v2.md](P1-06-settings-v2.md) |
 | P4-06 | Map search over places index + lat/long | `MapView.tsx`, `scripts/places.mjs` | [P4-06-map-search.md](P4-06-map-search.md) |
+| P4-07 | Army map: grid reference on a clicked point, lat and long in entry details | `MapView.tsx`, `src/army/ui.tsx` | [P4-07-army-point-details.md](P4-07-army-point-details.md) |
 | P6-04 | SPOTREP/INTREP, grading, MGRS | `reports.ts`, `mgrs.ts` | [P6-04-signal-formats.md](P6-04-signal-formats.md) |
 | P6-05 | Live outline report builder | `Report.tsx` | [P6-05-live-builder.md](P6-05-live-builder.md) |
 | P8-01 | One codebase builds the army or the police app | `electron.vite.config.ts` | [P8-01-edition-split.md](P8-01-edition-split.md) |
@@ -40,3 +41,4 @@
 | P8-10 | The police installer, tested on Windows 11 | `build/police.cjs` | [P8-10-windows-test.md](P8-10-windows-test.md) |
 | P8-17–19 | User guide, installation guide and brochure as PDFs | `docs/guide/police/` | [P8-17-guides-brochure.md](P8-17-guides-brochure.md) |
 | P8-20 | Heat on the map stays visible at street level | `src/renderer/views/MapView.tsx` | [P8-20-heat-zoom.md](P8-20-heat-zoom.md) |
+| P8-21 | Serial number starts with the category | `src/main/entries.ts` | [P8-21-category-serial.md](P8-21-category-serial.md) |
