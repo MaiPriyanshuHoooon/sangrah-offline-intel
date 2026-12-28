@@ -12,7 +12,7 @@ import { names, opts, stationAt, stationOpts } from './parts'
 const blank = (): Partial<PDraft> => ({ date: today(), input: '', verification: 'Unverified', extra: {}, entities: [], action: null })
 const fromEntry = (e: PEntry): Partial<PDraft> => ({ ...e, persons_approx: !!e.persons_approx, draft: false, extra: JSON.parse(e.extra ?? '{}'), action: null,
   entities: entitiesOf(e).map((x) => ({ id: x.id, kind: x.kind, name: x.name, alias: x.alias ?? undefined, role: x.role ?? undefined })) })
-const HINT: Record<EntityKind, string> = { person: 'Name', gang: 'Gang or group name', phone: '10 digits, or 15-digit IMEI', vehicle: 'PB01AB1234', account: 'Account number or name@bank' }
+const HINT: Record<EntityKind, string> = { person: 'Name', gang: 'Gang or group name', phone: '10 digits, or 15-digit IMEI', vehicle: 'PB01AB1234', account: 'Account number or name@bank', idno: 'Aadhaar 1234 5678 9012 or PAN ABCPS1234K' }
 
 // One person, phone, vehicle… on the entry. Names already in the register are suggested, so the same one is reused.
 function EntityRow({ x, i, set, remove }: { x: EntRef; i: number; set: (x: EntRef) => void; remove: () => void }) {
@@ -100,7 +100,7 @@ export default function EntryForm({ lists, editId, onDone, onShow, reload }: { l
 
   return (
     <div className="view-inner">
-      <header className="vh"><div><h1>{editId ? (draft ? 'Finish draft' : 'Edit entry') : 'New entry'}</h1><p className="sub">Fields marked * are required. Do not enter Aadhaar numbers, religion, caste or community.</p></div>
+      <header className="vh"><div><h1>{editId ? (draft ? 'Finish draft' : 'Edit entry') : 'New entry'}</h1><p className="sub">Fields marked * are required. Do not enter religion, caste or community.</p></div>
         {editId && <div className="vh-act"><HoldButton onConfirm={async () => { await api.deleteEntry(editId); onDone(); toast(`${sno ?? 'Entry'} deleted.`, ['Undo', () => api.undeleteEntry(editId)]) }}>Delete entry</HoldButton></div>}
       </header>
       <form key={shake} onSubmit={(e) => { e.preventDefault(); save(false) }} noValidate className={`card entry-form ${shake ? 'shake' : ''}`}>
@@ -136,7 +136,7 @@ export default function EntryForm({ lists, editId, onDone, onShow, reload }: { l
           {pick('station_id', 'Police station', stationOpts(lists))}
         </div>
 
-        <fieldset className={`field ${errors.entities ? 'invalid' : ''}`}><legend>Persons, groups, phones, vehicles, accounts</legend>
+        <fieldset className={`field ${errors.entities ? 'invalid' : ''}`}><legend>Persons, groups, phones, vehicles, accounts, ID numbers</legend>
           {!!ents.length && <ul className="ent-list">{ents.map((x, i) => <EntityRow key={i} x={x} i={i} set={(n) => setEnts(ents.map((y, j) => (j === i ? n : y)))} remove={() => setEnts(ents.filter((_, j) => j !== i))} />)}</ul>}
           <div className="chips">{ENTITY_KINDS.map((k) => <button key={k} type="button" className="btn sm" onClick={() => setEnts([...ents, { kind: k, name: '' }])}><Ic n="entry" />{ENTITY[k]}</button>)}</div>
           {errors.entities && <p className="err" role="alert">{errors.entities}</p>}

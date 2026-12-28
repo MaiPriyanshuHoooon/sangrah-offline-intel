@@ -67,5 +67,20 @@ export const MIGRATIONS = [
     seed('team', ['Narcotics cell', 'Crime Branch', 'Special Branch', 'STF', 'District intelligence cell']),
     citiesSql()
   ].join('\n'),
-  FILES_SQL
+  FILES_SQL,
+  // ID numbers as a kind of detail. SQLite can't change a CHECK, so both tables are made again and filled from the old ones.
+  `CREATE TEMP TABLE ee_old AS SELECT * FROM entry_entity;
+  DROP TABLE entry_entity;
+  CREATE TABLE entity_new (
+    id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('person','gang','phone','vehicle','account','idno')), name TEXT NOT NULL, key TEXT NOT NULL,
+    alias TEXT, status TEXT, previous_cases INTEGER, review_on TEXT, notes TEXT, protect INTEGER NOT NULL DEFAULT 0, UNIQUE (kind, key)
+  );
+  INSERT INTO entity_new SELECT id, kind, name, key, alias, status, previous_cases, review_on, notes, protect FROM entity;
+  DROP TABLE entity;
+  ALTER TABLE entity_new RENAME TO entity;
+  CREATE TABLE entry_entity (entry_id INTEGER REFERENCES entry(id), entity_id INTEGER REFERENCES entity(id), role TEXT, alias TEXT, PRIMARY KEY (entry_id, entity_id));
+  INSERT INTO entry_entity SELECT entry_id, entity_id, role, alias FROM ee_old;
+  DROP TABLE ee_old;
+  CREATE INDEX entry_entity_e ON entry_entity(entity_id);
+  UPDATE setting SET value = value || ',idno' WHERE key = 'link_rules';`
 ]

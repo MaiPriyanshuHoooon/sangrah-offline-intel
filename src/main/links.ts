@@ -5,7 +5,7 @@ import { audit } from './db.ts'
 type DB = Database.Database
 
 // Order = order of the reasons shown. The first five are the police edition's shared details.
-export const RULES = ['person', 'phone', 'vehicle', 'account', 'gang', 'location', 'formation', 'arm', 'appointment', 'words', 'mo', 'tags', 'source', 'manual'] as const
+export const RULES = ['person', 'phone', 'vehicle', 'account', 'idno', 'gang', 'location', 'formation', 'arm', 'appointment', 'words', 'mo', 'tags', 'source', 'manual'] as const
 export type Rule = (typeof RULES)[number]
 
 const STOP = new Set('with from near along towards that this have been were area seen approx about into over sent first light pers between'.split(' '))

@@ -1,7 +1,7 @@
 import { today } from '../shared/validate.ts'
 
-// Things two inputs can share. A phone also covers an IMEI; an account is a bank account or a UPI ID.
-export const ENTITY = { person: 'Person', gang: 'Gang or group', phone: 'Phone or IMEI', vehicle: 'Vehicle', account: 'Account or UPI' } as const
+// Things two inputs can share. A phone also covers an IMEI; an account is a bank account or a UPI ID; an ID number is Aadhaar, PAN, passport, voter ID or driving licence.
+export const ENTITY = { person: 'Person', gang: 'Gang or group', phone: 'Phone or IMEI', vehicle: 'Vehicle', account: 'Account or UPI', idno: 'ID number' } as const
 export type EntityKind = keyof typeof ENTITY
 export const ENTITY_KINDS = Object.keys(ENTITY) as EntityKind[]
 
@@ -47,6 +47,7 @@ export type PLists = {
   demo: boolean // sample data was loaded
 }
 
+const ID_TYPE = /^(aadhaar|pan|passport|voter id|driving licence)\b[^A-Z0-9]*/i
 // One spelling per value, so "+91 98765 43210" and "9876543210" are the same phone. '' = not in the right format.
 export function keyOf(kind: EntityKind, v: string): string {
   const t = v.trim()
@@ -56,10 +57,14 @@ export function keyOf(kind: EntityKind, v: string): string {
   }
   if (kind === 'vehicle') { const p = t.toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^([A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}|\d{2}BH\d{4}[A-Z]{1,2})$/.test(p) ? p : '' }
   if (kind === 'account') { const a = t.replace(/\s/g, '').toLowerCase(); return /^([\w.-]{2,}@[a-z][a-z0-9.]+|\d{9,18})$/.test(a) ? a : '' }
+  if (kind === 'idno') { // the type may stand in front: "PAN ABCPS1234K" and "ABCPS1234K" are the same
+    const n = t.replace(ID_TYPE, '').toUpperCase().replace(/[ /-]/g, '')
+    return /^aadhaar/i.test(t) ? (/^\d{12}$/.test(n) ? n : '') : /^(?=(.*\d){4})(?!.*XXXX)[A-Z0-9]{6,20}$/.test(n) ? n : ''
+  }
   return t.toLowerCase().replace(/\s+/g, ' ')
 }
 const FORMAT: Record<EntityKind, string> = {
-  person: 'Enter a name.', gang: 'Enter a name.', phone: 'Phone: 10 digits (X for an unknown digit), or a 15-digit IMEI.', vehicle: 'Vehicle number like PB01AB1234.', account: 'Account: 9 to 18 digits, or a UPI ID like name@bank.'
+  person: 'Enter a name.', gang: 'Enter a name.', phone: 'Phone: 10 digits (X for an unknown digit), or a 15-digit IMEI.', vehicle: 'Vehicle number like PB01AB1234.', account: 'Account: 9 to 18 digits, or a UPI ID like name@bank.', idno: 'ID number like Aadhaar 1234 5678 9012 or PAN ABCPS1234K.'
 }
 
 const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))

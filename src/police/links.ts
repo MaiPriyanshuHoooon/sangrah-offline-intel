@@ -12,7 +12,7 @@ const CAND = `SELECT e.id, e.sno, e.date, e.input, e.location_id, l.name loc, l.
   FROM entry e LEFT JOIN location l ON l.id = e.location_id LEFT JOIN mo m ON m.id = e.mo_id WHERE ${LIVE}`
 const names = (x: { name: string; alias: string | null }) => [x.name, ...(x.alias ?? '').split(',')].map((s) => s.trim().toLowerCase()).filter(Boolean)
 
-// One shared person, phone, vehicle, account or gang is a possible link on its own, whatever the dates.
+// One shared person, phone, vehicle, account, ID number or gang is a possible link on its own, whatever the dates.
 // Place, method, words, tags and source only add weight: without a shared detail a pair needs link_min of them within ±link_days.
 export function linkEntry(db: DB, id: number): Found[] {
   const cfg = linkSettings(db), on = (r: Rule) => cfg.rules.has(r)
@@ -28,7 +28,7 @@ export function linkEntry(db: DB, id: number): Found[] {
   const mine = db.prepare('SELECT x.id, x.kind, x.name, coalesce(ee.alias, x.alias) alias FROM entry_entity ee JOIN entity x ON x.id = ee.entity_id WHERE ee.entry_id = ?').all(id) as Ent[]
   const withEntity = db.prepare(`${CAND} AND e.id != ? AND e.id IN (SELECT entry_id FROM entry_entity WHERE entity_id = ?)`)
   const mark = (entity: number, rule: EntityKind, reason: string) => { for (const o of withEntity.all(id, entity) as Cand[]) { others.set(o.id, o); hit(o, rule, reason, true) } }
-  for (const k of ENTITY_KINDS) if (on(k)) for (const x of mine.filter((m) => m.kind === k)) mark(x.id, k, `same ${k === 'gang' ? 'group' : k} (${x.name})`)
+  for (const k of ENTITY_KINDS) if (on(k)) for (const x of mine.filter((m) => m.kind === k)) mark(x.id, k, `same ${k === 'gang' ? 'group' : k === 'idno' ? 'ID number' : k} (${x.name})`)
   // A person known by a name or alias another person also has: "B" may be Person A.
   // ponytail: scans every person per save; index the aliases if registers pass ~100k people.
   const people = on('person') ? mine.filter((m) => m.kind === 'person') : []

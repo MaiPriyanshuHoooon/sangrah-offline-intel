@@ -21,13 +21,14 @@ export type ReportOpts = {
 type Row = PEntry & { ents: ReturnType<typeof entitiesOf>; extras: [string, string][] }
 export type ReportData = { opts: ReportOpts; entries: Row[]; links: Pair[]; pending: number; actions: Action[]; facts: [string, string][] }
 
-export const WITHHELD = '[name withheld]'
+export const WITHHELD = '[withheld]'
 const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 // Replaces every name and alias of a protected person (victim, minor) wherever it appears in the report's text.
-export function masker(people: { name: string; alias: string | null }[]) {
+// `ids` = ID numbers without spaces; they are found with spaces or dashes too.
+export function masker(people: { name: string; alias: string | null }[], ids: string[] = []) {
   const names = people.flatMap((p) => [p.name, ...(p.alias ?? '').split(',')]).map((s) => s.trim()).filter(Boolean).sort((a, b) => b.length - a.length)
-  if (!names.length) return (s: string) => s
-  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${names.map((n) => reEsc(n).replace(/\s+/g, '\\s+')).join('|')})(?![\\p{L}\\p{N}])`, 'giu')
+  if (!names.length && !ids.length) return (s: string) => s
+  const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...ids.map((n) => [...n].join('[ /-]?')), ...names.map((n) => reEsc(n).replace(/\s+/g, '\\s+'))].join('|')})(?![\\p{L}\\p{N}])`, 'giu')
   return (s: string) => s.replace(re, WITHHELD)
 }
 // Applies the mask to every string inside a value, so no field of the report can be missed.
@@ -49,13 +50,13 @@ export function reportData(db: DB, o: ReportOpts): ReportData {
   if (o.template === 'profile' && o.subject) {
     const p = profile(db, o.subject.kind, o.subject.id), of = (k: EntityKind) => p.seen.filter((s) => s.kind === k).slice(0, 8).map((s) => s.name).join(', ')
     facts = ([['Alias', p.entity?.alias], ['Role', p.roles.join(', ')], ['Current status', p.entity?.status], ['Previous cases', p.entity?.previous_cases == null ? '' : String(p.entity.previous_cases)], ['First and latest entry', p.first ? `${longDate(p.first)}, ${longDate(p.last!)}` : ''],
-      ['Known with', of('person')], ['Groups', of('gang')], ['Phones', of('phone')], ['Vehicles', of('vehicle')], ['Accounts', of('account')], ['Notes', p.entity?.notes]] as [string, string | null | undefined][]).flatMap(([k, v]) => (v ? [[k, v] as [string, string]] : []))
+      ['Known with', of('person')], ['Groups', of('gang')], ['Phones', of('phone')], ['Vehicles', of('vehicle')], ['Accounts', of('account')], ['ID numbers', o.mask ? '' : of('idno')], ['Notes', p.entity?.notes]] as [string, string | null | undefined][]).flatMap(([k, v]) => (v ? [[k, v] as [string, string]] : []))
   }
-  const entries = found.map((e) => ({ ...e, ents: entitiesOf(e), extras: Object.entries(JSON.parse(e.extra ?? '{}') as Record<string, string>) }))
+  const entries = found.map((e) => ({ ...e, ents: entitiesOf(e).filter((x) => !(o.mask && x.kind === 'idno')), extras: Object.entries(JSON.parse(e.extra ?? '{}') as Record<string, string>) }))
   const d: ReportData = { opts: o, entries, links: listLinks(db, { status: 'confirmed', entry_ids: ids, limit: 1000 }), pending: listLinks(db, { entry_ids: ids, limit: 100000 }).length, actions, facts }
   if (!o.mask) return d
   // The unit, addressee and signatory are the department's own words; everything from the register is masked.
-  const m = masker(db.prepare('SELECT name, alias FROM entity WHERE protect = 1').all() as { name: string; alias: string | null }[])
+  const m = masker(db.prepare('SELECT name, alias FROM entity WHERE protect = 1').all() as { name: string; alias: string | null }[], db.prepare(`SELECT key FROM entity WHERE kind = 'idno'`).pluck().all() as string[])
   return { ...deep({ ...d, opts: undefined as never }, m), opts: { ...o, scope: m(o.scope), remarks: o.remarks && m(o.remarks) } }
 }
 
@@ -113,7 +114,7 @@ export function reportHtml(d: ReportData): string {
   if (o.template === 'input' && P.summary) b += h('By category and source') + `<div class="cols"><div>${counts('Category', cats)}</div><div>${counts('Source', tally(es, (e) => [e.source_type]))}</div></div>`
   if (P.places) b += h('Entries by place') + (o.template === 'area' ? `<div class="cols"><div>${counts('Place', places)}</div><div>${counts('Police station', tally(es, (e) => [e.station]))}</div></div>` : counts('Place', places))
   if (P.people) b += h('Persons and groups') + ents(['person', 'gang'])
-  if (P.numbers) b += h('Vehicles, phones and accounts') + ents(['vehicle', 'phone', 'account'])
+  if (P.numbers) b += h('Vehicles, phones, accounts and ID numbers') + ents(['vehicle', 'phone', 'account', 'idno'])
   if (P.map && o.map_image?.startsWith('data:image/')) b += h('Map extract') + `<img src="${esc(o.map_image)}" alt="Map extract">`
   if (P.actions) b += o.template === 'action'
     ? h('Overdue') + acts(late) + h('Assigned, not yet due') + acts(d.actions.filter((a) => a.state === 'Pending')) + h('Completed') + acts(closed)
@@ -129,7 +130,7 @@ ${o.unit.length ? `<div class="unit">${o.unit.map(esc).join('<br>')}</div>` : ''
 <div class="r"><small>${o.report_no ? `Report no. ${esc(o.report_no)}` : ''}</small><small>Date ${longDate(o.date ?? today())}</small></div></div>
 ${b}
 ${g.name || g.rank || g.appt ? `<div class="sig">(${esc(g.name)})<br>${esc(g.rank)}<br>${esc(g.appt)}</div>` : ''}
-${o.mask ? '<p class="more" style="margin-top:6mm">Names marked as victim or minor are withheld in this report.</p>' : ''}
+${o.mask ? '<p class="more" style="margin-top:6mm">Names marked as victim or minor, and all ID numbers, are withheld in this report.</p>' : ''}
 <div class="cls">${esc(o.classification)}</div></article></body></html>`
 }
 

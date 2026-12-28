@@ -1,12 +1,16 @@
 import type Database from 'better-sqlite3-multiple-ciphers'
 import { audit } from '../main/db.ts'
 import { getFile, type Found } from '../main/attachments.ts'
-import { namesIn, numbersIn } from '../main/details.ts'
+import { detailsIn as allDetails, namesIn, numbersIn, type Detail } from '../main/details.ts'
 import { LIVE, entityId } from './entries.ts'
 import { linkEntry } from './links.ts'
 import { ENTITY, keyOf, type EntityKind } from './shared.ts'
 
 type DB = Database.Database
+
+// ID numbers can go on the entry; the rest (address, amount…) is only shown. A partly hidden number (XXXX XXXX 1234) is only shown too.
+const idKey = (d: Detail) => (['Aadhaar', 'PAN', 'Passport', 'Voter ID', 'Driving licence'].includes(d.label) ? keyOf('idno', `${d.label} ${d.value}`) : '')
+export const detailsIn = (text: string) => allDetails(text).filter((d) => !idKey(d))
 
 const flat = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}@.]+/gu, ' ').trim()} `
 
@@ -20,8 +24,9 @@ export function findIn(db: DB, fileId: number): Found[] {
   const mine = new Set((db.prepare('SELECT entity_id id FROM entry_entity WHERE entry_id = ?').all(f.entry_id) as { id: number }[]).map((r) => r.id)), skipped = new Set(JSON.parse(f.skipped) as string[])
   const hits = new Map<string, { kind: EntityKind; name: string; id?: number }>()
   for (const { kind, key } of numbersIn(f.text)) { const x = byKey.get(`${kind}:${key}`); hits.set(`${kind}:${key}`, { kind, name: x?.name ?? key, id: x?.id }) }
+  for (const d of allDetails(f.text)) { const key = idKey(d), x = byKey.get(`idno:${key}`); if (key) hits.set(`idno:${key}`, { kind: 'idno', name: x?.name ?? `${d.label} ${d.value}`, id: x?.id }) }
   for (const x of all) {
-    if (x.kind === 'phone' || x.kind === 'vehicle') continue
+    if (x.kind === 'phone' || x.kind === 'vehicle' || x.kind === 'idno') continue
     if ([x.name, ...(x.alias ?? '').split(',')].some((n) => n.trim().length >= 3 && hay.includes(flat(n)))) hits.set(`${x.kind}:${x.key}`, x)
   }
   // New names, unless one is already known under that name or as an alias.

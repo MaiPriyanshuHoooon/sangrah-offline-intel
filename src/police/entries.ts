@@ -74,7 +74,7 @@ export function entityId(db: DB, r: EntRef) {
   const key = keyOf(r.kind, r.name)
   const have = (r.id ? db.prepare('SELECT id, alias FROM entity WHERE id = ? AND kind = ?').get(r.id, r.kind) : undefined) ?? db.prepare('SELECT id, alias FROM entity WHERE kind = ? AND key = ?').get(r.kind, key)
   const x = have as { id: number; alias: string | null } | undefined
-  const id = x?.id ?? Number(db.prepare('INSERT INTO entity (kind, name, key) VALUES (?, ?, ?)').run(r.kind, r.kind === 'person' || r.kind === 'gang' ? r.name.trim().replace(/\s+/g, ' ') : key, key).lastInsertRowid)
+  const id = x?.id ?? Number(db.prepare('INSERT INTO entity (kind, name, key) VALUES (?, ?, ?)').run(r.kind, ['person', 'gang', 'idno'].includes(r.kind) ? r.name.trim().replace(/\s+/g, ' ') : key, key).lastInsertRowid)
   const all = [...new Map([...aliases(x?.alias), ...aliases(r.alias)].map((a) => [a.toLowerCase(), a])).values()].join(', ')
   if (all !== (x?.alias ?? '')) db.prepare('UPDATE entity SET alias = ? WHERE id = ?').run(all || null, id)
   if (r.role && PROTECTED.includes(r.role)) db.prepare('UPDATE entity SET protect = 1 WHERE id = ?').run(id)

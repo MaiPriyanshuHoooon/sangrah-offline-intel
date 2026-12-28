@@ -141,3 +141,30 @@ test('police files: read, search inside, suggest details, confirm or ignore', as
   db.prepare(`INSERT INTO attachment (entry_id, name) VALUES (2, 'a.pdf'), (2, 'b.pdf')`).run()
   assert.equal(nextWaiting(db, [], 3)?.id, 3) // the opened file goes first
 })
+
+test('police ID numbers: one spelling, linked, offered from a file, hidden in masked reports, old registers upgraded', async () => {
+  const { reportData, reportHtml, excelBuffer } = await import('../src/police/reports.ts')
+  const { saveText } = await import('../src/main/attachments.ts'), { addFound, detailsIn, findIn } = await import('../src/police/found.ts')
+  assert.deepEqual(['Aadhaar 2341 2341 2346', '234123412346', 'aadhaar 2341', 'PAN: abcps1234k', 'DL-01 2019 0001234', 'Aadhaar XXXX XXXX 2346', 'none'].map((v) => keyOf('idno', v)), ['234123412346', '234123412346', '', 'ABCPS1234K', 'DL0120190001234', '', ''])
+
+  // a register from before this kind existed keeps its details and links
+  const file = join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), key = 'ab'.repeat(32), old = openDb(file, key, MIGRATIONS.slice(0, 3))
+  createEntry(old, { ...base, entities: [{ kind: 'phone', name: '9876543210', role: 'Suspect' }] }); old.close()
+  const db = openDb(file, key, MIGRATIONS)
+  assert.deepEqual(entitiesOf(getEntry(db, 1)!).map((x) => [x.name, x.role]), [['9876543210', 'Suspect']])
+  assert.deepEqual(db.pragma('foreign_key_check'), [])
+
+  updateEntry(db, 1, { ...base, entities: [{ kind: 'idno', name: 'Aadhaar 2341 2341 2346' }] })
+  createEntry(db, { ...base, input: 'Holder of 2341 2341 2346 seen', location_id: 2, date: '2026-06-01' })
+  db.prepare(`INSERT INTO attachment (entry_id, name) VALUES (2, 'id.pdf')`).run()
+  const text = 'Aadhaar No: 2341 2341 2346, Aadhaar XXXX XXXX 9999, Rs. 500'
+  saveText(db, 1, text, '')
+  assert.deepEqual(findIn(db, 1).map((x) => [x.kind, x.name, x.also]), [['idno', 'Aadhaar 2341 2341 2346', ['NAR-0001']]])
+  assert.deepEqual(detailsIn(text).map((x) => x.value), ['XXXX XXXX 9999', 'Rs. 500'])
+  assert.equal(addFound(db, 1, 'idno', '234123412346'), 1)
+  assert.deepEqual(searchEntries(db, { text: '234123412346' }).map((e) => e.id).sort(), [1, 2])
+  setLinkStatus(db, 1, 2, 'confirmed')
+  const parts = { summary: true, places: true, people: true, numbers: true, actions: true, timeline: true, list: true, map: false }
+  const html = (mask: boolean) => reportHtml(reportData(db, { template: 'input', classification: 'RESTRICTED', scope: 'All', from: '2020-01-01', to: '2099-01-01', unit: [], parts, mask, signatory: { name: '', rank: '', appt: '' } } as never))
+  assert.match(html(false), /2341 2341 2346/); assert.doesNotMatch(html(true), /2341 ?2341 ?2346/)
+})
