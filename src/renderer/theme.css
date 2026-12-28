@@ -1198,3 +1198,8 @@ html.shooting :is(.insp,.toasts,.tip,.area-panel){visibility:hidden}
 .fv-found{list-style:none;margin:0;padding:0}.fv-found li{display:grid;gap:3px;padding:10px 0;border-top:1px solid var(--line)}
 .fv-found small{color:var(--ink-3);font-size:12px}.fv-found b{overflow-wrap:anywhere}.fv-found span{display:flex;gap:6px;margin-top:4px}
 .f-hit .ic{width:13px;height:13px;margin-right:5px;vertical-align:-2px;color:var(--ink-3)}
+.f-spin{flex:none;display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid var(--line-2,var(--line));border-top-color:var(--accent);animation:spin .8s linear infinite}
+.fl-p{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;margin-bottom:8px;font-size:12.5px;color:var(--ink-2)}
+.fl-p progress{grid-column:1/-1;width:100%;height:4px;accent-color:var(--accent)}.fl-p small{grid-column:2;color:var(--ink-3);font-size:12px}
+.fv-msg .f-spin{margin-right:8px;vertical-align:-3px}
+@media (prefers-reduced-motion:reduce){.f-spin{animation-duration:3s}}

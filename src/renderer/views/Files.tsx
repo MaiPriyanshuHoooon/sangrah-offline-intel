@@ -5,10 +5,13 @@ import type { FileRow, OpenFile } from '../../preload'
 import { drawPage, openPdf, readFiles } from '../reader'
 import { Hl, Ic, toast } from '../ui'
 
-const STATE = { waiting: 'Waiting to be read', done: 'Text read', failed: 'Could not be read', none: 'Old Word file: save a copy to open it' }
+const STATE = { waiting: 'Waiting to be read', reading: 'Reading the text…', done: 'Text read', failed: 'Could not be read', none: 'Old Word file: save a copy to open it' }
 
 // Search result text when the match is inside a file.
 export const FileHit = ({ s, q }: { s: string; q?: string }) => <span className="f-hit"><Ic n="clip" /><Hl s={s} q={q} /></span>
+
+const busy = (s: FileRow['state']) => s === 'waiting' || s === 'reading'
+const Spin = () => <i className="f-spin" aria-hidden="true" />
 
 // Attachments in the details panel.
 export function EntryFiles({ id }: { id: number }) {
@@ -21,11 +24,13 @@ export function EntryFiles({ id }: { id: number }) {
   }, [id])
   useEffect(() => { for (const f of files) if (f.mime.startsWith('image/') && !thumbs[f.id]) window.api.preview(f.id).then((p) => p && setThumbs((x) => ({ ...x, [f.id]: p })), () => {}) }, [files])
   if (!files.length) return null
+  const left = files.filter((f) => busy(f.state)).length
   return <>
     <p className="insp-sec"><span>Attachments</span><span className="num">{files.length}</span></p>
+    {left > 0 && <div className="fl-p" role="status"><Spin /><span>Reading files: {files.length - left} of {files.length} done</span><progress max={files.length} value={files.length - left} /></div>}
     <div className="fl">{files.map((f) => (
       <button key={f.id} className="fl-i" onClick={() => setView(f.id)}>
-        {thumbs[f.id] ? <img src={thumbs[f.id]} alt="" /> : <Ic n="report" />}<span><b>{f.name}</b><small>{STATE[f.state]}</small></span><Ic n="eye" />
+        {thumbs[f.id] ? <img src={thumbs[f.id]} alt="" /> : <Ic n="report" />}<span><b>{f.name}</b><small>{STATE[f.state]}</small></span>{f.state === 'reading' ? <Spin /> : <Ic n="eye" />}
       </button>))}</div>
     {view && <FileViewer id={view} ids={files.map((f) => f.id)} onGo={setView} onClose={() => setView(undefined)} />}
   </>
@@ -82,9 +87,9 @@ export function FileViewer({ id, ids = [id], onGo, onClose }: { id: number; ids?
         <button ref={close} className="btn sm icon ghost" aria-label="Close" onClick={onClose}><Ic n="x" /></button></header>
       <div className="fv-b">
         <div className="fv-doc">{err ? <p className="fv-msg">{err}</p> : f && (f.kind === 'pdf' ? <PdfPages key={f.id} bytes={f.bytes} /> : f.kind === 'image' ? <Picture key={f.id} f={f} />
-          : f.kind === 'text' && f.text != null ? <pre className="fv-text">{f.text}</pre> : <p className="fv-msg">{STATE[f.state]}</p>)}</div>
+          : f.kind === 'text' && f.text != null ? <pre className="fv-text">{f.text}</pre> : <p className="fv-msg">{busy(f.state) && <Spin />}{STATE[f.state]}</p>)}</div>
         {f && <aside className="fv-side">
-          {f.state === 'waiting' && <p className="hint">Waiting to be read. You can keep working meanwhile.</p>}
+          {busy(f.state) && <div className="fl-p" role="status"><Spin /><span>{f.state === 'reading' ? 'Reading the text…' : 'Next in line to be read'}</span><small>You can close this and keep working.</small></div>}
           {f.state === 'failed' && <p className="hint">The text could not be read. <button className="lnk" onClick={async () => { await window.api.readAgain(id); load(); readFiles() }}>Try again</button></p>}
           {!!f.ocr && !!f.text && <p className="hint">Read from a picture, so check it against the original.</p>}
           {!!f.found.length && <><h3>Found in this file</h3><p className="hint">Nothing is added until you confirm it.</p>

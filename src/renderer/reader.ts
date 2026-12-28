@@ -53,7 +53,8 @@ export async function readFiles() {
       try { return await inTime((async () => ocrText((worker ??= await newOcr()), c))()) } catch (e) { worker?.terminate(); worker = undefined; throw e }
     }
     try {
-      for (let f; (f = await window.api.nextFile()); dispatchEvent(new Event('files'))) {
+      for (let f; (f = await window.api.nextFile());) {
+        dispatchEvent(new Event('files')) // one done, the next one started
         let text: string | null = null, scanned = false
         try {
           if (f.kind === 'image') { text = await ocr(await pictureCanvas(f.bytes)); scanned = true }

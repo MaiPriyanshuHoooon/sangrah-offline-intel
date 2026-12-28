@@ -3,8 +3,8 @@ import XLSX from 'xlsx'
 import { extname } from 'node:path'
 
 type DB = Database.Database
-// waiting = to be read, done = text stored (may be empty), failed = could not be read, none = a type we don't read (.doc)
-export type FileState = 'waiting' | 'done' | 'failed' | 'none'
+// waiting = to be read, reading = being read now (never stored), done = text stored (may be empty), failed = could not be read, none = a type we don't read (.doc)
+export type FileState = 'waiting' | 'reading' | 'done' | 'failed' | 'none'
 export type FileKind = 'image' | 'pdf' | 'text' | 'other'
 export type FileRow = { id: number; name: string; mime: string; state: FileState }
 // Something a file mentions that the entry doesn't have yet. `also` = other entries with it.
@@ -52,10 +52,10 @@ export const getFile = (db: DB, id: number) => {
 }
 
 const TRIES = 3 // a file that crashes the reader is not picked up for ever
-// The next file to read, oldest first; `busy` = files other readers are on.
-export function nextWaiting(db: DB, busy: number[]) {
+// The next file to read, oldest first, but `first` before all; `busy` = files other readers are on.
+export function nextWaiting(db: DB, busy: number[], first = 0) {
   db.prepare(`UPDATE attachment SET state = 'failed' WHERE state = 'waiting' AND tries >= ? AND id NOT IN (SELECT value FROM json_each(?))`).run(TRIES, JSON.stringify(busy))
-  const f = db.prepare(`SELECT id, name, path FROM attachment WHERE state = 'waiting' AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT 1`).get(JSON.stringify(busy)) as { id: number; name: string; path: string } | undefined
+  const f = db.prepare(`SELECT id, name, path FROM attachment WHERE state = 'waiting' AND id NOT IN (SELECT value FROM json_each(?)) ORDER BY id = ? DESC, id LIMIT 1`).get(JSON.stringify(busy), first) as { id: number; name: string; path: string } | undefined
   if (f) db.prepare('UPDATE attachment SET tries = tries + 1 WHERE id = ?').run(f.id)
   return f
 }
