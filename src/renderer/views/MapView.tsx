@@ -418,7 +418,7 @@ export default function MapView({ lists, onSelect, reload, onShowIds, onReport, 
 
   return (
     <div className="view-inner map-view">
-      <header className="vh"><div><h1>Map</h1><p className="sub">{cfg.town ? 'Each ring is a place, or places close together' : 'Each ring is one place'}: colours split by category, number = reports. Zoom in for single reports. Click anywhere to see the place and its latitude and longitude. Heat: a {HEAT_TXT} halo per place, darker = more reports.</p></div></header>
+      <header className="vh"><div><h1>Map</h1><p className="sub">{cfg.town ? 'Each ring is a place, or places close together' : 'Each ring is one place'}: colours split by category, number = reports. Zoom in for single reports. Click anywhere to see the place and its latitude and longitude{!cfg.town && ', with the grid reference'}. Heat: a {HEAT_TXT} halo per place, darker = more reports.</p></div></header>
       <section className="card map-wrap">
         <div className="map-tools">
           <div className="map-q"><MapSearch locs={lists.locations} onGo={goTo} /></div>
@@ -455,7 +455,7 @@ export default function MapView({ lists, onSelect, reload, onShowIds, onReport, 
                 aria-label={`${e.sno}, ${e.category}, ${e.location}`} onClick={(ev) => { if (!tool && !moved.current) { ev.stopPropagation(); markPlace(e.location_id); onSelect(e.id) } }}
                 onKeyDown={(k) => (k.key === 'Enter' || k.key === ' ') && onSelect(e.id)}><title>{`${e.sno} · ${e.location}${e.lat != null ? ` (${latLon(e as { lat: number; lon: number })})` : ''}\n${e.input}`}</title><circle className="pin-ring" r={6} /><circle className="pin-dot" r={3.5} /></g>
             })}</g>}
-            {found && (() => { const [x, y] = p.xy(found.lat, found.lon); return <g className="found" transform={`translate(${x} ${y}) scale(${z})`}><circle r={14} /><path d="M-22 0h12M10 0h12M0 -22v12M0 10v12" />{(() => { const right = x > vb[0] + vb[2] * 0.6, tx = right ? -18 : 18; return <text textAnchor={right ? 'end' : 'start'} y={26}><tspan x={tx}>{found.name}</tspan><tspan x={tx} dy="1.3em">{latLon(found)}</tspan></text> })()}</g> })()}
+            {found && (() => { const [x, y] = p.xy(found.lat, found.lon); return <g className="found" transform={`translate(${x} ${y}) scale(${z})`}><circle r={14} /><path d="M-22 0h12M10 0h12M0 -22v12M0 10v12" />{(() => { const right = x > vb[0] + vb[2] * 0.6, tx = right ? -18 : 18; return <text textAnchor={right ? 'end' : 'start'} y={26}><tspan x={tx}>{found.name}</tspan><tspan x={tx} dy="1.3em">{latLon(found)}</tspan>{!cfg.town && <tspan x={tx} dy="1.3em">{mgrs(found.lat, found.lon)}</tspan>}</text> })()}</g> })()}
             <g className="tool">{shape}{pts.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={4 * z} />)}</g>
           </svg>
           {closed && <div className="area-panel" role="region" aria-label="Entries in the drawn area">

@@ -28,6 +28,7 @@ export const ui: EditionUi = {
   details: (e: Entry) => <>
     <dt>Date</dt><dd className="num">{fmtDate(e.date)}</dd>
     <dt>Location</dt><dd>{e.location}</dd>
+    {e.lat != null && e.lon != null && <><dt>Lat, long</dt><dd className="num">{e.lat.toFixed(4)}, {e.lon.toFixed(4)}</dd></>}
     <dt>Formation</dt><dd>{e.formation}</dd>
     <dt>Regt / Arms</dt><dd>{e.arm}</dd>
     <dt>Strength</dt><dd className="num">{e.strength == null ? '–' : `${e.strength_approx ? '~' : ''}${e.strength}`}</dd>
