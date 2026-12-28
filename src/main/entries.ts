@@ -159,7 +159,8 @@ export function searchEntries(db: DB, f: Filter = {}) {
   if (!q) return db.prepare(`${SELECT}${sql} ORDER BY e.date DESC, e.id DESC LIMIT 500`).all(...args)
   // Rank in one FTS pass (joined), not one FTS query per row.
   // LEFT JOIN keeps S No / place hits; their null rank sorts them first.
-  const ranked = SELECT.replace('FROM entry e', 'FROM entry e LEFT JOIN (SELECT rowid fid, rank frank FROM entry_fts WHERE entry_fts MATCH ?) f ON f.fid = e.id')
+  // MATERIALIZED: ask the word index once, not again for every row.
+  const ranked = 'WITH f AS MATERIALIZED (SELECT rowid fid, rank frank FROM entry_fts WHERE entry_fts MATCH ?) ' + SELECT.replace('FROM entry e', 'FROM entry e LEFT JOIN f ON f.fid = e.id')
   return db.prepare(`${ranked}${sql} ORDER BY f.frank, e.date DESC, e.id DESC LIMIT 500`).all(q, ...args)
 }
 
