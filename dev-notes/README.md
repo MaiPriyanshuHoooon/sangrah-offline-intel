@@ -46,3 +46,5 @@
 | P8-23 | Search inside attachments | `src/main/attachments.ts` | [P8-23-search-in-files.md](P8-23-search-in-files.md) |
 | P8-24 | Details found in a file, confirm or ignore | `src/police/found.ts` | [P8-24-found-in-file.md](P8-24-found-in-file.md) |
 | P8-25 | Faster word search | `src/main/entries.ts` | [P8-25-search-speed.md](P8-25-search-speed.md) |
+| P8-26 | Reading progress for attachments | `src/renderer/views/Files.tsx` | [P8-26-reading-progress.md](P8-26-reading-progress.md) |
+| P8-27 | More details picked out of files | `src/main/details.ts` | [P8-27-details-in-files.md](P8-27-details-in-files.md) |

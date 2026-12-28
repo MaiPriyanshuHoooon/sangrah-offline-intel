@@ -29,5 +29,7 @@ Goal: a separate app for police departments from the same code. Based on the sen
 | P8-23 | Search inside attachments | ✅ | b00535b | [P8-23-search-in-files.md](../dev-notes/P8-23-search-in-files.md) |
 | P8-24 | Details found in a file, confirm or ignore | ✅ | 72a18e1 | [P8-24-found-in-file.md](../dev-notes/P8-24-found-in-file.md) |
 | P8-25 | Faster word search | ✅ | 80c4eac | [P8-25-search-speed.md](../dev-notes/P8-25-search-speed.md) |
+| P8-26 | Reading progress for attachments | ✅ | 60d38ce | [P8-26-reading-progress.md](../dev-notes/P8-26-reading-progress.md) |
+| P8-27 | More details picked out of files | ✅ | 97a9a0c | [P8-27-details-in-files.md](../dev-notes/P8-27-details-in-files.md) |
 
 Not built: a direct Print button (reports print from the PDF), satellite images. Real station limits, station list and report format are still to come from the department.

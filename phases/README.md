@@ -12,4 +12,4 @@ Status: ⬜ todo · 🟨 in progress · ✅ done
 | [5 Insight](phase-5-insight.md) | Overview pages | 4 | ✅ | 102c9ec |
 | [6 Reports](phase-6-reports.md) | Output | 5 | ✅ | 2e23dcc |
 | [7 Ship](phase-7-ship.md) | Deliver | 5 | 🟨 P7-03 installer left | 86ed64f |
-| [8 Police edition](phase-8-police.md) | Separate police app | 25 | ✅ | 72a18e1 |
+| [8 Police edition](phase-8-police.md) | Separate police app | 27 | ✅ | 97a9a0c |
