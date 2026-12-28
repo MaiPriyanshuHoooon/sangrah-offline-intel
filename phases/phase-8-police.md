@@ -25,5 +25,9 @@ Goal: a separate app for police departments from the same code. Based on the sen
 | P8-19 | Brochure | ✅ | d1dfd43 | [P8-17-guides-brochure.md](../dev-notes/P8-17-guides-brochure.md) |
 | P8-20 | Heat visible at street level | ✅ | 83fc5a2 | [P8-20-heat-zoom.md](../dev-notes/P8-20-heat-zoom.md) |
 | P8-21 | Serial number by category, both editions | ✅ | 8fd9cd4 | [P8-21-category-serial.md](../dev-notes/P8-21-category-serial.md) |
+| P8-22 | Open and read attachments (PDF, Word, OCR) | ✅ | a1eec3f | [P8-22-file-viewer.md](../dev-notes/P8-22-file-viewer.md) |
+| P8-23 | Search inside attachments | ✅ | b00535b | [P8-23-search-in-files.md](../dev-notes/P8-23-search-in-files.md) |
+| P8-24 | Details found in a file, confirm or ignore | ✅ | 72a18e1 | [P8-24-found-in-file.md](../dev-notes/P8-24-found-in-file.md) |
+| P8-25 | Faster word search | ✅ | 80c4eac | [P8-25-search-speed.md](../dev-notes/P8-25-search-speed.md) |
 
 Not built: a direct Print button (reports print from the PDF), satellite images. Real station limits, station list and report format are still to come from the department.

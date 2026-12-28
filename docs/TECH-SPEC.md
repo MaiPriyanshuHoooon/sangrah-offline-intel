@@ -16,6 +16,7 @@
 - **Password:** scrypt(N=2^15, r=8, p=1) with a random 16-byte salt. The hash and salt are stored in `auth.json` beside the DB.
 - **DB key:** a second scrypt derivation of the password with a different salt, passed to `PRAGMA key`. A wrong password means the DB won't open; no key is kept on disk.
 - **Attachments:** AES-256-GCM per file, with a key derived from the DB key. File = `iv(12) | tag(16) | ciphertext`.
+- **Reading attachments:** PDF (pdf.js) and pictures (Tesseract OCR, English) are read in the sandboxed renderer, Word and text in main. All local. The text is kept in the encrypted database.
 - **Idle lock:** the main process tracks the last input (renderer pings on activity). After the timeout it closes the DB and shows the lock screen.
 - **Audit:** `audit` rows are insert-only (triggers raise on UPDATE/DELETE).
 - **Electron hardening:** contextIsolation, sandbox, no nodeIntegration, strict CSP, all navigation and `window.open` blocked.

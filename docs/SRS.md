@@ -1,6 +1,6 @@
 # SANGRAH — Software Requirements Specification
 
-Source: `SANGRAH Proposal.pdf` (9 pages). One workstation, one operator, fully offline, no AI.
+Source: `SANGRAH Proposal.pdf` (9 pages). One workstation, one operator, fully offline, no generative AI (OCR for attached pictures uses a small local model).
 
 ## 1. Users and environment
 - One authorised operator per workstation (Windows 10/11 64-bit, i7, 64 GB RAM, 2 TB SSD).
@@ -15,7 +15,7 @@ Source: `SANGRAH Proposal.pdf` (9 pages). One workstation, one operator, fully o
 | FR-03 | Master lists: formations (tree: Command → Corps → Div → Bde → Unit), arms, categories, appointments, locations (name + lat/lon + grid ref). Set up once, can be added to later |
 | FR-04 | New entry form with 9 fields: S No (auto, by category: `HUM-0001`), Date, Location, Corps/Formation, Regiment/Arms, Input (free text), Strength (exact or approx), Category, Appointment(s) |
 | FR-05 | Optional fields: source, collection date, tags, grid ref, remarks, priority (Low/Med/High) |
-| FR-06 | Attachments (photos, sketches, documents) stored encrypted |
+| FR-06 | Attachments (photos, sketches, documents) stored encrypted, opened in the app, their text searchable |
 | FR-07 | Location is picked from the list or by clicking on the map |
 | FR-08 | Edit and delete an entry (delete needs a hold-to-confirm; it's logged) |
 | FR-09 | Search on any field or a mix: date range, location, formation (with sub-formations), arms, category, appointment, tags, source, words in the input |

@@ -42,3 +42,7 @@
 | P8-17–19 | User guide, installation guide and brochure as PDFs | `docs/guide/police/` | [P8-17-guides-brochure.md](P8-17-guides-brochure.md) |
 | P8-20 | Heat on the map stays visible at street level | `src/renderer/views/MapView.tsx` | [P8-20-heat-zoom.md](P8-20-heat-zoom.md) |
 | P8-21 | Serial number starts with the category | `src/main/entries.ts` | [P8-21-category-serial.md](P8-21-category-serial.md) |
+| P8-22 | Open and read attachments (PDF, Word, OCR) | `src/renderer/reader.ts` | [P8-22-file-viewer.md](P8-22-file-viewer.md) |
+| P8-23 | Search inside attachments | `src/main/attachments.ts` | [P8-23-search-in-files.md](P8-23-search-in-files.md) |
+| P8-24 | Details found in a file, confirm or ignore | `src/police/found.ts` | [P8-24-found-in-file.md](P8-24-found-in-file.md) |
+| P8-25 | Faster word search | `src/main/entries.ts` | [P8-25-search-speed.md](P8-25-search-speed.md) |
