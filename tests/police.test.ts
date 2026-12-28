@@ -108,13 +108,20 @@ test('police reports: four templates, names of victims withheld everywhere', asy
 
 test('police files: read, search inside, suggest details, confirm or ignore', async () => {
   const { docxText, nextWaiting, saveText, skipFound, listFiles } = await import('../src/main/attachments.ts')
-  const { addFound, findIn, numbersIn } = await import('../src/police/found.ts')
+  const { addFound, findIn } = await import('../src/police/found.ts')
+  const { detailsIn, namesIn, numbersIn } = await import('../src/main/details.ts')
   const { default: XLSX } = await import('xlsx')
   const zip = XLSX.CFB.utils.cfb_new(); XLSX.CFB.utils.cfb_add(zip, '/word/document.xml', Buffer.from('<w:p><w:r><w:t>Van &amp; driver</w:t></w:r><w:r><w:delText>gone</w:delText></w:r></w:p><w:p><w:r><w:t>नाम</w:t></w:r></w:p>'))
   assert.equal(docxText(XLSX.CFB.write(zip, { type: 'buffer', fileType: 'zip' } as never) as unknown as Buffer), 'Van & driver\nनाम')
   // spaces, a number cut by a line end, two numbers on two lines; dates and emails are not vehicles or accounts
   assert.deepEqual(numbersIn('Call 98765 43210 or 98123\n45678.\n9000000001\n9000000002 van PB 01 AB 1234 ON 27 DEC 2026, kk@bank, a@b.com, AS 27 DEC 2026').map((n) => n.key).sort(),
     ['9000000001', '9000000002', '9812345678', '9876543210', 'PB01AB1234', 'kk@bank'])
+
+  assert.deepEqual(numbersIn('A/c No. 123456789012, ref 123456789013. Alc No. 12345671001').map((n) => n.key), ['123456789012', '12345671001'])
+  assert.deepEqual(namesIn('Name: Ravi Sample S/o Mohan Sample Age: 30\nShri DEV TEST was present. The driver: left\nname of the place'), ['Ravi Sample', 'Mohan Sample', 'DEV TEST'])
+  // 2341 2341 2346 has a right check digit, 2341 2341 2345 has not; a bare letter + 7 digits is not a passport
+  assert.deepEqual(detailsIn('IDs 2341 2341 2346 and 2341 2341 2345, PAN ABCPS1234K, Passport No: K1234567, code K7654321, a@b.com, R/o House 1, Town A\nRs. 50,000, FIR No. 12/2026, 43S ET 12345 67890, card 4111 1111 1111 1111').map((x) => `${x.label}=${x.value}`),
+    ['Aadhaar=2341 2341 2346', 'PAN=ABCPS1234K', 'Passport=K1234567', 'Bank card=4111 1111 1111 1111', 'Email=a@b.com', 'Address=House 1, Town A', 'FIR=12/2026', 'Grid reference=43S ET 12345 67890', 'Amount=Rs. 50,000'])
 
   const db = fresh()
   createEntry(db, { ...base, entities: [{ kind: 'person', name: 'Person K' }, { kind: 'phone', name: '9876543210' }] })
@@ -131,4 +138,6 @@ test('police files: read, search inside, suggest details, confirm or ignore', as
   skipFound(db, 1, 'vehicle', 'PB01AB1234')
   assert.deepEqual(findIn(db, 1).map((x) => x.name), ['Person K'])
   assert.throws(() => addFound(db, 1, 'phone', '12'))
+  db.prepare(`INSERT INTO attachment (entry_id, name) VALUES (2, 'a.pdf'), (2, 'b.pdf')`).run()
+  assert.equal(nextWaiting(db, [], 3)?.id, 3) // the opened file goes first
 })

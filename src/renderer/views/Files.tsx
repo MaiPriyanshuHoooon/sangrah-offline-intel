@@ -95,6 +95,7 @@ export function FileViewer({ id, ids = [id], onGo, onClose }: { id: number; ids?
           {!!f.found.length && <><h3>Found in this file</h3><p className="hint">Nothing is added until you confirm it.</p>
             <ul className="fv-found">{f.found.map((x) => <li key={x.kind + x.name}><small>{x.label}</small><b className="num">{x.name}</b>{!!x.also.length && <small>Also in {x.also.join(', ')}</small>}
               <span><button className="btn sm primary" onClick={() => decide(x.kind, x.name, true)}><Ic n="check" />Confirm</button><button className="btn sm" onClick={() => decide(x.kind, x.name, false)}>Ignore</button></span></li>)}</ul></>}
+          {!!f.details.length && <><h3>Other details in it</h3><dl className="fv-det">{f.details.map((x) => <div key={x.label + x.value}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}</dl></>}
           {f.state === 'done' && f.kind !== 'text' && (f.text?.trim() ? <><h3>Text read</h3><pre className="fv-read">{f.text}</pre></> : <p className="hint">No text found in this file.</p>)}
           {f.state === 'done' && f.kind === 'text' && !f.found.length && <p className="hint">Search finds the words of this file.</p>}
         </aside>}

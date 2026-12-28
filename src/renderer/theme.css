@@ -1202,4 +1202,5 @@ html.shooting :is(.insp,.toasts,.tip,.area-panel){visibility:hidden}
 .fl-p{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 10px;margin-bottom:8px;font-size:12.5px;color:var(--ink-2)}
 .fl-p progress{grid-column:1/-1;width:100%;height:4px;accent-color:var(--accent)}.fl-p small{grid-column:2;color:var(--ink-3);font-size:12px}
 .fv-msg .f-spin{margin-right:8px;vertical-align:-3px}
+.fv-det{margin:0;display:grid;gap:6px;font-size:12.5px}.fv-det div{display:grid;grid-template-columns:104px 1fr;gap:8px}.fv-det dt{color:var(--ink-3)}.fv-det dd{margin:0;overflow-wrap:anywhere;user-select:text}
 @media (prefers-reduced-motion:reduce){.f-spin{animation-duration:3s}}

@@ -262,7 +262,7 @@ ipcMain.handle('files:again', (_e, id: number) => { setState(need(), id, 'waitin
 ipcMain.handle('files:open', (_e, id: number) => {
   const d = need(), { path, skipped, ...f } = getFile(d, id)
   wanted = id
-  return { ...f, state: stateOf(f), kind: kindOf(f.name), sno: (d.prepare('SELECT sno FROM entry WHERE id = ?').get(f.entry_id) as { sno: string }).sno, bytes: decrypt(fkey!, readFileSync(att(path))), found: edition.findIn(d, id) }
+  return { ...f, state: stateOf(f), details: edition.detailsIn(f.text ?? ''), kind: kindOf(f.name), sno: (d.prepare('SELECT sno FROM entry WHERE id = ?').get(f.entry_id) as { sno: string }).sno, bytes: decrypt(fkey!, readFileSync(att(path))), found: edition.findIn(d, id) }
 })
 ipcMain.handle('files:found', (_e, id: number, kind: any, name: string, add: boolean) => (add ? edition.addFound(need(), id, kind, name) : (skipFound(need(), id, kind, name), 0)))
 ipcMain.handle('files:export', async (_e, id: number) => {
