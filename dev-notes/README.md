@@ -49,3 +49,4 @@
 | P8-26 | Reading progress for attachments | `src/renderer/views/Files.tsx` | [P8-26-reading-progress.md](P8-26-reading-progress.md) |
 | P8-27 | More details picked out of files | `src/main/details.ts` | [P8-27-details-in-files.md](P8-27-details-in-files.md) |
 | P8-28 | ID numbers on entries | `src/police/shared.ts` | [P8-28-id-numbers.md](P8-28-id-numbers.md) |
+| P8-29 | Drag and drop attachments | `src/renderer/views/Files.tsx` | [P8-29-drag-drop.md](P8-29-drag-drop.md) |

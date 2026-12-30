@@ -32,5 +32,6 @@ Goal: a separate app for police departments from the same code. Based on the sen
 | P8-26 | Reading progress for attachments | ✅ | 60d38ce | [P8-26-reading-progress.md](../dev-notes/P8-26-reading-progress.md) |
 | P8-27 | More details picked out of files | ✅ | 97a9a0c | [P8-27-details-in-files.md](../dev-notes/P8-27-details-in-files.md) |
 | P8-28 | ID numbers on entries | ✅ | b675593 | [P8-28-id-numbers.md](../dev-notes/P8-28-id-numbers.md) |
+| P8-29 | Drag and drop attachments, both editions | ✅ | c88bd1f | [P8-29-drag-drop.md](../dev-notes/P8-29-drag-drop.md) |
 
 Not built: a direct Print button (reports print from the PDF), satellite images. Real station limits, station list and report format are still to come from the department.
