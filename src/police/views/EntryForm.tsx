@@ -103,7 +103,7 @@ export default function EntryForm({ lists, editId, onDone, onShow, reload }: { l
       <header className="vh"><div><h1>{editId ? (draft ? 'Finish draft' : 'Edit entry') : 'New entry'}</h1><p className="sub">Fields marked * are required. Do not enter religion, caste or community.</p></div>
         {editId && <div className="vh-act"><HoldButton onConfirm={async () => { await api.deleteEntry(editId); onDone(); toast(`${sno ?? 'Entry'} deleted.`, ['Undo', () => api.undeleteEntry(editId)]) }}>Delete entry</HoldButton></div>}
       </header>
-      <form key={shake} onSubmit={(e) => { e.preventDefault(); save(false) }} noValidate className={`card entry-form ${shake ? 'shake' : ''}`}>
+      <form key={shake} onSubmit={(e) => { e.preventDefault(); save(false) }} noValidate {...att.drop} className={`card entry-form ${shake ? 'shake' : ''}`}>
         <div className="f-row">
           <div className="field"><label>Entry number</label><output className="sno num">{sno ?? 'Given on save'}</output></div>
           {field('date', 'Date received *', <input id="f-date" type="date" max={today()} value={d.date ?? ''} onChange={(e) => set('date', e.target.value)} />)}

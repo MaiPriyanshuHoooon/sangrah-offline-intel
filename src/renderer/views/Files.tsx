@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import type { FileRow, OpenFile } from '../../preload'
+import type { FileRow, OpenFile, PickedFile } from '../../preload'
 import { drawPage, openPdf, readFiles } from '../reader'
 import { Hl, Ic, toast } from '../ui'
 
@@ -13,6 +13,25 @@ export const FileHit = ({ s, q }: { s: string; q?: string }) => <span className=
 const busy = (s: FileRow['state']) => s === 'waiting' || s === 'reading'
 const Spin = () => <i className="f-spin" aria-hidden="true" />
 
+// Spread on an element to let files be dropped on it; entryId = attach at once, else onFiles gets them to keep until the save.
+export const dropTo = (entryId: number | undefined, onFiles?: (files: PickedFile[]) => void) => ({
+  onDragOver: (e: DragEvent<HTMLElement>) => {
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; e.currentTarget.dataset.drop = ''
+  },
+  onDragLeave: (e: DragEvent<HTMLElement>) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) delete e.currentTarget.dataset.drop },
+  onDrop: async (e: DragEvent<HTMLElement>) => {
+    delete e.currentTarget.dataset.drop
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    const r = await window.api.dropFiles([...e.dataTransfer.files], entryId)
+    onFiles?.(r.files)
+    if (entryId && r.added) { readFiles(); dispatchEvent(new Event('files')) }
+    if (r.refused.length) toast(`Not added: ${r.refused.map((n) => n || 'a file not saved on this computer').join(', ')}. Only photos, PDF, Word and text files can be attached.`)
+    else if (entryId && r.added) toast(`${r.added} file${r.added > 1 ? 's' : ''} attached.`)
+  }
+})
+
 // Attachments in the details panel.
 export function EntryFiles({ id }: { id: number }) {
   const [files, setFiles] = useState<FileRow[]>([]), [thumbs, setThumbs] = useState<Record<number, string>>({}), [view, setView] = useState<number>()
@@ -23,15 +42,15 @@ export function EntryFiles({ id }: { id: number }) {
     return () => { off = true; removeEventListener('files', load) }
   }, [id])
   useEffect(() => { for (const f of files) if (f.mime.startsWith('image/') && !thumbs[f.id]) window.api.preview(f.id).then((p) => p && setThumbs((x) => ({ ...x, [f.id]: p })), () => {}) }, [files])
-  if (!files.length) return null
   const left = files.filter((f) => busy(f.state)).length
   return <>
     <p className="insp-sec"><span>Attachments</span><span className="num">{files.length}</span></p>
+    <div className="fl-add"><button className="btn sm" onClick={async () => { if (await window.api.attach(id)) { readFiles(); dispatchEvent(new Event('files')) } }}><Ic n="clip" />Attach files</button><small>or drop them on this panel</small></div>
     {left > 0 && <div className="fl-p" role="status"><Spin /><span>Reading files: {files.length - left} of {files.length} done</span><progress max={files.length} value={files.length - left} /></div>}
-    <div className="fl">{files.map((f) => (
+    {files.length > 0 && <div className="fl">{files.map((f) => (
       <button key={f.id} className="fl-i" onClick={() => setView(f.id)}>
         {thumbs[f.id] ? <img src={thumbs[f.id]} alt="" /> : <Ic n="report" />}<span><b>{f.name}</b><small>{STATE[f.state]}</small></span>{f.state === 'reading' ? <Spin /> : <Ic n="eye" />}
-      </button>))}</div>
+      </button>))}</div>}
     {view && <FileViewer id={view} ids={files.map((f) => f.id)} onGo={setView} onClose={() => setView(undefined)} />}
   </>
 }

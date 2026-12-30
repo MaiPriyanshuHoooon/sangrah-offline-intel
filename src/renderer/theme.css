@@ -1177,6 +1177,10 @@ html[data-theme=dark]{--cat-organisedcrime:oklch(.74 .11 295);--cat-narcotics:ok
 html.shooting :is(.insp,.toasts,.tip,.area-panel){visibility:hidden}
 
 /* attachments: list in the details panel, viewer, search hit */
+/* files held over a place that takes them */
+[data-drop]{outline:2px dashed var(--accent);outline-offset:-4px;background-color:var(--hover)}
+.att-or,.fl-add small{color:var(--ink-3);font-size:12px}
+.fl-add{display:flex;align-items:center;gap:10px}
 .fl{display:grid;gap:6px;max-height:330px;overflow:auto;flex:none}
 .fl-i{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--card-solid);transition:border-color .15s}
 .fl-i:hover{border-color:var(--accent)}

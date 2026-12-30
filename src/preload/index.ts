@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import extra from '@edition/preload'
 
 export type AuthState = { firstRun: boolean; unlocked: boolean; lastLogin: string | null; hasRecovery: boolean; version: string }
@@ -46,6 +46,8 @@ const api = {
   attach: (entryId: number) => ipcRenderer.invoke('files:attach', entryId) as Promise<number>,
   // before the first save: pick now, attach once the entry exists
   pickFiles: () => ipcRenderer.invoke('files:pick') as Promise<PickedFile[]>,
+  // the path is looked up here, so the page never sees it and can't make one up
+  dropFiles: (files: File[], entryId?: number) => ipcRenderer.invoke('files:drop', files.map((f) => webUtils.getPathForFile(f)), entryId) as Promise<{ files: PickedFile[]; added: number; refused: string[] }>,
   attachPicked: (entryId: number, ids: number[]) => ipcRenderer.invoke('files:attachPicked', entryId, ids) as Promise<string[]>,
   files: (entryId: number) => ipcRenderer.invoke('files:list', entryId) as Promise<FileRow[]>,
   preview: (id: number) => ipcRenderer.invoke('files:preview', id) as Promise<string | null>,

@@ -3,7 +3,7 @@ import type { Duplicate, Lists, PickedFile } from '../../preload'
 import { CREDIBILITY, RELIABILITY } from '../../shared/validate'
 import { Ic, Select, fmtDate, toast } from '../ui'
 import { readFiles } from '../reader'
-import { FileViewer } from './Files'
+import { FileViewer, dropTo } from './Files'
 import { kmBetween, placeNear } from './MapView'
 
 // Entry-form pieces both editions use.
@@ -13,11 +13,13 @@ export function useAttachments(entryId?: number) {
   const [files, setFiles] = useState<{ id: number; name: string; mime: string }[]>([])
   const [previews, setPreviews] = useState<Record<number, string>>({})
   const [picked, setPicked] = useState<PickedFile[]>([]), [view, setView] = useState<number>()
-  const load = (id: number) => window.api.files(id).then(async (fs) => {
-    setFiles(fs)
-    for (const f of fs) if (f.mime.startsWith('image/')) { const p = await window.api.preview(f.id); if (p) setPreviews((x) => ({ ...x, [f.id]: p })) }
-  })
-  useEffect(() => { if (entryId) load(entryId) }, [entryId])
+  const load = (id: number) => window.api.files(id).then(setFiles, () => {})
+  useEffect(() => { for (const f of files) if (f.mime.startsWith('image/') && !previews[f.id]) window.api.preview(f.id).then((p) => p && setPreviews((x) => ({ ...x, [f.id]: p })), () => {}) }, [files])
+  useEffect(() => {
+    if (!entryId) return
+    const reload = () => load(entryId)
+    reload(); addEventListener('files', reload); return () => removeEventListener('files', reload)
+  }, [entryId])
   const flush = async (id: number) => {
     if (!picked.length) return
     const failed = await window.api.attachPicked(id, picked.map((f) => f.id))
@@ -43,12 +45,13 @@ export function useAttachments(entryId?: number) {
           </span>
         ))}
         <button type="button" className="btn sm" onClick={add}><Ic n="entry" />Attach files</button>
+        <span className="att-or">or drop them anywhere on this form</span>
       </div>
       <p className="hint">Photos and sketches (PNG, JPG, GIF, WEBP), PDF, Word or text files. Stored encrypted. Their text is read in the background, so search finds it.</p>
       {view && <FileViewer id={view} onClose={() => setView(undefined)} />}
     </div>
   )
-  return { field, flush, clear: () => { setFiles([]); setPicked([]); setPreviews({}) } }
+  return { field, flush, drop: dropTo(entryId, (f) => setPicked((x) => [...x, ...f])), clear: () => { setFiles([]); setPicked([]); setPreviews({}) } }
 }
 
 export function DupBanner({ dups, onBack, onSave }: { dups: Duplicate[]; onBack: () => void; onSave: () => void }) {

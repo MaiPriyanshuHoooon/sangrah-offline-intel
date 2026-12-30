@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, randomUUID } from 'node:crypto'
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join, basename, extname } from 'node:path'
 
 // Attachment key is derived from the DB key, so one password unlocks both.
@@ -24,6 +24,9 @@ export const ATTACH_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'doc', 'd
 const MIME: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.pdf': 'application/pdf' }
 
 export const mimeOf = (name: string) => MIME[extname(name).toLowerCase()] ?? 'application/octet-stream'
+
+// Dropped files skip the picker's filter, so the same rule is checked here: a real file (not a folder) of a type we take.
+export const canAttach = (src: string) => ATTACH_EXT.includes(extname(src).slice(1).toLowerCase()) && !!statSync(src, { throwIfNoEntry: false })?.isFile()
 
 export function storeFile(dir: string, key: Buffer, src: string) {
   mkdirSync(dir, { recursive: true })

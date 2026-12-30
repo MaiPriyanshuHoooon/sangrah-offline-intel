@@ -48,7 +48,9 @@ test('password, encrypted DB and append-only audit', () => {
 
 test('entries: seed lists, S No, validation, soft delete, encrypted files', async () => {
   const { createEntry, listEntries, deleteEntry, undeleteEntry, getLists, searchEntries, similarity } = await import('../src/main/entries.ts')
-  const { fileKey, encrypt, decrypt } = await import('../src/main/files.ts')
+  const { fileKey, encrypt, decrypt, canAttach } = await import('../src/main/files.ts')
+  const { mkdirSync, writeFileSync } = await import('node:fs'), drop = mkdtempSync(join(tmpdir(), 'drop-')); writeFileSync(join(drop, 'A.PDF'), 'x'); writeFileSync(join(drop, 'a.exe'), 'x'); mkdirSync(join(drop, 'dir.pdf'))
+  assert.deepEqual(['A.PDF', 'a.exe', 'dir.pdf', 'gone.pdf'].map((n) => canAttach(join(drop, n))).concat(canAttach('')), [true, false, false, false, false]) // dropped files
   const db = openDb(join(mkdtempSync(join(tmpdir(), 'sangrah-')), 'x.db'), 'ab'.repeat(32), MIGRATIONS)
   const l = getLists(db)
   assert.ok(l.formations.length > 20 && l.locations.length > 500) // North India seed + all-India places + cities

@@ -6,7 +6,7 @@ import { openDb, audit, checkDb, listAudit, type AuditQuery } from './db.ts'
 import { backup, dataInfo, restore } from './backup.ts'
 import { registerMapScheme, handleMap, packName, hasContext } from './mappack.ts'
 import { isFirstRun, setPassword, verifyPassword, waitMs, lastLogin, hasRecovery, makeRecovery, recover, changePassword } from './auth.ts'
-import { ATTACH_EXT, fileKey, mimeOf, storeFile, decrypt } from './files.ts'
+import { ATTACH_EXT, canAttach, fileKey, mimeOf, storeFile, decrypt } from './files.ts'
 import { docxText, getFile, kindOf, listFiles, nextWaiting, saveText, setState, skipFound, txtText, type FileState } from './attachments.ts'
 import { pdfOptions } from './pdf.ts'
 import { today, strongPassword } from '../shared/validate.ts'
@@ -213,13 +213,26 @@ ipcMain.handle('files:attach', async (_e, entryId: number) => {
 // Before the first save there is no entry yet: main remembers the picked paths, the renderer only gets a number for each.
 const picked = new Map<number, string>()
 let pickNo = 0
-ipcMain.handle('files:pick', async () => {
+const pick = (src: string) => {
+  const id = ++pickNo, mime = mimeOf(src), preview = thumb(mime, () => readFileSync(src))
+  picked.set(id, src)
+  return { id, name: basename(src), mime, preview }
+}
+ipcMain.handle('files:pick', async () => { need(); return (await pickFiles()).map(pick) })
+// Dropped files: straight onto a saved entry, or remembered like picked ones. Names we can't take come back in `refused`.
+ipcMain.handle('files:drop', async (_e, srcs: string[], entryId?: number) => {
   need()
-  return (await pickFiles()).map((src) => {
-    const id = ++pickNo, mime = mimeOf(src)
-    picked.set(id, src)
-    return { id, name: basename(src), mime, preview: thumb(mime, () => readFileSync(src)) }
-  })
+  const files: ReturnType<typeof pick>[] = [], refused: string[] = []
+  let added = 0
+  for (const src of srcs) {
+    try {
+      if (!canAttach(src)) throw 0
+      if (entryId) attach(entryId, src); else files.push(pick(src))
+      added++
+    } catch { refused.push(basename(src)) }
+    await new Promise(setImmediate) // let the window breathe between files
+  }
+  return { files, added, refused }
 })
 // Encrypts the picked files into the saved entry; returns the names that could not be read (moved, drive removed).
 ipcMain.handle('files:attachPicked', (_e, entryId: number, ids: number[]) => ids.flatMap((id) => {

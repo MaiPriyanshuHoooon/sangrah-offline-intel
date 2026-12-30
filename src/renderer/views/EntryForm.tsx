@@ -71,7 +71,7 @@ export default function EntryForm({ lists, editId, onDone, reload }: { lists: Li
         {editId && <div className="vh-act"><HoldButton onConfirm={async () => { await window.api.deleteEntry(editId); onDone(); toast(`${sno ?? 'Entry'} deleted.`, ['Undo', () => window.api.undeleteEntry(editId)]) }}>Delete entry</HoldButton></div>}
       </header>
       <div className="entry-grid">
-        <form key={shake} onSubmit={save} noValidate className={`card entry-form ${shake ? 'shake' : ''}`}>
+        <form key={shake} onSubmit={save} noValidate {...att.drop} className={`card entry-form ${shake ? 'shake' : ''}`}>
           <div className="f-row">
             <div className="field"><label>Serial number</label><output className="sno num">{sno ?? 'Given on save'}</output></div>
             {field('date', 'Date *', <input id="f-date" type="date" max={today()} value={d.date ?? ''} onChange={(e) => set('date', e.target.value)} />)}

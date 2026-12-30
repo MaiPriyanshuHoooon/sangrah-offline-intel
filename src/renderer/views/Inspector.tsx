@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Entry, LinkPair, LinkStatus } from '../../preload'
 import { Ic, fmtDate, toast } from '../ui'
 import { ui } from '@edition/ui'
-import { EntryFiles } from './Files'
+import { EntryFiles, dropTo } from './Files'
 
 // Right panel: the selected entry, links waiting for a decision, and decided links.
 export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, onClose }: { id?: number; onShow: (id: number) => void; onEdit: (id: number) => void; onStep: (d: 1 | -1) => void; dock: boolean; onDock: () => void; onClose: () => void }) {
@@ -18,7 +18,7 @@ export default function Inspector({ id, onShow, onEdit, onStep, dock, onDock, on
   </>
   if (!e) return <div className="insp-in"><div className="insp-h"><p className="eyebrow">Inspector</p>{tools}</div><p className="insp-none">Select an entry to see its details and links here.</p></div>
   return (
-    <div className="insp-in reveal">
+    <div className="insp-in reveal" {...dropTo(e.id)}>
       {/* S No is the heading; panel controls sit beside it */}
       <div className="insp-h"><h2 className="num insp-id">{e.sno}</h2>{tools}</div>
       <div className="pop-meta"><span className="badge">{e.category}</span>{e.priority && <span className="badge">{e.priority}</span>}{ui.badges?.(e)}</div>
